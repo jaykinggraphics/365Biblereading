@@ -40,11 +40,11 @@ const BIBLE_TRANSLATIONS={
 NKJV:{name:'New King James Version',id:'63097d2a0a2f7db3-01',language:'English'},
 CEV:{name:'Contemporary English Version',id:'555fef9a6cb31151-01',language:'English'},
 NIV:{name:'New International Version',id:'78a9f6124f344018-01',language:'English'},
-KJV:{name:'King James Version',id:'de4e12af7f28f599-02',language:'English'},
+KJV:{name:'King James Authorised Version',id:'de4e12af7f28f599-02',language:'English'},
 WEB:{name:'World English Bible',id:'9879dbb7cfe39e4d-04',language:'English'},
-YORUBA:{name:'Open Yoruba Contemporary Bible',id:'b8d1feac6e94bd74-01',language:'Yoruba'},
-IGBO:{name:'Open Igbo Contemporary Bible',id:'a36fc06b086699f1-02',language:'Igbo'},
-HAUSA:{name:'Open Hausa Contemporary Bible',id:'0ab0c764d56a715d-02',language:'Hausa'}
+YORUBA:{name:'Biblica Open Yoruba Contemporary Bible',id:'b8d1feac6e94bd74-01',language:'Yoruba'},
+IGBO:{name:'Biblica Open Igbo Contemporary Bible',id:'a36fc06b086699f1-02',language:'Igbo'},
+HAUSA:{name:'Biblica Open Hausa Contemporary Bible',id:'0ab0c764d56a715d-02',language:'Hausa'}
 };
 
 const bibleState={
@@ -150,6 +150,29 @@ select.innerHTML=Object.keys(BIBLE_TRANSLATIONS).map(key=>
 select.value=bibleState.translation;
 }
 
+function getChapterNumber(chapter){
+if(!chapter)return null;
+
+if(chapter.number&&String(chapter.number).toLowerCase()!=='intro'){
+return String(chapter.number);
+}
+
+const id=String(chapter.id||'');
+const match=id.match(/\.(\d+)$/);
+if(match)return match[1];
+
+const reference=String(chapter.reference||'');
+const referenceMatch=reference.match(/(\d+)\s*$/);
+return referenceMatch?referenceMatch[1]:null;
+}
+
+function getReadableChapters(chapters){
+return chapters.filter(ch=>{
+const number=getChapterNumber(ch);
+return number!==null&&number!=='0';
+});
+}
+
 async function loadBibleBooks(){
 const translation=BIBLE_TRANSLATIONS[bibleState.translation];
 if(!translation)throw new Error('This Bible translation is not configured.');
@@ -163,12 +186,14 @@ const booksList=responseArray(result);
 if(!booksList.length)throw new Error('No Bible books were returned for this translation.');
 
 bibleState.books=booksList;
+
 const select=document.getElementById('bibleBook');
 if(select){
 select.innerHTML=booksList.map(book=>
 `<option value="${escapeHTML(book.id)}">${escapeHTML(book.name)}</option>`
 ).join('');
 }
+
 return booksList;
 }
 
@@ -186,6 +211,8 @@ bookId
 chapters=responseArray(result);
 }
 
+chapters=getReadableChapters(chapters);
+
 if(!chapters.length)throw new Error('Unable to load the chapters for this Bible book.');
 
 bibleState.currentBook=bookId;
@@ -193,11 +220,11 @@ bibleState.chapters=chapters;
 
 const select=document.getElementById('bibleChapter');
 if(select){
-select.innerHTML=chapters
-.filter(ch=>!ch.number||String(ch.number).toLowerCase()!=='intro')
-.map(ch=>`<option value="${escapeHTML(ch.id)}">${escapeHTML(ch.number||ch.id.split('.').pop())}</option>`)
-.join('');
+select.innerHTML=chapters.map(ch=>
+`<option value="${escapeHTML(ch.id)}">${escapeHTML(getChapterNumber(ch)||ch.id.split('.').pop())}</option>`
+).join('');
 }
+
 return chapters;
 }
 
@@ -209,9 +236,14 @@ if(!match)return {bookName:'Genesis',chapterNumber:'1'};
 return {bookName:match[1],chapterNumber:match[2]};
 }
 
+function normalizeBookName(value){
+return String(value||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+}
+
 function findBookByName(name){
-const normal=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-return bibleState.books.find(book=>normal(book.name)===normal(name));
+return bibleState.books.find(book=>
+normalizeBookName(book.name)===normalizeBookName(name)
+);
 }
 
 async function displayBibleChapter(chapterId){
@@ -252,12 +284,14 @@ copyright.hidden=!chapter.copyright;
 
 const previous=document.getElementById('previousChapter');
 const next=document.getElementById('nextChapter');
+
 if(previous)previous.disabled=!chapter.previous?.id;
 if(next)next.disabled=!chapter.next?.id;
 
 const chapterSelect=document.getElementById('bibleChapter');
-if(chapterSelect&&chapterSelect.querySelector(`option[value="${CSS.escape(chapterId)}"]`)){
-chapterSelect.value=chapterId;
+if(chapterSelect){
+const matchingOption=[...chapterSelect.options].find(option=>option.value===chapterId);
+if(matchingOption)chapterSelect.value=chapterId;
 }
 
 }catch(error){
@@ -267,12 +301,15 @@ setReaderMessage(error.message||'Unable to load this chapter. Please try again.'
 }finally{
 if(requestId===bibleState.requestNumber){
 bibleState.loading=false;
+
 ['bibleTranslation','bibleBook','bibleChapter'].forEach(id=>{
 const el=document.getElementById(id);
 if(el)el.disabled=false;
 });
+
 const previous=document.getElementById('previousChapter');
 const next=document.getElementById('nextChapter');
+
 if(previous)previous.disabled=!bibleState.currentChapter?.previous?.id;
 if(next)next.disabled=!bibleState.currentChapter?.next?.id;
 }
@@ -282,21 +319,27 @@ if(next)next.disabled=!bibleState.currentChapter?.next?.id;
 async function openBibleReader(){
 const modal=document.getElementById('bibleModal');
 if(!modal)return;
+
 modal.classList.add('show');
 
 const heading=findDailyChapter();
 const body=document.getElementById('readerBody');
+
 if(body)body.innerHTML='<div class="reader-loading">Preparing Bible reader...</div>';
 
 try{
 populateTranslationSelector();
+
 await loadBibleBooks();
 
 const book=findBookByName(heading.bookName)||bibleState.books[0];
 if(!book)throw new Error('The requested Bible book could not be found.');
 
 const chapters=await loadBibleChapters(book.id);
-const wanted=chapters.find(ch=>String(ch.number)===String(heading.chapterNumber))||chapters[0];
+
+const wanted=chapters.find(ch=>
+String(getChapterNumber(ch))===String(heading.chapterNumber)
+)||chapters[0];
 
 const bookSelect=document.getElementById('bibleBook');
 if(bookSelect)bookSelect.value=book.id;
@@ -312,27 +355,44 @@ setReaderMessage(error.message||'Unable to prepare the Bible reader.');
 }
 
 async function changeBibleTranslation(key){
-if(!BIBLE_TRANSLATIONS[key])return;
+if(!BIBLE_TRANSLATIONS[key]||key===bibleState.translation)return;
+
+/* SAVE THE CURRENT BOOK AND CHAPTER BEFORE CHANGING TRANSLATION */
+const previousBook=bibleState.books.find(book=>book.id===bibleState.currentBook);
+const previousBookName=previousBook?.name||findDailyChapter().bookName;
+
+const currentChapterNumber=
+getChapterNumber(bibleState.currentChapter)||
+findDailyChapter().chapterNumber;
+
 bibleState.translation=key;
 bibleState.currentChapter=null;
+bibleState.chapters=[];
+bibleState.currentBook=null;
 
 try{
-const currentBook=bibleState.currentBook;
-const currentChapterNumber=bibleState.currentChapter?.number;
+populateTranslationSelector();
+
 await loadBibleBooks();
 
-let book=currentBook?bibleState.books.find(item=>item.id===currentBook):null;
+/* MATCH THE SAME BOOK IN THE NEW TRANSLATION */
+let book=findBookByName(previousBookName);
+
 if(!book){
 const daily=findDailyChapter();
 book=findBookByName(daily.bookName);
 }
+
 if(!book)book=bibleState.books[0];
 
-await loadBibleChapters(book.id);
+if(!book)throw new Error('Unable to find this book in the selected translation.');
 
-const daily=findDailyChapter();
-const targetNumber=currentChapterNumber||daily.chapterNumber;
-const target=bibleState.chapters.find(ch=>String(ch.number)===String(targetNumber))||bibleState.chapters[0];
+const chapters=await loadBibleChapters(book.id);
+
+/* KEEP THE SAME CHAPTER NUMBER */
+const target=chapters.find(ch=>
+String(getChapterNumber(ch))===String(currentChapterNumber)
+)||chapters[0];
 
 const bookSelect=document.getElementById('bibleBook');
 if(bookSelect)bookSelect.value=book.id;
@@ -340,8 +400,10 @@ if(bookSelect)bookSelect.value=book.id;
 if(target){
 const chapterSelect=document.getElementById('bibleChapter');
 if(chapterSelect)chapterSelect.value=target.id;
+
 await displayBibleChapter(target.id);
 }
+
 }catch(error){
 setReaderMessage(error.message||'Unable to switch translation.');
 }
@@ -350,32 +412,44 @@ setReaderMessage(error.message||'Unable to switch translation.');
 async function changeBibleBook(bookId){
 try{
 const chapters=await loadBibleChapters(bookId);
+
 if(chapters[0]){
 const select=document.getElementById('bibleChapter');
 if(select)select.value=chapters[0].id;
+
 await displayBibleChapter(chapters[0].id);
 }
-}catch(error){setReaderMessage(error.message);}
+}catch(error){
+setReaderMessage(error.message||'Unable to load this book.');
+}
 }
 
 async function navigateBibleChapter(direction){
 const chapter=bibleState.currentChapter;
 if(!chapter)return;
+
 const target=direction==='next'?chapter.next?.id:chapter.previous?.id;
 if(!target)return;
 
 try{
 const parts=target.split('.');
 const bookId=parts[0];
+
 if(bookId!==bibleState.currentBook){
 await loadBibleChapters(bookId);
+
 const bookSelect=document.getElementById('bibleBook');
 if(bookSelect)bookSelect.value=bookId;
 }
+
 const chapterSelect=document.getElementById('bibleChapter');
 if(chapterSelect)chapterSelect.value=target;
+
 await displayBibleChapter(target);
-}catch(error){setReaderMessage(error.message);}
+
+}catch(error){
+setReaderMessage(error.message||'Unable to navigate to that chapter.');
+}
 }
 
 /* THEME-AWARE LOGO */
@@ -391,6 +465,7 @@ document.querySelectorAll('[data-theme-logo]').forEach(img=>img.src=src);
 
 const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const monthStyles=['#9a4514,#401b09','#005440,#002d25','#075a55,#002f2d','#456719,#1d3009','#86500f,#3c1d08','#a53616,#43180b','#46413d,#201e1c','#244d79,#102944','#6a3c76,#2c1839','#7b4c20,#35200d','#245b66,#102c36','#385c35,#1c321d'];
+
 const books=[['Genesis',50],['Exodus',40],['Leviticus',27],['Numbers',36],['Deuteronomy',34],['Joshua',24],['Judges',21],['Ruth',4],['1 Samuel',31],['2 Samuel',24],['1 Kings',22],['2 Kings',25],['1 Chronicles',29],['2 Chronicles',36],['Ezra',10],['Nehemiah',13],['Esther',10],['Job',42],['Psalms',150],['Proverbs',31],['Ecclesiastes',12],['Song of Solomon',8],['Isaiah',66],['Jeremiah',52],['Lamentations',5],['Ezekiel',48],['Daniel',12],['Hosea',14],['Joel',3],['Amos',9],['Obadiah',1],['Jonah',4],['Micah',7],['Nahum',3],['Habakkuk',3],['Zephaniah',3],['Haggai',2],['Zechariah',14],['Malachi',4],['Matthew',28],['Mark',16],['Luke',24],['John',21],['Acts',28],['Romans',16],['1 Corinthians',16],['2 Corinthians',13],['Galatians',6],['Ephesians',6],['Philippians',4],['Colossians',4],['1 Thessalonians',5],['2 Thessalonians',3],['1 Timothy',6],['2 Timothy',4],['Titus',3],['Philemon',1],['Hebrews',13],['James',5],['1 Peter',5],['2 Peter',3],['1 John',5],['2 John',1],['3 John',1],['Jude',1],['Revelation',22]];
 
 function chapterAt(n){
@@ -419,13 +494,17 @@ profile:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8
 
 const titles={dashboard:'Home',study:'Bible Study',month:'January 2027',day:'Daily Study',quiz:'Daily Quiz',notes:'My Notes',attendance:'Attendance',community:'Community',profile:'Profile'};
 
+/* FIXED: DASHBOARD USES THE HOME ICON */
 function navLink(k,l){
-return `<a class="nav-link ${page===k?'active':''}" href="${url(k)}">${icon[k]}<span>${l}</span></a>`;
+const navIcon=icon[k]||(k==='dashboard'?icon.home:'');
+return `<a class="nav-link ${page===k?'active':''}" href="${url(k)}">${navIcon}<span>${l}</span></a>`;
 }
 
 function shell(content){
 const nav=[['dashboard','Home'],['study','Study'],['notes','Notes'],['attendance','Attend'],['community','Community']];
+
 app.innerHTML=`<div class="app-layout"><aside class="sidebar"><a class="brand" href="${url('home')}"><img data-theme-logo src="${base}assets/logo2.png" alt="365 Bible Reading"></a><div class="nav-caption">YOUR SPACE</div><nav>${nav.map(x=>navLink(...x)).join('')}</nav><a class="profile-shortcut" href="${url('profile')}"><span class="avatar-placeholder">${icon.profile}</span><span><b>My profile</b><small>Account settings</small></span></a></aside><main class="main"><header class="topbar"><div class="top-brand-mobile"><img data-theme-logo src="${base}assets/logo2.png" alt="365 Bible Reading"></div><div class="top-title">${titles[page]||'365 Bible Reading'}</div><div class="top-actions"><button class="theme-toggle" id="themeToggle" aria-label="Switch colour theme"><span class="sun">☼</span><span class="moon">☾</span></button><a class="top-avatar" href="${url('profile')}" aria-label="Open profile"><span>${icon.profile}</span></a></div></header><section class="content">${content}</section></main><nav class="bottom-nav">${nav.map(x=>navLink(...x)).join('')}</nav></div>`;
+
 theme();
 }
 
@@ -555,7 +634,7 @@ ${reg?`
 </main>`;
 }
 
-/* EMAIL VERIFICATION PAGE — LEFT UNCHANGED */
+/* EMAIL VERIFICATION PAGE — PRESERVED */
 function verificationPage(){
 const email=new URLSearchParams(location.search).get('email')||sessionStorage.getItem('dw-pending-email')||'';
 return `<main class="auth-wrap">
@@ -590,10 +669,12 @@ function theme(){
 let t=localStorage.getItem('dw-theme')||'light';
 document.documentElement.dataset.theme=t;
 refreshThemeLogos();
+
 const b=document.getElementById('themeToggle');
 if(b){
 b.setAttribute('aria-label',t==='dark'?'Switch to light mode':'Switch to dark mode');
 b.setAttribute('aria-pressed',t==='dark'?'true':'false');
+
 b.onclick=()=>{
 t=document.documentElement.dataset.theme==='dark'?'light':'dark';
 document.documentElement.dataset.theme=t;
@@ -652,6 +733,7 @@ return error?.message||'Something went wrong. Please try again.';
 /* REGISTER AND LOGIN SUBMISSION */
 async function handleAuthSubmit(event){
 event.preventDefault();
+
 const form=event.currentTarget;
 const button=document.getElementById('authSubmit');
 const formData=new FormData(form);
@@ -667,14 +749,17 @@ return;
 if(isRegister){
 const fullName=String(formData.get('full_name')||'').trim();
 const username=String(formData.get('username')||'').trim().toLowerCase();
+
 if(!fullName||!username){
 showAuthMessage('Please enter your full name and username.');
 return;
 }
+
 if(username.length<3){
 showAuthMessage('Your username must contain at least 3 characters.');
 return;
 }
+
 if(!/^[a-z0-9_.]+$/.test(username)){
 showAuthMessage('Use only lowercase letters, numbers, underscores or full stops in your username.');
 return;
@@ -691,6 +776,7 @@ let result;
 if(isRegister){
 const fullName=String(formData.get('full_name')||'').trim();
 const username=String(formData.get('username')||'').trim().toLowerCase();
+
 result=await sb.auth.signUp({
 email,
 password,
@@ -714,6 +800,7 @@ location.href=url('verify')+'?email='+encodeURIComponent(email);
 showAuthMessage('Login successful. Redirecting to your dashboard...',false);
 setTimeout(()=>location.href=url('dashboard'),500);
 }
+
 }catch(error){
 showAuthMessage(friendlyAuthError(error));
 button.disabled=false;
@@ -724,6 +811,7 @@ button.textContent=isRegister?'Create account':'Log in';
 /* VERIFY OTP — SIX DIGITS, UNCHANGED */
 async function handleOtpVerification(event){
 event.preventDefault();
+
 const button=document.getElementById('verifySubmit');
 const email=document.getElementById('verifyEmail')?.value.trim().toLowerCase()||'';
 const token=document.getElementById('otpCode')?.value.trim()||'';
@@ -732,6 +820,7 @@ if(!email){
 showVerifyMessage('Please enter the email address you registered with.');
 return;
 }
+
 if(!/^[0-9]{6}$/.test(token)){
 showVerifyMessage('Enter the six-digit verification code.');
 return;
@@ -743,11 +832,14 @@ button.textContent='Verifying...';
 try{
 const sb=await getSupabase();
 const {data,error}=await sb.auth.verifyOtp({email,token,type:'signup'});
+
 if(error)throw error;
 if(!data.session)throw new Error('Verification was successful, but no login session was created. Please log in.');
+
 sessionStorage.removeItem('dw-pending-email');
 showVerifyMessage('Your email has been verified successfully. Redirecting to your dashboard...',false);
 setTimeout(()=>location.replace(url('dashboard')),900);
+
 }catch(error){
 showVerifyMessage(friendlyAuthError(error));
 button.disabled=false;
@@ -759,15 +851,24 @@ button.textContent='Verify email';
 async function handleResendCode(){
 const button=document.getElementById('resendCode');
 const email=document.getElementById('verifyEmail')?.value.trim().toLowerCase()||'';
-if(!email){showVerifyMessage('Enter your email address first.');return;}
+
+if(!email){
+showVerifyMessage('Enter your email address first.');
+return;
+}
+
 button.disabled=true;
 button.textContent='Sending...';
+
 try{
 const sb=await getSupabase();
 const {error}=await sb.auth.resend({type:'signup',email});
+
 if(error)throw error;
+
 sessionStorage.setItem('dw-pending-email',email);
 showVerifyMessage('A new verification code has been sent. Check your inbox.',false);
+
 }catch(error){
 showVerifyMessage(friendlyAuthError(error));
 }finally{
@@ -780,43 +881,62 @@ button.textContent='Resend code';
 async function checkAuthentication(){
 const isPublic=page==='landing';
 const isAuthPage=page==='login'||page==='register'||page==='verify';
+
 if(isPublic)return;
 if(app)app.style.visibility='hidden';
 
 try{
 const sb=await getSupabase();
 const {data,error}=await sb.auth.getSession();
+
 if(error)throw error;
+
 const session=data.session;
 
-if(!session&&!isAuthPage){location.replace(url('login'));return;}
-if(session&&isAuthPage){location.replace(url('dashboard'));return;}
+if(!session&&!isAuthPage){
+location.replace(url('login'));
+return;
+}
+
+if(session&&isAuthPage){
+location.replace(url('dashboard'));
+return;
+}
 
 if(session&&page==='profile'){
 loadProfileDetails(sb,session.user);
+
 const logout=document.getElementById('logoutButton');
+
 if(logout){
 logout.onclick=async()=>{
 logout.disabled=true;
 logout.textContent='Logging out...';
+
 const {error}=await sb.auth.signOut();
+
 if(error){
 toast(friendlyAuthError(error));
 logout.disabled=false;
 logout.textContent='Log out';
 return;
 }
+
 location.replace(url('home'));
 };
 }
+
 const save=document.getElementById('saveProfile');
 if(save)save.onclick=()=>saveProfileDetails(sb,session.user);
 }
 
 if(app)app.style.visibility='visible';
+
 }catch(error){
 console.error('Authentication check failed:',error);
+
 if(app)app.style.visibility='visible';
+
 if(!isAuthPage){
 toast('Unable to verify your session. Please log in again.');
 setTimeout(()=>location.replace(url('login')),1200);
@@ -826,10 +946,16 @@ setTimeout(()=>location.replace(url('login')),1200);
 
 async function loadProfileDetails(sb,user){
 const {data,error}=await sb.from('profiles').select('full_name,username').eq('id',user.id).maybeSingle();
-if(error){console.error('Could not load profile:',error);return;}
+
+if(error){
+console.error('Could not load profile:',error);
+return;
+}
+
 const name=document.getElementById('profileFullName');
 const username=document.getElementById('profileUsername');
 const email=document.getElementById('profileEmail');
+
 if(name)name.value=data?.full_name||'';
 if(username)username.value=data?.username||'';
 if(email)email.value=user.email||'';
@@ -839,21 +965,37 @@ async function saveProfileDetails(sb,user){
 const button=document.getElementById('saveProfile');
 const fullName=document.getElementById('profileFullName')?.value.trim()||'';
 const username=document.getElementById('profileUsername')?.value.trim().toLowerCase()||'';
-if(!fullName||!username){toast('Please enter your full name and username.');return;}
+
+if(!fullName||!username){
+toast('Please enter your full name and username.');
+return;
+}
+
 if(username.length<3||!/^[a-z0-9_.]+$/.test(username)){
 toast('Enter a valid username using at least 3 letters, numbers, underscores or full stops.');
 return;
 }
+
 button.disabled=true;
 button.textContent='Saving...';
+
 try{
 const {error}=await sb.from('profiles').update({
-full_name:fullName,username:username,updated_at:new Date().toISOString()
+full_name:fullName,
+username:username,
+updated_at:new Date().toISOString()
 }).eq('id',user.id);
+
 if(error)throw error;
+
 toast('Your profile has been updated successfully.');
-}catch(error){toast(friendlyAuthError(error));}
-finally{button.disabled=false;button.textContent='Save changes';}
+
+}catch(error){
+toast(friendlyAuthError(error));
+}finally{
+button.disabled=false;
+button.textContent='Save changes';
+}
 }
 
 /* PAGE RENDERING */
@@ -866,6 +1008,7 @@ theme();
 
 /* BIBLE READER CONTROLS */
 const modal=document.getElementById('bibleModal');
+
 if(modal){
 const close=()=>{
 modal.classList.remove('show');
@@ -875,32 +1018,43 @@ bibleState.requestNumber++;
 document.getElementById('openBible').onclick=openBibleReader;
 document.getElementById('closeBible').onclick=close;
 document.getElementById('readerDone').onclick=close;
-modal.addEventListener('click',e=>{if(e.target===modal)close();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+
+modal.addEventListener('click',e=>{
+if(e.target===modal)close();
+});
+
+document.addEventListener('keydown',e=>{
+if(e.key==='Escape')close();
+});
 
 document.getElementById('bibleTranslation').onchange=e=>changeBibleTranslation(e.target.value);
 document.getElementById('bibleBook').onchange=e=>changeBibleBook(e.target.value);
 document.getElementById('bibleChapter').onchange=e=>displayBibleChapter(e.target.value);
+
 document.getElementById('previousChapter').onclick=()=>navigateBibleChapter('previous');
 document.getElementById('nextChapter').onclick=()=>navigateBibleChapter('next');
 
 let size=18;
+
 document.getElementById('fontUp').onclick=()=>{
 size=Math.min(30,size+1);
 document.getElementById('readerBody').style.fontSize=size+'px';
 document.getElementById('fontSize').textContent=size;
 };
+
 document.getElementById('fontDown').onclick=()=>{
 size=Math.max(13,size-1);
 document.getElementById('readerBody').style.fontSize=size+'px';
 document.getElementById('fontSize').textContent=size;
 };
+
 document.getElementById('readerFont').onchange=e=>{
 document.getElementById('readerBody').style.fontFamily=e.target.value;
 };
 
 document.getElementById('readerBody').addEventListener('mouseup',()=>{
 const selection=window.getSelection();
+
 if(selection&&selection.toString().trim()){
 try{
 const range=selection.getRangeAt(0);
@@ -918,32 +1072,52 @@ toast('Bookmark added in this preview. Account syncing will be connected later.'
 
 /* ATTENDANCE PREVIEW */
 const attendance=document.getElementById('markAttendance');
+
 if(attendance)attendance.onclick=()=>{
 attendance.disabled=true;
 attendance.textContent='✓ Attendance Marked';
+
 let overlay=document.createElement('div');
 overlay.className='success-overlay';
+
 overlay.innerHTML=`<section class="success-dialog"><button class="success-close" aria-label="Close">×</button><div class="success-mark"><svg viewBox="0 0 48 48"><path d="m11 25 8 8 18-19"/></svg></div><span class="success-label">ATTENDANCE CONFIRMED</span><h2>Well done!</h2><p>You have successfully marked your attendance for today's Bible study.</p><div class="success-study"><span>📖</span><div><b>Today's study</b><small>Daily Bible reading · ${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}</small></div></div><button class="primary-btn success-continue">Continue studying</button></section>`;
+
 document.body.appendChild(overlay);
+
 const dismiss=()=>overlay.remove();
+
 overlay.querySelector('.success-close').onclick=dismiss;
 overlay.querySelector('.success-continue').onclick=dismiss;
-overlay.addEventListener('click',e=>{if(e.target===overlay)dismiss();});
+
+overlay.addEventListener('click',e=>{
+if(e.target===overlay)dismiss();
+});
 };
 
 /* QUIZ GRADING */
 const qf=document.getElementById('quizForm');
+
 if(qf)qf.onsubmit=e=>{
 e.preventDefault();
+
 let correct=0;
+
 document.querySelectorAll('.question').forEach(q=>{
-let c=Number(q.querySelector('.answer-ref').dataset.correct),s=q.querySelector('input:checked');
+let c=Number(q.querySelector('.answer-ref').dataset.correct);
+let s=q.querySelector('input:checked');
 if(s&&Number(s.value)===c)correct++;
 });
-let score=Math.round(correct/20*100),passed=score>=70,box=document.getElementById('quizResult');
+
+let score=Math.round(correct/20*100);
+let passed=score>=70;
+let box=document.getElementById('quizResult');
+
 box.hidden=false;
+
 box.innerHTML=`<div class="result-card"><button class="close-result" aria-label="Close">×</button><div class="result-score">${score}%</div><span class="result-status ${passed?'passed':'failed'}">${passed?'PASSED':'RETAKE REQUIRED'}</span><h2>${passed?'You passed!':'Keep learning — try again'}</h2><p>You answered ${correct} out of 20 questions correctly. ${passed?'Well done! You have reached the 70% pass mark.':'You need at least 70% to pass. Review the chapter and retake the quiz.'}</p><h3>Answer review</h3>${questions.map((q,i)=>{let chosen=qf.querySelector(`input[name="q${i}"]:checked`),v=chosen?Number(chosen.value):-1;return `<div class="review-row"><b>Question ${i+1}</b><p>Your answer: ${v<0?'Not answered':` ${'ABCD'[v]} — ${q[1][v]}`}</p><p class="correct-answer">Correct answer: ${'ABCD'[q[2]]} — ${q[1][q[2]]}</p><small>Bible reference: ${q[3]}</small></div>`}).join('')}<button class="primary-btn full-btn" id="resultAction">${passed?'Return to study':'Retake quiz'}</button></div>`;
+
 box.querySelector('.close-result').onclick=()=>box.hidden=true;
+
 box.querySelector('#resultAction').onclick=()=>{
 if(passed)location.href=url('day');
 else location.reload();
@@ -959,6 +1133,7 @@ if(auth)auth.addEventListener('submit',handleAuthSubmit);
 if(page==='verify'){
 const verifyForm=document.getElementById('verifyForm');
 if(verifyForm)verifyForm.addEventListener('submit',handleOtpVerification);
+
 const resend=document.getElementById('resendCode');
 if(resend)resend.addEventListener('click',handleResendCode);
 }
