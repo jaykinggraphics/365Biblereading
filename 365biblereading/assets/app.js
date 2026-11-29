@@ -1,0 +1,619 @@
+
+(() => {
+const app=document.getElementById('app');
+const page=document.body.dataset.page||'landing';
+const inSub=location.pathname.includes('/pages/')||location.pathname.includes('/auth/');
+const base=inSub?'../':'';
+const url=(p)=>({home:base+'index.html',dashboard:base+'pages/dashboard.html',study:base+'pages/study.html',month:base+'pages/month.html',day:base+'pages/day.html',quiz:base+'pages/quiz.html',notes:base+'pages/notes.html',attendance:base+'pages/attendance.html',community:base+'pages/community.html',profile:base+'pages/profile.html',login:base+'auth/login.html',register:base+'auth/register.html',verify:base+'auth/verify.html'})[p]||base+'index.html';
+
+/* SUPABASE CONFIGURATION */
+const SUPABASE_URL='https://rziqsnbvitjjhxqofvrb.supabase.co';
+const SUPABASE_KEY='sb_publishable_dqL3EKKl3zZdfqhpoBHqwA_WjJntbih';
+let supabaseClient=null;
+
+function loadSupabase(){
+if(window.supabase?.createClient)return Promise.resolve();
+return new Promise((resolve,reject)=>{
+const existing=document.querySelector('script[data-supabase-library]');
+if(existing){
+existing.addEventListener('load',resolve,{once:true});
+existing.addEventListener('error',()=>reject(new Error('Unable to load Supabase. Check your internet connection.')),{once:true});
+return;
+}
+const script=document.createElement('script');
+script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+script.dataset.supabaseLibrary='true';
+script.onload=resolve;
+script.onerror=()=>reject(new Error('Unable to load Supabase. Check your internet connection.'));
+document.head.appendChild(script);
+});
+}
+
+async function getSupabase(){
+if(supabaseClient)return supabaseClient;
+await loadSupabase();
+supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+return supabaseClient;
+}
+
+/* THEME-AWARE LOGO */
+function currentLogoPath(){
+const mode=document.documentElement.dataset.theme||localStorage.getItem('dw-theme')||'light';
+return `${base}assets/${mode==='dark'?'logo1.png':'logo2.png'}`;
+}
+
+function refreshThemeLogos(){
+const src=currentLogoPath();
+document.querySelectorAll('[data-theme-logo]').forEach(img=>img.src=src);
+}
+
+const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const monthStyles=['#9a4514,#401b09','#005440,#002d25','#075a55,#002f2d','#456719,#1d3009','#86500f,#3c1d08','#a53616,#43180b','#46413d,#201e1c','#244d79,#102944','#6a3c76,#2c1839','#7b4c20,#35200d','#245b66,#102c36','#385c35,#1c321d'];
+const books=[['Genesis',50],['Exodus',40],['Leviticus',27],['Numbers',36],['Deuteronomy',34],['Joshua',24],['Judges',21],['Ruth',4],['1 Samuel',31],['2 Samuel',24],['1 Kings',22],['2 Kings',25],['1 Chronicles',29],['2 Chronicles',36],['Ezra',10],['Nehemiah',13],['Esther',10],['Job',42],['Psalms',150],['Proverbs',31],['Ecclesiastes',12],['Song of Solomon',8],['Isaiah',66],['Jeremiah',52],['Lamentations',5],['Ezekiel',48],['Daniel',12],['Hosea',14],['Joel',3],['Amos',9],['Obadiah',1],['Jonah',4],['Micah',7],['Nahum',3],['Habakkuk',3],['Zephaniah',3],['Haggai',2],['Zechariah',14],['Malachi',4],['Matthew',28],['Mark',16],['Luke',24],['John',21],['Acts',28],['Romans',16],['1 Corinthians',16],['2 Corinthians',13],['Galatians',6],['Ephesians',6],['Philippians',4],['Colossians',4],['1 Thessalonians',5],['2 Thessalonians',3],['1 Timothy',6],['2 Timothy',4],['Titus',3],['Philemon',1],['Hebrews',13],['James',5],['1 Peter',5],['2 Peter',3],['1 John',5],['2 John',1],['3 John',1],['Jude',1],['Revelation',22]];
+
+function chapterAt(n){
+let k=n;
+for(const [b,c] of books){
+if(k<=c)return `${b} ${k}`;
+k-=c;
+}
+return 'End of reading plan';
+}
+
+function rangeForMonth(i){
+const start=new Date(2027,i,1),days=new Date(2027,i+1,0).getDate();
+const a=Array.from({length:days},(_,d)=>chapterAt(Math.floor((new Date(2027,i,d+1)-new Date(2027,0,1))/86400000)+1));
+return `${a[0]} → ${a[a.length-1]} · ${days} days`;
+}
+
+const icon={
+home:'<svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg>',
+study:'<svg viewBox="0 0 24 24"><path d="M3 5.5A3.5 3.5 0 0 1 6.5 2H12v19H6.5A3.5 3.5 0 0 0 3 24zM21 5.5A3.5 3.5 0 0 0 17.5 2H12v19h5.5a3.5 3.5 0 0 1 3.5 2z"/></svg>',
+notes:'<svg viewBox="0 0 24 24"><path d="M6 3h12a2 2 0 0 1 2 2v16H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm3 5h7m-7 4h7m-7 4h5"/></svg>',
+attendance:'<svg viewBox="0 0 24 24"><path d="M8 4h11a2 2 0 0 1 2 2v15H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1m2-2h6v5H8zM7 13l2 2 4-4"/></svg>',
+community:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M16 4.8a3.5 3.5 0 0 1 0 6.4m2 3a5.5 5.5 0 0 1 4 5.3V21"/></svg>',
+profile:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>'
+};
+
+const titles={dashboard:'Home',study:'Bible Study',month:'January 2027',day:'Daily Study',quiz:'Daily Quiz',notes:'My Notes',attendance:'Attendance',community:'Community',profile:'Profile'};
+
+function navLink(k,l){
+return `<a class="nav-link ${page===k?'active':''}" href="${url(k)}">${icon[k]}<span>${l}</span></a>`;
+}
+
+function shell(content){
+const nav=[['dashboard','Home'],['study','Study'],['notes','Notes'],['attendance','Attend'],['community','Community']];
+app.innerHTML=`<div class="app-layout"><aside class="sidebar"><a class="brand" href="${url('dashboard')}"><img data-theme-logo src="${base}assets/logo2.png" alt="365 Bible Reading"></a><div class="nav-caption">YOUR SPACE</div><nav>${nav.map(x=>navLink(...x)).join('')}</nav><a class="profile-shortcut" href="${url('profile')}"><span class="avatar-placeholder">${icon.profile}</span><span><b>My profile</b><small>Account settings</small></span></a></aside><main class="main"><header class="topbar"><div class="top-brand-mobile"><img data-theme-logo src="${base}assets/logo2.png" alt="365 Bible Reading"></div><div class="top-title">${titles[page]||'365 Bible Reading'}</div><div class="top-actions"><button class="theme-toggle" id="themeToggle" aria-label="Switch colour theme"><span class="sun">☼</span><span class="moon">☾</span></button><a class="top-avatar" href="${url('profile')}" aria-label="Open profile"><span>${icon.profile}</span></a></div></header><section class="content">${content}</section></main><nav class="bottom-nav">${nav.map(x=>navLink(...x)).join('')}</nav></div>`;
+theme();
+}
+
+/* PUBLIC HOMEPAGE */
+function landing(){
+return `<div class="public-nav"><a class="brand" href="${url('home')}"><img data-theme-logo src="assets/logo2.png" alt="365 Bible Reading"></a><div><button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch colour theme"><span class="sun">☼</span><span class="moon">☾</span></button><a class="login-link" href="${url('login')}">Log in</a><a class="primary-btn" href="${url('register')}">Create account</a></div></div><main class="public-main"><section class="public-hero"><div class="public-copy"><span class="eyebrow">A 365-DAY JOURNEY THROUGH SCRIPTURE</span><h1>Grow deeper in God's Word, one day at a time.</h1><p>Make space for Scripture every day. Read a chapter, understand its message, reflect honestly and grow alongside a community of fellow readers.</p><div class="hero-actions"><a class="primary-btn" href="${url('register')}">Create your account <span>→</span></a><a class="secondary-btn" href="${url('login')}">I already have an account</a></div><div class="trust-line"><span>365 daily readings</span><span>·</span><span>Personal reflections</span><span>·</span><span>Grow together</span></div></div><div class="public-image"><img src="https://images.unsplash.com/photo-1504052434569-70ad5836ab65?w=1100&auto=format&fit=crop&q=85" alt="An open Bible in warm natural light"></div></section><section class="public-features"><div><span class="feature-icon">${icon.study}</span><h3>Daily Bible study</h3><p>Follow a clear, chapter-by-chapter reading journey through the Bible.</p></div><div><span class="feature-icon">${icon.notes}</span><h3>Personal notes</h3><p>Keep your private insights, questions and lessons in one place.</p></div><div><span class="feature-icon">${icon.community}</span><h3>A growing community</h3><p>Share encouragement and learn from public reflections.</p></div></section><section class="public-community"><div><span class="eyebrow">GROW TOGETHER</span><h2>A shared journey through God's Word</h2><p>Registered members can choose to share written or voice reflections with the community. Public reflections can be explored without an account.</p></div><div class="empty-reflections"><span class="feature-icon">${icon.community}</span><b>Community reflections will appear here</b><small>Be among the first to share when the study begins.</small></div></section></main><footer class="public-footer"><a class="brand" href="${url('home')}"><img data-theme-logo src="assets/logo2.png" alt="365 Bible Reading"></a><span>2027 Bible Study Journey</span></footer>`;
+}
+
+function dashboard(){
+return `<div class="welcome"><div><div class="eyebrow">YOUR 2027 BIBLE STUDY JOURNEY</div><h1>Welcome back</h1><p>Make a little room for God's Word today.</p></div><span class="date-pill">365 days in the Word</span></div><div class="stats"><article class="card stat"><span class="stat-symbol">${icon.study}</span><div><small>Studies completed</small><strong>0 <em>/ 365</em></strong></div></article><article class="card stat"><span class="stat-symbol">${icon.attendance}</span><div><small>Attendance streak</small><strong>0 days</strong></div></article><article class="card stat"><span class="stat-symbol">${icon.notes}</span><div><small>My reflections</small><strong>0</strong></div></article></div><div class="home-grid"><div class="main-stack"><section class="hero"><div class="hero-image"></div><div class="hero-content"><span class="hero-kicker">YOUR DAILY ENCOUNTER</span><h2>Grow deeper<br>in the Word.</h2><p>Today's reading is waiting for you. Take a moment, be still, and let Scripture speak.</p><a class="white-btn" href="${url('study')}">Explore Bible study</a></div></section><section class="card progress-card"><div class="section-heading"><h2>Your reading journey</h2><span class="soft-tag">2027 plan</span></div><p>Your progress will appear here as you complete daily studies.</p><div class="progress-meta"><span>Overall progress</span><b>0%</b></div><div class="progress"><i style="width:0%"></i></div><div class="muted-row">0 of 365 daily studies completed <a href="${url('attendance')}">View attendance →</a></div></section><section class="card verse-card"><div class="section-heading"><h2>Bible Verse of the Day</h2><span class="soft-tag">Genesis 1:3</span></div><blockquote>“And God said, Let there be light: and there was light.”</blockquote><small>King James Version · Genesis 1</small></section></div><div class="side-stack"><section class="card consistency"><div class="section-heading"><h2>Your consistency</h2><span class="soft-tag">Your journey</span></div><strong class="streak-number">0 <small>day streak</small></strong><p>Your attendance history will build here.</p><div class="week">${['M','T','W','T','F','S','S'].map(d=>`<span>${d}</span>`).join('')}</div></section><section class="card community-card"><div class="section-heading"><h2>Community reflections</h2><a href="${url('community')}">Explore</a></div><div class="empty-inline">No community reflections to display yet.</div></section></div></div>`;
+}
+
+function study(){
+const now=new Date(),active=now.getFullYear()===2027?now.getMonth():-1;
+return `<div class="page-intro"><span class="eyebrow">YOUR 2027 READING PLAN</span><h1>Choose a month</h1><p>Read through the Bible in order, one chapter each day.</p></div><div class="month-list">${months.map((m,i)=>{const state=i<active?'available':i===active?'available':'locked';return `<a class="month-row ${state}" style="--month-gradient:linear-gradient(105deg,${monthStyles[i]})" href="${state==='available'?url('month'):'#'}" data-month="${i}" ${state==='locked'?'aria-disabled="true"':''}><div class="month-row-main"><div class="month-title-line"><h2>${m}</h2><span class="month-status">${state==='available'?'✓ Available':'♙ Not started'}</span></div><p>${rangeForMonth(i)}</p></div><span class="month-chevron">›</span></a>`}).join('')}</div><div class="notice"><span>ⓘ</span><p>Each month opens at 12:00 AM Africa/Lagos time. Once unlocked, it stays available.</p></div>`;
+}
+
+function month(){
+const params=new URLSearchParams(location.search),mi=Math.max(0,Math.min(11,Number(params.get('m')||0))),m=months[mi],days=new Date(2027,mi+1,0).getDate();
+return `<div class="page-intro"><a class="back-link" href="${url('study')}">← All months</a><span class="eyebrow">2027 BIBLE READING PLAN</span><h1>${m} 2027</h1><p>${rangeForMonth(mi)}</p></div><div class="day-list">${Array.from({length:days},(_,d)=>{let date=new Date(2027,mi,d+1),isToday=new Date().toDateString()===date.toDateString(),available=(new Date()>=date);let ref=chapterAt(Math.floor((date-new Date(2027,0,1))/86400000)+1);return `<a class="day-row ${available?'day-open':'day-locked'}" href="${available?url('day')+'?m='+mi+'&d='+(d+1):'#'}" ${available?'':'aria-disabled="true"'}><span class="day-number">${String(d+1).padStart(2,'0')}</span><span class="day-detail"><b>${m} ${d+1}</b><small>${ref}</small></span><span class="day-status">${available?(isToday?'Today · Read →':'Available →'):'Locked'}</span></a>`}).join('')}</div><div class="notice"><span>♙</span><p>Future daily sessions unlock at midnight Africa/Lagos time. Previous sessions remain available.</p></div>`;
+}
+
+function day(){
+const params=new URLSearchParams(location.search),mi=Number(params.get('m')||0),d=Number(params.get('d')||1),date=new Date(2027,mi,d),ref=chapterAt(Math.floor((date-new Date(2027,0,1))/86400000)+1);
+return `<div class="page-intro"><a class="back-link" href="${url('month')}?m=${mi}">← ${months[mi]} readings</a><span class="eyebrow">DAY ${Math.floor((date-new Date(2027,0,1))/86400000)+1} · ${months[mi].toUpperCase()} ${d}, 2027</span><h1>Today's Bible study</h1><p>${ref} · Daily chapter reading</p></div><section class="chapter-banner"><div><span class="banner-label">TODAY'S SCRIPTURE</span><h2>${months[mi]} ${d}</h2><p>${ref}</p><button class="white-btn" id="openBible">Read ${ref} <span>→</span></button></div><div class="banner-art">${icon.study}</div></section><div class="lesson-layout"><div class="lesson-main"><article class="card"><div class="section-heading"><h2>Introduction</h2><span class="soft-tag">${ref}</span></div><p>This daily study invites you to read the chapter carefully, notice what it reveals about God, and consider how its message speaks to your life. Read the passage first, then work through the explanation and reflection questions.</p><h3>Study explanation</h3><p>Pay attention to the people, events, repeated words, instructions and promises in this chapter. Consider its place in the wider story of Scripture. Ask what the passage teaches about God's character, humanity, faith and obedience. Let the text guide your conclusions, and distinguish what the chapter says from your personal application.</p></article><article class="card"><div class="section-heading"><h2>Key verse</h2><span class="soft-tag">${ref}</span></div><blockquote class="key-verse">“And God said, Let there be light: and there was light.”</blockquote><small class="muted">King James Version · Sample key verse for the Genesis 1 preview</small></article><article class="card"><div class="section-heading"><h2>Reflection questions</h2><span class="soft-tag">Take time to reflect</span></div><ol class="reflection-questions"><li>What does this chapter reveal about God's character and authority?</li><li>Which details or repeated expressions are important to understanding the passage?</li><li>What does the chapter teach about the relationship between God and humanity?</li><li>Is there a command, promise, warning or example that deserves closer attention?</li><li>How does this chapter connect with the wider message of the Bible?</li><li>What truth from this passage should shape your decisions today?</li></ol></article><article class="card"><div class="section-heading"><h2>My private notes</h2><span class="soft-tag">Private</span></div><textarea class="field" rows="4" placeholder="Write what stood out to you..."></textarea><button class="secondary-btn" onclick="previewMessage('Notes are a frontend preview. Saving will be connected after design approval.')">Save note</button></article><article class="card"><div class="section-heading"><h2>Daily quiz</h2><span class="soft-tag">20 questions</span></div><p>Test your understanding of today's chapter. You need at least 70% to pass.</p><a class="primary-btn" href="${url('quiz')}">Start daily quiz →</a></article><article class="card attendance-panel"><div><h2>Have you completed today's study?</h2><p>Mark your attendance after completing the reading and reflection.</p></div><button class="primary-btn" id="markAttendance">✓ Done – Mark My Attendance</button></article></div><aside class="lesson-side card"><h2>Today's study</h2><div class="side-item"><span>01</span><div><b>Read the chapter</b><small>${ref}</small></div></div><div class="side-item"><span>02</span><div><b>Study the explanation</b><small>Understand the passage</small></div></div><div class="side-item"><span>03</span><div><b>Reflect</b><small>Consider the questions</small></div></div><div class="side-item"><span>04</span><div><b>Take the quiz</b><small>20 questions · 70% to pass</small></div></div></aside></div><div class="modal-backdrop" id="bibleModal"><section class="reader-modal" role="dialog" aria-modal="true" aria-label="Bible reader"><header class="reader-head"><div><span class="eyebrow">HOLY BIBLE</span><h2>${ref}</h2></div><button class="close-reader" id="closeBible" aria-label="Close Bible reader">×</button></header><div class="translation-tabs">${['KJV','NKJV','NIV','AMP','Yoruba','Igbo','Hausa','Pidgin'].map((v,i)=>`<button class="translation ${i===0?'selected':''}" data-version="${v}">${v}</button>`).join('')}</div><div class="reader-tools"><label>Font <select id="readerFont"><option>Georgia</option><option>Arial</option><option>Verdana</option><option>Palatino Linotype</option><option>Times New Roman</option></select></label><label>Text <button id="fontDown">−</button><b id="fontSize">18</b><button id="fontUp">+</button></label><label>Highlight <input type="color" id="highlightColor" value="#ffe27a"></label><button id="bookmarkVerse">☆ Bookmark</button></div><div class="reader-body" id="readerBody"><h3>${ref}</h3><p><sup>1</sup> In the beginning God created the heaven and the earth.</p><p><sup>2</sup> And the earth was without form, and void; and darkness was upon the face of the deep. And the Spirit of God moved upon the face of the waters.</p><p><sup>3</sup> And God said, Let there be light: and there was light.</p><p class="reader-note">This is a short KJV sample for interface review. Full translations will be connected only through authorized sources.</p></div><footer class="reader-footer"><span>Select text to highlight it. Your highlights and bookmarks will be saved to your account after backend integration.</span><button class="secondary-btn" id="readerDone">Done</button></footer></section></div>`;
+}
+
+const questions=[
+["What does the opening verse establish about the origin of creation?",["Creation is eternal","God is the Creator of heaven and earth","The earth created itself","Light existed before God"],1,"Genesis 1:1"],
+["What description is given of the earth before the creative ordering described?",["Full of life","Without form and void","Covered in trees","Already inhabited"],1,"Genesis 1:2"],
+["What happened when God commanded light to exist?",["The angels responded","Light appeared","The waters divided","The sun was formed"],1,"Genesis 1:3"],
+["What did God separate after seeing that the light was good?",["Land and sea","Day and night","Light and darkness","Heaven and earth"],2,"Genesis 1:4"],
+["What did God call the light?",["Morning","Day","Sun","Glory"],1,"Genesis 1:5"],
+["What was the firmament intended to do?",["Divide waters from waters","Create plants","Separate animals","Provide food"],0,"Genesis 1:6–8"],
+["On which day did dry land appear?",["First","Second","Third","Fourth"],2,"Genesis 1:9–10"],
+["What appeared on the third day?",["Birds and fish","Grass, herbs and fruit trees","Sun and moon","Human beings"],1,"Genesis 1:11–13"],
+["What purpose did God assign to the heavenly lights?",["Rule the sea","Mark signs, seasons, days and years","Create the earth","Name the animals"],1,"Genesis 1:14–18"],
+["Which lights are specifically named in the fourth-day account?",["Sun, moon and stars","Lightning and fire","Clouds and rainbows","Morning and evening"],0,"Genesis 1:16"],
+["What did the waters bring forth on the fifth day?",["Trees and herbs","Living creatures and birds","Land animals","Human beings"],1,"Genesis 1:20–23"],
+["What blessing did God give the sea creatures and birds?",["Build cities","Be fruitful and multiply","Rule humanity","Rest"],1,"Genesis 1:22"],
+["Which creatures were made on the sixth day before humanity?",["Sea creatures","Birds","Land animals","Heavenly lights"],2,"Genesis 1:24–25"],
+["In whose image was humanity created?",["Angels","God","The earth","Animals"],1,"Genesis 1:26–27"],
+["What distinction does Genesis 1:27 make?",["Only man was created","Only woman was created","Male and female were created","Humanity preceded light"],2,"Genesis 1:27"],
+["What responsibility was entrusted to humanity?",["Worship heavenly lights","Have dominion over living creatures","Create the seas","Separate day and night"],1,"Genesis 1:26, 28"],
+["What food provision is described for humanity?",["Only fish","Seed-bearing plants and fruit-bearing trees","Only meat","No food"],1,"Genesis 1:29"],
+["How did God describe everything He had made?",["Acceptable","Very good","Unfinished","Temporary"],1,"Genesis 1:31"],
+["What pattern marks the progression of the creation days?",["Evening and morning","Rain and drought","Summer and winter","Silence and speech"],0,"Genesis 1:5–31"],
+["Which statement best summarizes Genesis 1?",["Creation happened by chance","Creation is ordered and purposeful under God's command","Stars control creation","Humanity created the world"],1,"Genesis 1:1–31"]
+];
+
+function quiz(){
+return `<div class="page-intro"><a class="back-link" href="${url('day')}">← Back to daily study</a><span class="eyebrow">GENESIS 1 · DAILY ASSESSMENT</span><h1>Test your understanding</h1><p>20 questions · Choose one answer for each question · Pass mark: 70%.</p></div><form id="quizForm" class="quiz-list">${questions.map((q,i)=>`<fieldset class="card question"><legend><b>${String(i+1).padStart(2,'0')}.</b> ${q[0]}</legend>${q[1].map((a,j)=>`<label class="answer-option"><input type="radio" name="q${i}" value="${j}" required><span class="answer-letter">${'ABCD'[j]}</span>${a}</label>`).join('')}<small class="answer-ref" data-correct="${q[2]}" data-reference="${q[3]}"></small></fieldset>`).join('')}<button class="primary-btn submit-quiz" type="submit">Submit my answers</button></form><div id="quizResult" class="result-modal" hidden></div>`;
+}
+
+function generic(){
+if(page==='notes')return `<div class="page-intro"><h1>My Notes</h1><p>Your private thoughts and discoveries from Scripture.</p></div><div class="card"><label class="form-label">Study reference</label><input class="field" value="Genesis 1 · January 1"><label class="form-label">Your note</label><textarea class="field" rows="7" placeholder="Write your thoughts here..."></textarea><button class="primary-btn" onclick="previewMessage('Notes are a frontend preview. They will be saved securely after backend connection.')">Save note</button></div>`;
+
+if(page==='attendance')return `<div class="page-intro"><h1>My Attendance</h1><p>Your study attendance history will appear here.</p></div><div class="stats"><div class="card stat"><span class="stat-symbol">${icon.attendance}</span><div><small>Days attended</small><strong>0 / 365</strong></div></div><div class="card stat"><span class="stat-symbol">↗</span><div><small>Current streak</small><strong>0 days</strong></div></div><div class="card stat"><span class="stat-symbol">%</span><div><small>Attendance rate</small><strong>0%</strong></div></div></div><div class="card"><h2>Attendance history</h2><p class="muted">Your completed days will be shown here after attendance is connected.</p></div>`;
+
+if(page==='community')return `<div class="page-intro"><h1>Community</h1><p>Read public reflections and share what stood out in your study.</p></div><div class="card"><h2>Community reflections</h2><div class="empty-inline">No public reflections have been shared yet.</div></div>`;
+
+return `<div class="page-intro"><h1>Profile settings</h1><p>Manage your personal information and account preferences.</p></div><div class="card profile-form"><div class="avatar-placeholder large">${icon.profile}</div><label class="form-label">Profile picture</label><input class="field" type="file" accept="image/*"><label class="form-label">Full name</label><input class="field" id="profileFullName" placeholder="Your full name"><label class="form-label">Username</label><input class="field" id="profileUsername" placeholder="Choose a unique username"><label class="form-label">Email address</label><input class="field" id="profileEmail" type="email" placeholder="you@example.com" disabled><button class="primary-btn" id="saveProfile">Save changes</button><hr><button class="secondary-btn" id="logoutButton" type="button">Log out</button></div>`;
+}
+
+/* LOGIN AND REGISTRATION */
+function authForm(kind){
+const reg=kind==='register';
+return `<main class="auth-wrap">
+<a class="brand" href="${url('home')}"><img data-theme-logo src="${base}assets/logo2.png" alt="365 Bible Reading"></a>
+<button class="theme-toggle auth-theme-toggle" id="themeToggle" type="button" aria-label="Switch colour theme"><span class="sun">☼</span><span class="moon">☾</span></button>
+<section class="auth-card">
+<h1>${reg?'Create your account':'Log in to your account'}</h1>
+<p>${reg?'Create an account to access daily studies, notes, attendance and the community.':'Continue your Bible study journey.'}</p>
+<form id="authForm">
+${reg?`
+<label class="form-label">Profile picture</label>
+<input class="field" type="file" accept="image/*">
+<label class="form-label">Full name</label>
+<input class="field" name="full_name" id="authFullName" required autocomplete="name" placeholder="Your full name">
+<label class="form-label">Username</label>
+<input class="field" name="username" id="authUsername" required autocomplete="username" minlength="3" placeholder="Choose a username">
+`:''}
+<label class="form-label">Email address</label>
+<input class="field" name="email" type="email" required autocomplete="email" placeholder="you@example.com">
+<label class="form-label">Password</label>
+<input class="field" name="password" type="password" required autocomplete="${reg?'new-password':'current-password'}" minlength="6" placeholder="Enter your password">
+<p id="authMessage" class="auth-message" role="alert" hidden></p>
+<button class="primary-btn full-btn" id="authSubmit" type="submit">${reg?'Create account':'Log in'}</button>
+</form>
+<div class="auth-switch">${reg?'Already have an account?':'New to the study?'} <a href="${url(reg?'login':'register')}">${reg?'Log in':'Create an account'}</a></div>
+</section>
+</main>`;
+}
+
+/* EMAIL VERIFICATION PAGE */
+function verificationPage(){
+const email=new URLSearchParams(location.search).get('email')||sessionStorage.getItem('dw-pending-email')||'';
+return `<main class="auth-wrap">
+<a class="brand" href="${url('home')}"><img data-theme-logo src="${base}assets/logo2.png" alt="365 Bible Reading"></a>
+<button class="theme-toggle auth-theme-toggle" id="themeToggle" type="button" aria-label="Switch colour theme"><span class="sun">☼</span><span class="moon">☾</span></button>
+<section class="auth-card">
+<div class="feature-icon" style="margin-bottom:18px">✉</div>
+<h1>Verify your email</h1>
+<p>We've sent a six-digit verification code to your email address. Enter the code below to activate your account.</p>
+<form id="verifyForm">
+<label class="form-label">Email address</label>
+<input class="field" id="verifyEmail" type="email" value="${escapeAttribute(email)}" required autocomplete="email" placeholder="you@example.com">
+<label class="form-label">Verification code</label>
+<input class="field" id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" minlength="6" pattern="[0-9]{6}" required placeholder="Enter 6-digit code">
+<p id="verifyMessage" class="auth-message" role="alert" hidden></p>
+<button class="primary-btn full-btn" id="verifySubmit" type="submit">Verify email</button>
+</form>
+<div class="auth-switch">
+Didn't receive the code? <button type="button" class="secondary-btn" id="resendCode">Resend code</button>
+</div>
+<div class="auth-switch"><a href="${url('login')}">Back to login</a></div>
+</section>
+</main>`;
+}
+
+function escapeAttribute(value){
+return String(value).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* LIGHT AND DARK MODE */
+function theme(){
+let t=localStorage.getItem('dw-theme')||'light';
+document.documentElement.dataset.theme=t;
+refreshThemeLogos();
+const b=document.getElementById('themeToggle');
+if(b){
+b.setAttribute('aria-label',t==='dark'?'Switch to light mode':'Switch to dark mode');
+b.setAttribute('aria-pressed',t==='dark'?'true':'false');
+b.onclick=()=>{
+t=document.documentElement.dataset.theme==='dark'?'light':'dark';
+document.documentElement.dataset.theme=t;
+localStorage.setItem('dw-theme',t);
+refreshThemeLogos();
+b.setAttribute('aria-label',t==='dark'?'Switch to light mode':'Switch to dark mode');
+b.setAttribute('aria-pressed',t==='dark'?'true':'false');
+};
+}
+}
+
+window.previewMessage=(m)=>toast(m);
+
+function toast(m){
+let el=document.createElement('div');
+el.className='toast';
+el.textContent=m;
+document.body.appendChild(el);
+setTimeout(()=>el.classList.add('visible'),20);
+setTimeout(()=>{el.classList.remove('visible');setTimeout(()=>el.remove(),300)},3200);
+}
+
+/* AUTHENTICATION HELPERS */
+function showAuthMessage(message,isError=true){
+const box=document.getElementById('authMessage');
+if(!box)return;
+box.hidden=false;
+box.textContent=message;
+box.classList.toggle('error',isError);
+box.classList.toggle('success',!isError);
+}
+
+function showVerifyMessage(message,isError=true){
+const box=document.getElementById('verifyMessage');
+if(!box)return;
+box.hidden=false;
+box.textContent=message;
+box.classList.toggle('error',isError);
+box.classList.toggle('success',!isError);
+}
+
+function friendlyAuthError(error){
+const message=(error?.message||'').toLowerCase();
+if(message.includes('invalid login credentials'))return 'The email address or password is incorrect.';
+if(message.includes('user already registered'))return 'An account with this email address already exists. Please log in or verify the email if you have already registered.';
+if(message.includes('password should be at least'))return 'Your password must contain at least 6 characters.';
+if(message.includes('username'))return 'This username may already be taken. Please choose another one.';
+if(message.includes('duplicate key'))return 'This username is already taken. Please choose another one.';
+if(message.includes('email not confirmed'))return 'Please verify your email address using the six-digit code we sent you.';
+if(message.includes('token has expired')||message.includes('otp expired'))return 'This verification code has expired. Request a new code and try again.';
+if(message.includes('invalid')&&message.includes('otp'))return 'The verification code is incorrect. Check the code and try again.';
+if(message.includes('network'))return 'A network error occurred. Check your internet connection and try again.';
+return error?.message||'Something went wrong. Please try again.';
+}
+
+/* REGISTER AND LOGIN SUBMISSION */
+async function handleAuthSubmit(event){
+event.preventDefault();
+const form=event.currentTarget;
+const button=document.getElementById('authSubmit');
+const formData=new FormData(form);
+const email=String(formData.get('email')||'').trim().toLowerCase();
+const password=String(formData.get('password')||'');
+const isRegister=page==='register';
+
+if(!email||!password){
+showAuthMessage('Please enter your email address and password.');
+return;
+}
+
+if(isRegister){
+const fullName=String(formData.get('full_name')||'').trim();
+const username=String(formData.get('username')||'').trim().toLowerCase();
+if(!fullName||!username){
+showAuthMessage('Please enter your full name and username.');
+return;
+}
+if(username.length<3){
+showAuthMessage('Your username must contain at least 3 characters.');
+return;
+}
+if(!/^[a-z0-9_.]+$/.test(username)){
+showAuthMessage('Use only lowercase letters, numbers, underscores or full stops in your username.');
+return;
+}
+}
+
+button.disabled=true;
+button.textContent=isRegister?'Creating account...':'Logging in...';
+
+try{
+const sb=await getSupabase();
+let result;
+
+if(isRegister){
+const fullName=String(formData.get('full_name')||'').trim();
+const username=String(formData.get('username')||'').trim().toLowerCase();
+result=await sb.auth.signUp({
+email,
+password,
+options:{
+data:{full_name:fullName,username:username}
+}
+});
+}else{
+result=await sb.auth.signInWithPassword({email,password});
+}
+
+if(result.error)throw result.error;
+
+if(isRegister){
+if(result.data.session){
+showAuthMessage('Your account has been created successfully. Redirecting...',false);
+setTimeout(()=>location.href=url('dashboard'),700);
+}else{
+sessionStorage.setItem('dw-pending-email',email);
+location.href=url('verify')+'?email='+encodeURIComponent(email);
+}
+}else{
+showAuthMessage('Login successful. Redirecting to your dashboard...',false);
+setTimeout(()=>location.href=url('dashboard'),500);
+}
+}catch(error){
+showAuthMessage(friendlyAuthError(error));
+button.disabled=false;
+button.textContent=isRegister?'Create account':'Log in';
+}
+}
+
+/* VERIFY OTP */
+async function handleOtpVerification(event){
+event.preventDefault();
+const button=document.getElementById('verifySubmit');
+const email=document.getElementById('verifyEmail')?.value.trim().toLowerCase()||'';
+const token=document.getElementById('otpCode')?.value.trim()||'';
+
+if(!email){
+showVerifyMessage('Please enter the email address you registered with.');
+return;
+}
+if(!/^[0-9]{6}$/.test(token)){
+showVerifyMessage('Enter the six-digit verification code.');
+return;
+}
+
+button.disabled=true;
+button.textContent='Verifying...';
+
+try{
+const sb=await getSupabase();
+const {data,error}=await sb.auth.verifyOtp({
+email,
+token,
+type:'signup'
+});
+if(error)throw error;
+if(!data.session)throw new Error('Verification was successful, but no login session was created. Please log in.');
+sessionStorage.removeItem('dw-pending-email');
+showVerifyMessage('Your email has been verified successfully. Redirecting to your dashboard...',false);
+setTimeout(()=>location.replace(url('dashboard')),900);
+}catch(error){
+showVerifyMessage(friendlyAuthError(error));
+button.disabled=false;
+button.textContent='Verify email';
+}
+}
+
+/* RESEND OTP */
+async function handleResendCode(){
+const button=document.getElementById('resendCode');
+const email=document.getElementById('verifyEmail')?.value.trim().toLowerCase()||'';
+
+if(!email){
+showVerifyMessage('Enter your email address first.');
+return;
+}
+
+button.disabled=true;
+button.textContent='Sending...';
+
+try{
+const sb=await getSupabase();
+const {error}=await sb.auth.resend({
+type:'signup',
+email
+});
+if(error)throw error;
+sessionStorage.setItem('dw-pending-email',email);
+showVerifyMessage('A new verification code has been sent. Check your inbox.',false);
+}catch(error){
+showVerifyMessage(friendlyAuthError(error));
+}finally{
+button.disabled=false;
+button.textContent='Resend code';
+}
+}
+
+/* AUTHENTICATION AND SESSION PROTECTION */
+async function checkAuthentication(){
+const isPublic=page==='landing';
+const isAuthPage=page==='login'||page==='register'||page==='verify';
+if(isPublic)return;
+
+if(app)app.style.visibility='hidden';
+
+try{
+const sb=await getSupabase();
+const {data,error}=await sb.auth.getSession();
+if(error)throw error;
+const session=data.session;
+
+if(!session&&!isAuthPage){
+location.replace(url('login'));
+return;
+}
+
+if(session&&isAuthPage){
+location.replace(url('dashboard'));
+return;
+}
+
+if(session&&page==='profile'){
+loadProfileDetails(sb,session.user);
+const logout=document.getElementById('logoutButton');
+if(logout){
+logout.onclick=async()=>{
+logout.disabled=true;
+logout.textContent='Logging out...';
+const {error}=await sb.auth.signOut();
+if(error){
+toast(friendlyAuthError(error));
+logout.disabled=false;
+logout.textContent='Log out';
+return;
+}
+location.replace(url('home'));
+};
+}
+const save=document.getElementById('saveProfile');
+if(save)save.onclick=()=>saveProfileDetails(sb,session.user);
+}
+
+if(app)app.style.visibility='visible';
+}catch(error){
+console.error('Authentication check failed:',error);
+if(app)app.style.visibility='visible';
+if(!isAuthPage){
+toast('Unable to verify your session. Please log in again.');
+setTimeout(()=>location.replace(url('login')),1200);
+}
+}
+}
+
+async function loadProfileDetails(sb,user){
+const {data,error}=await sb.from('profiles')
+.select('full_name,username')
+.eq('id',user.id)
+.maybeSingle();
+if(error){
+console.error('Could not load profile:',error);
+return;
+}
+const name=document.getElementById('profileFullName');
+const username=document.getElementById('profileUsername');
+const email=document.getElementById('profileEmail');
+if(name)name.value=data?.full_name||'';
+if(username)username.value=data?.username||'';
+if(email)email.value=user.email||'';
+}
+
+async function saveProfileDetails(sb,user){
+const button=document.getElementById('saveProfile');
+const fullName=document.getElementById('profileFullName')?.value.trim()||'';
+const username=document.getElementById('profileUsername')?.value.trim().toLowerCase()||'';
+
+if(!fullName||!username){
+toast('Please enter your full name and username.');
+return;
+}
+if(username.length<3||!/^[a-z0-9_.]+$/.test(username)){
+toast('Enter a valid username using at least 3 letters, numbers, underscores or full stops.');
+return;
+}
+
+button.disabled=true;
+button.textContent='Saving...';
+try{
+const {error}=await sb.from('profiles').update({
+full_name:fullName,
+username:username,
+updated_at:new Date().toISOString()
+}).eq('id',user.id);
+if(error)throw error;
+toast('Your profile has been updated successfully.');
+}catch(error){
+toast(friendlyAuthError(error));
+}finally{
+button.disabled=false;
+button.textContent='Save changes';
+}
+}
+
+/* PAGE RENDERING */
+if(page==='landing')app.innerHTML=landing();
+else if(page==='login'||page==='register')app.innerHTML=authForm(page);
+else if(page==='verify')app.innerHTML=verificationPage();
+else shell(page==='dashboard'?dashboard():page==='study'?study():page==='month'?month():page==='day'?day():page==='quiz'?quiz():generic());
+
+theme();
+
+/* BIBLE READER */
+const modal=document.getElementById('bibleModal');
+if(modal){
+const close=()=>modal.classList.remove('show');
+document.getElementById('openBible').onclick=()=>modal.classList.add('show');
+document.getElementById('closeBible').onclick=close;
+document.getElementById('readerDone').onclick=close;
+modal.addEventListener('click',e=>{if(e.target===modal)close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+document.querySelectorAll('.translation').forEach(b=>b.onclick=()=>{
+document.querySelectorAll('.translation').forEach(x=>x.classList.remove('selected'));
+b.classList.add('selected');
+document.querySelector('.reader-note').textContent=`${b.dataset.version} selected. Authorized text for this translation will be connected after approval.`;
+});
+let size=18;
+document.getElementById('fontUp').onclick=()=>{
+size=Math.min(30,size+1);
+document.getElementById('readerBody').style.fontSize=size+'px';
+document.getElementById('fontSize').textContent=size;
+};
+document.getElementById('fontDown').onclick=()=>{
+size=Math.max(13,size-1);
+document.getElementById('readerBody').style.fontSize=size+'px';
+document.getElementById('fontSize').textContent=size;
+};
+document.getElementById('readerFont').onchange=e=>document.getElementById('readerBody').style.fontFamily=e.target.value;
+document.getElementById('readerBody').addEventListener('mouseup',()=>{
+let s=window.getSelection();
+if(s&&s.toString().trim()){
+try{
+let r=s.getRangeAt(0),mark=document.createElement('mark');
+mark.style.background=document.getElementById('highlightColor').value;
+r.surroundContents(mark);
+}catch(e){}
+}
+});
+document.getElementById('bookmarkVerse').onclick=()=>toast('Bookmark added in this preview. Account syncing will be connected later.');
+}
+
+/* ATTENDANCE PREVIEW */
+const attendance=document.getElementById('markAttendance');
+if(attendance)attendance.onclick=()=>{
+attendance.disabled=true;
+attendance.textContent='✓ Attendance Marked';
+let overlay=document.createElement('div');
+overlay.className='success-overlay';
+overlay.innerHTML=`<section class="success-dialog"><button class="success-close" aria-label="Close">×</button><div class="success-mark"><svg viewBox="0 0 48 48"><path d="m11 25 8 8 18-19"/></svg></div><span class="success-label">ATTENDANCE CONFIRMED</span><h2>Well done!</h2><p>You have successfully marked your attendance for today's Bible study.</p><div class="success-study"><span>📖</span><div><b>Today's study</b><small>Daily Bible reading · ${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}</small></div></div><button class="primary-btn success-continue">Continue studying</button></section>`;
+document.body.appendChild(overlay);
+const dismiss=()=>overlay.remove();
+overlay.querySelector('.success-close').onclick=dismiss;
+overlay.querySelector('.success-continue').onclick=dismiss;
+overlay.addEventListener('click',e=>{if(e.target===overlay)dismiss()});
+};
+
+/* QUIZ GRADING */
+const qf=document.getElementById('quizForm');
+if(qf)qf.onsubmit=e=>{
+e.preventDefault();
+let correct=0;
+document.querySelectorAll('.question').forEach(q=>{
+let c=Number(q.querySelector('.answer-ref').dataset.correct),s=q.querySelector('input:checked');
+if(s&&Number(s.value)===c)correct++;
+});
+let score=Math.round(correct/20*100),passed=score>=70,box=document.getElementById('quizResult');
+box.hidden=false;
+box.innerHTML=`<div class="result-card"><button class="close-result" aria-label="Close">×</button><div class="result-score">${score}%</div><span class="result-status ${passed?'passed':'failed'}">${passed?'PASSED':'RETAKE REQUIRED'}</span><h2>${passed?'You passed!':'Keep learning — try again'}</h2><p>You answered ${correct} out of 20 questions correctly. ${passed?'Well done! You have reached the 70% pass mark.':'You need at least 70% to pass. Review the chapter and retake the quiz.'}</p><h3>Answer review</h3>${questions.map((q,i)=>{let chosen=qf.querySelector(`input[name="q${i}"]:checked`),v=chosen?Number(chosen.value):-1;return `<div class="review-row"><b>Question ${i+1}</b><p>Your answer: ${v<0?'Not answered':` ${'ABCD'[v]} — ${q[1][v]}`}</p><p class="correct-answer">Correct answer: ${'ABCD'[q[2]]} — ${q[1][q[2]]}</p><small>Bible reference: ${q[3]}</small></div>`}).join('')}<button class="primary-btn full-btn" id="resultAction">${passed?'Return to study':'Retake quiz'}</button></div>`;
+box.querySelector('.close-result').onclick=()=>box.hidden=true;
+box.querySelector('#resultAction').onclick=()=>{
+if(passed)location.href=url('day');
+else location.reload();
+};
+};
+
+/* AUTHENTICATION FORM SUBMISSION */
+if(page==='register'||page==='login'){
+const auth=document.getElementById('authForm');
+if(auth)auth.addEventListener('submit',handleAuthSubmit);
+}
+
+if(page==='verify'){
+const verifyForm=document.getElementById('verifyForm');
+if(verifyForm)verifyForm.addEventListener('submit',handleOtpVerification);
+const resend=document.getElementById('resendCode');
+if(resend)resend.addEventListener('click',handleResendCode);
+}
+
+/* RUN SESSION CHECK AFTER PAGE RENDER */
+checkAuthentication();
+
+})();
