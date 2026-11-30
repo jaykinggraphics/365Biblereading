@@ -1151,16 +1151,17 @@ html.modal-open,body.modal-open{overflow:hidden!important;overscroll-behavior:no
 .community-edit-form{display:grid;gap:10px;margin:14px 0}
 .community-edit-form input,.community-edit-form textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font:inherit}
 .community-edit-form button{justify-self:start}
-html[data-theme="dark"] .community-entry,html[data-theme="dark"] .community-modal-panel{background:#20242b!important;color:#f2f3f5!important;border-color:#424954!important}
-html[data-theme="dark"] .community-author,html[data-theme="dark"] .community-entry .community-preview,html[data-theme="dark"] .community-modal-content,html[data-theme="dark"] .community-modal-panel h2{color:#f2f3f5!important}
-html[data-theme="dark"] .community-date,html[data-theme="dark"] .community-modal-meta{color:#c2c8d1!important}
-html[data-theme="dark"] .community-reference{background:#343b45!important;color:#f1e4d2!important}
-html[data-theme="dark"] .community-action{background:#2a3039!important;color:#f2f3f5!important;border-color:#596270!important}
-html[data-theme="dark"] .community-action.active{background:#55402b!important;color:#ffe1b8!important;border-color:#bd8a4d!important}
-html[data-theme="dark"] .community-open{background:#343b45!important;color:#f2f3f5!important;border-color:#596270!important}
-html[data-theme="dark"] .community-edit{color:#ffd39c!important}html[data-theme="dark"] .community-delete{color:#ffaaaa!important}
-html[data-theme="dark"] .community-modal-nav button{background:#343b45!important;color:#f2f3f5!important;border-color:#596270!important}
-html[data-theme="dark"] .verse-reference-box{background:#493a2b!important;color:#ffe6c7!important}
+html[data-theme="dark"] .community-entry,html[data-theme="dark"] .community-modal-panel{background:#2b1b12!important;color:#fff4e8!important;border-color:#5a3b28!important}
+html[data-theme="dark"] .community-author,html[data-theme="dark"] .community-entry .community-preview,html[data-theme="dark"] .community-modal-content,html[data-theme="dark"] .community-modal-panel h2{color:#fff4e8!important}
+html[data-theme="dark"] .community-date,html[data-theme="dark"] .community-modal-meta{color:#d2bba7!important}
+html[data-theme="dark"] .community-reference{background:#42291b!important;color:#ffe8d2!important;border:1px solid #65452e!important}
+html[data-theme="dark"] .community-action{background:#382317!important;color:#fff1e4!important;border-color:#69472f!important}
+html[data-theme="dark"] .community-action.active{background:#613719!important;color:#fff0dc!important;border-color:#b9783e!important}
+html[data-theme="dark"] .community-open{background:#42291b!important;color:#fff1e4!important;border-color:#765034!important}
+html[data-theme="dark"] .community-edit{color:#ffd39c!important}html[data-theme="dark"] .community-delete{color:#ffaaa0!important}
+html[data-theme="dark"] .community-modal-nav button{background:#42291b!important;color:#fff1e4!important;border-color:#765034!important}
+html[data-theme="dark"] .verse-reference-box{background:#42291b!important;color:#ffe8d2!important;border:1px solid #65452e!important}
+html[data-theme="dark"] .community-entry .community-preview,html[data-theme="dark"] .community-modal-content{opacity:1!important}
 @media(max-width:520px){.community-actions{gap:9px!important}.community-modal-nav{gap:12px}.community-modal-nav button{padding:7px 9px!important;font-size:11px!important}}
 @media(max-width:520px){.community-actions{gap:5px}.community-action{padding:6px 8px;font-size:11px}.community-modal{padding:8px}.community-modal-panel{padding:18px}}
 `;
@@ -1395,7 +1396,7 @@ if(session&&isAuthPage){location.replace(url('dashboard'));return;}
 
 if(session){
 currentUser=session.user;startIdleTimeout(sb);
-if(page==='study'||page==='month'){app.innerHTML=shell(page==='study'?study():month());theme();}
+if(page==='study'||page==='month'){shell(page==='study'?study():month());theme();}
 const topLogout=document.getElementById('topLogoutButton');if(topLogout)topLogout.onclick=performLogout;
 if(page==='profile'){
 await loadProfileDetails(sb,session.user);
