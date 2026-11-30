@@ -1,4 +1,3 @@
-
 (() => {
 'use strict';
 
@@ -144,12 +143,10 @@ child.remove();
 }
 clean(doc.body);
 
-/* Convert API Bible headings into boxed headings. */
 doc.querySelectorAll('h1,h2,h3,h4').forEach(heading=>{
 heading.classList.add('bible-section-heading');
 });
 
-/* API.Bible commonly marks verse numbers with .v spans. */
 const verseNodes=[...doc.body.querySelectorAll('span.v, span.verse-number, sup.verse-number')];
 
 if(verseNodes.length){
@@ -224,7 +221,6 @@ verseGroups.forEach(item=>doc.body.appendChild(item));
 }
 }
 
-/* Fallback: preserve safe paragraphs and headings. */
 doc.body.querySelectorAll('p').forEach(p=>p.classList.add('bible-paragraph'));
 
 return doc.body.innerHTML;
@@ -565,7 +561,7 @@ theme();
 
 /* PUBLIC HOMEPAGE */
 function landing(){
-return `<div class="public-nav"><a class="brand" href="${url('home')}"><img data-theme-logo src="assets/logo2.png" alt="365 Bible Reading"></a><div><button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch colour theme"><span class="sun">☼</span><span class="moon">☾</span></button><a class="login-link" href="${url('login')}">Log in</a><a class="primary-btn" href="${url('register')}">Create account</a></div></div><main class="public-main"><section class="public-hero"><div class="public-copy"><span class="eyebrow">A 365-DAY JOURNEY THROUGH SCRIPTURE</span><h1>Grow deeper in God's Word, one day at a time.</h1><p>Make space for Scripture every day. Read a chapter, understand its message, reflect honestly and grow alongside a community of fellow readers.</p><div class="hero-actions"><a class="primary-btn" href="${url('register')}">Create your account <span>→</span></a><a class="secondary-btn" href="${url('login')}">I already have an account</a></div><div class="trust-line"><span>365 daily readings</span><span>·</span><span>Personal reflections</span><span>·</span><span>Grow together</span></div></div><div class="public-image"><img src="https://images.unsplash.com/photo-1504052434569-70ad5836ab65?w=1100&auto=format&fit=crop&q=85" alt="An open Bible in warm natural light"></div></section><section class="public-features"><div><span class="feature-icon">${icon.study}</span><h3>Daily Bible study</h3><p>Follow a clear, chapter-by-chapter reading journey through the Bible.</p></div><div><span class="feature-icon">${icon.notes}</span><h3>Personal notes</h3><p>Keep your private insights, questions and lessons in one place.</p></div><div><span class="feature-icon">${icon.community}</span><h3>A growing community</h3><p>Share encouragement and learn from a community of fellow readers.</p></div></section><section class="public-community"><div><span class="eyebrow">GROW TOGETHER</span><h2>A shared journey through God's Word</h2><p>Registered members can choose to share written reflections with the community. Public reflections can be explored without an account.</p></div><div class="empty-reflections"><span class="feature-icon">${icon.community}</span><b>Community reflections</b><small>Shared reflections will appear here.</small></div></section></main><footer class="public-footer"><a class="brand" href="${url('home')}"><img data-theme-logo src="assets/logo2.png" alt="365 Bible Reading"></a><span>2027 Bible Study Journey</span></footer>`;
+return `<div class="public-nav"><a class="brand" href="${url('home')}"><img data-theme-logo src="assets/logo2.png" alt="365 Bible Reading"></a><div id="publicAuthActions"><button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch colour theme"><span class="sun">☼</span><span class="moon">☾</span></button><a class="login-link" href="${url('login')}">Log in</a><a class="primary-btn" href="${url('register')}">Create account</a></div></div><main class="public-main"><section class="public-hero"><div class="public-copy"><span class="eyebrow">A 365-DAY JOURNEY THROUGH SCRIPTURE</span><h1>Grow deeper in God's Word, one day at a time.</h1><p>Make space for Scripture every day. Read a chapter, understand its message, reflect honestly and grow alongside a community of fellow readers.</p><div class="hero-actions"><a class="primary-btn" href="${url('register')}">Create your account <span>→</span></a><a class="secondary-btn" href="${url('login')}">I already have an account</a></div><div class="trust-line"><span>365 daily readings</span><span>·</span><span>Personal reflections</span><span>·</span><span>Grow together</span></div></div><div class="public-image"><img src="https://images.unsplash.com/photo-1504052434569-70ad5836ab65?w=1100&auto=format&fit=crop&q=85" alt="An open Bible in warm natural light"></div></section><section class="public-features"><div><span class="feature-icon">${icon.study}</span><h3>Daily Bible study</h3><p>Follow a clear, chapter-by-chapter reading journey through the Bible.</p></div><div><span class="feature-icon">${icon.notes}</span><h3>Personal notes</h3><p>Keep your private insights, questions and lessons in one place.</p></div><div><span class="feature-icon">${icon.community}</span><h3>A growing community</h3><p>Share encouragement and learn from a community of fellow readers.</p></div></section><section class="public-community"><div><span class="eyebrow">GROW TOGETHER</span><h2>A shared journey through God's Word</h2><p>Registered members can choose to share written reflections with the community. Public reflections can be explored without an account.</p></div><div class="empty-reflections"><span class="feature-icon">${icon.community}</span><b>Community reflections</b><div id="communityList">Loading reflections...</div><a class="secondary-btn" href="${url('community')}">Explore community</a></div></section></main><footer class="public-footer"><a class="brand" href="${url('home')}"><img data-theme-logo src="assets/logo2.png" alt="365 Bible Reading"></a><span>2027 Bible Study Journey</span></footer>`;
 }
 
 function dashboard(){
@@ -636,7 +632,7 @@ if(page==='notes')return `<div class="page-intro"><h1>My Notes</h1><p>Your priva
 
 if(page==='attendance')return `<div class="page-intro"><h1>My Attendance</h1><p>Your study attendance history.</p></div><div class="stats"><div class="card stat"><span class="stat-symbol">${icon.attendance}</span><div><small>Days attended</small><strong id="attendanceCount">0 / 365</strong></div></div><div class="card stat"><span class="stat-symbol">↗</span><div><small>Current streak</small><strong id="attendanceStreak">0 days</strong></div></div><div class="card stat"><span class="stat-symbol">%</span><div><small>Attendance rate</small><strong id="attendanceRate">0%</strong></div></div></div><div class="card"><h2>Attendance history</h2><div id="attendanceHistory" class="muted">Loading attendance...</div></div>`;
 
-if(page==='community')return `<div class="page-intro"><h1>Community</h1><p>Read public reflections and share what stood out in your study.</p></div><div class="card"><h2>Share a reflection</h2><label class="form-label">Study reference</label><input class="field" id="communityReference" placeholder="e.g. Genesis 1"><label class="form-label">Your reflection</label><textarea class="field" id="communityContent" rows="5" placeholder="Share what you learned..."></textarea><button class="primary-btn" id="publishReflection">Share reflection</button></div><div class="card"><h2>Community reflections</h2><div id="communityList">Loading reflections...</div></div>`;
+if(page==='community')return `<div class="page-intro"><h1>Community</h1><p>Read public reflections and share what stood out in your study.</p></div><div class="card" id="communityComposer" hidden><h2>Share a reflection</h2><label class="form-label" for="communityReference">Study reference</label><input class="field" id="communityReference" placeholder="e.g. Genesis 1" required><label class="form-label" for="communityContent">Your reflection</label><textarea class="field" id="communityContent" rows="5" placeholder="Share what you learned..." required></textarea><button class="primary-btn" id="publishReflection" type="button">Share reflection</button></div><div class="card" id="communityJoinPrompt" hidden><h2>Join the conversation</h2><p>Create an account or log in to share your own Bible reflections.</p><a class="primary-btn" href="${url('register')}">Create account</a> <a class="secondary-btn" href="${url('login')}">Log in</a></div><div class="card"><h2>Community reflections</h2><div id="communityList">Loading reflections...</div></div>`;
 
 return `<div class="page-intro"><h1>Profile settings</h1><p>Manage your personal information and account preferences.</p></div><div class="card profile-form"><div class="avatar-placeholder large">${icon.profile}</div><label class="form-label">Full name</label><input class="field" id="profileFullName" placeholder="Your full name"><label class="form-label">Username</label><input class="field" id="profileUsername" placeholder="Choose a unique username"><label class="form-label">Email address</label><input class="field" id="profileEmail" type="email" placeholder="you@example.com" disabled><button class="primary-btn" id="saveProfile">Save changes</button><hr><button class="secondary-btn" id="logoutButton" type="button">Log out</button></div>`;
 }
@@ -1019,27 +1015,97 @@ return streak;
 }
 
 /* COMMUNITY REFLECTIONS */
+function ensureCommunityStyles(){
+if(document.getElementById('communityFeatureStyles'))return;
+const style=document.createElement('style');style.id='communityFeatureStyles';style.textContent=`
+.community-entry{padding:20px 0;border-bottom:1px solid var(--border,#eadfD2)}.community-entry:last-child{border-bottom:0}.community-author-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.community-author{font-weight:700;color:var(--ink,#26170f)}.community-date,.community-reference{font-size:12px;color:var(--muted,#806f60)}.community-reference{display:inline-block;margin:4px 0 8px;padding:5px 9px;border-radius:20px;background:var(--soft,#f2e6d6)}.community-entry p{line-height:1.75;white-space:normal;margin:8px 0 14px}.community-actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px}.community-action{border:1px solid var(--border,#eadfd2);background:transparent;color:inherit;border-radius:22px;padding:7px 11px;font:inherit;font-size:13px;cursor:pointer}.community-action.active{background:#f2e6d6;border-color:#b8794e;color:#78370f}.community-stars{display:inline-flex;gap:2px;align-items:center}.community-star{border:0;background:transparent;padding:2px;color:#b9aa9b;font-size:19px;cursor:pointer}.community-star.selected{color:#d18a17}.community-rating{font-size:12px;color:var(--muted,#806f60);margin-left:4px}.community-login-note{font-size:13px;color:var(--muted,#806f60);margin-top:12px}.empty-reflections #communityList{width:100%;margin:12px 0}.empty-reflections .community-entry{text-align:left}.empty-reflections .community-actions{justify-content:flex-start}.empty-reflections .community-entry p{font-size:14px}
+`;
+document.head.appendChild(style);
+}
+
+function communityShareText(item){
+return `${item.username||'Reader'}: ${item.content}
+
+${item.chapter_reference||'Bible reflection'}`;
+}
+
 async function loadCommunity(){
 const list=document.getElementById('communityList');
 if(!list)return;
+ensureCommunityStyles();
 try{
 const sb=await getSupabase();
-const {data,error}=await sb.from('reflections')
+const {data:posts,error}=await sb.from('reflections')
 .select('id,user_id,content,chapter_reference,created_at')
 .eq('is_public',true)
 .order('created_at',{ascending:false})
 .limit(50);
 if(error)throw error;
-list.innerHTML=data?.length?data.map(item=>`<article class="community-entry"><div class="section-heading"><b>${escapeHTML(item.chapter_reference||'Bible reflection')}</b><small>${new Date(item.created_at).toLocaleDateString()}</small></div><p>${escapeHTML(item.content).replace(/\n/g,'<br>')}</p></article>`).join(''):'<div class="empty-inline">No public reflections have been shared yet.</div>';
-}catch(error){list.textContent=friendlyAuthError(error);}
+if(!posts?.length){
+list.innerHTML='<div class="empty-inline">No public reflections have been shared yet. Be the first to share what stood out in your reading.</div>';
+return;
+}
+
+const ids=posts.map(x=>x.id),users=[...new Set(posts.map(x=>x.user_id))];
+const [authorsResult,likesResult,ratingsResult,sessionResult]=await Promise.all([
+sb.from('reflection_authors').select('id,username').in('id',users),
+sb.from('reflection_likes').select('reflection_id,user_id').in('reflection_id',ids),
+sb.from('reflection_ratings').select('reflection_id,user_id,rating').in('reflection_id',ids),
+sb.auth.getUser()
+]);
+if(authorsResult.error)throw authorsResult.error;
+if(likesResult.error)throw likesResult.error;
+if(ratingsResult.error)throw ratingsResult.error;
+
+const authorMap=new Map((authorsResult.data||[]).map(x=>[x.id,x.username]));
+const likeRows=likesResult.data||[];
+const ratingRows=ratingsResult.data||[];
+const viewer=sessionResult.data?.user?.id||null;
+
+list.innerHTML=posts.map(item=>{
+const username=authorMap.get(item.user_id)||'Reader';
+const likes=likeRows.filter(x=>x.reflection_id===item.id);
+const ratings=ratingRows.filter(x=>x.reflection_id===item.id);
+const mine=ratings.find(x=>x.user_id===viewer)?.rating||0;
+const average=ratings.length?(ratings.reduce((sum,x)=>sum+Number(x.rating),0)/ratings.length).toFixed(1):'—';
+
+return `<article class="community-entry"
+data-reflection-id="${escapeAttribute(item.id)}"
+data-username="${escapeAttribute(username)}"
+data-content="${escapeAttribute(item.content)}"
+data-reference="${escapeAttribute(item.chapter_reference||'Bible reflection')}">
+<div class="community-author-row">
+<b class="community-author">${escapeHTML(username)}</b>
+<small class="community-date">${new Date(item.created_at).toLocaleDateString()}</small>
+</div>
+<span class="community-reference">${escapeHTML(item.chapter_reference||'Bible reflection')}</span>
+<p>${escapeHTML(item.content).replace(/\n/g,'<br>')}</p>
+<div class="community-actions">
+<button class="community-action ${likes.some(x=>x.user_id===viewer)?'active':''}" data-community-action="like" type="button">♡ ${likes.length} Like${likes.length===1?'':'s'}</button>
+<span class="community-stars" aria-label="Rate this reflection">
+${[1,2,3,4,5].map(n=>`<button class="community-star ${mine>=n?'selected':''}" data-community-action="rate" data-rating="${n}" type="button" aria-label="Rate ${n} stars">★</button>`).join('')}
+</span>
+<small class="community-rating">${average==='—'?'No ratings':`${average}/5 · ${ratings.length} rating${ratings.length===1?'':'s'}`}</small>
+<button class="community-action" data-community-action="copy" type="button">Copy</button>
+<button class="community-action" data-community-action="share" type="button">↗ Share</button>
+</div>
+</article>`;
+}).join('');
+}catch(error){
+list.textContent=friendlyAuthError(error);
+}
 }
 
 async function publishReflection(){
 const button=document.getElementById('publishReflection');
 const content=document.getElementById('communityContent')?.value.trim()||'';
 const reference=document.getElementById('communityReference')?.value.trim()||'';
-if(!content||!reference){toast('Enter your reflection and its Bible reference.');return;}
-button.disabled=true;button.textContent='Publishing...';
+if(!content||!reference){
+toast('Enter your reflection and its Bible reference.');
+return;
+}
+button.disabled=true;
+button.textContent='Publishing...';
 try{
 const {sb,user}=await requireUser();
 const {error}=await sb.from('reflections').insert({
@@ -1051,9 +1117,86 @@ is_public:true
 if(error)throw error;
 document.getElementById('communityContent').value='';
 toast('Your reflection has been shared.');
-loadCommunity();
-}catch(error){toast(friendlyAuthError(error));}
-finally{button.disabled=false;button.textContent='Share reflection';}
+await loadCommunity();
+}catch(error){
+toast(friendlyAuthError(error));
+}finally{
+button.disabled=false;
+button.textContent='Share reflection';
+}
+}
+
+async function handleCommunityAction(event){
+const button=event.target.closest('[data-community-action]');
+if(!button)return;
+const entry=button.closest('.community-entry');
+if(!entry)return;
+
+const action=button.dataset.communityAction;
+const id=entry.dataset.reflectionId;
+
+if(action==='copy'||action==='share'){
+const text=communityShareText({
+username:entry.dataset.username,
+content:entry.dataset.content,
+chapter_reference:entry.dataset.reference
+});
+if(action==='copy'){
+try{
+await navigator.clipboard.writeText(text);
+toast('Reflection copied with the author username.');
+}catch(error){
+toast('Copy is unavailable in this browser.');
+}
+}else if(navigator.share){
+try{
+await navigator.share({title:'Bible reflection',text});
+}catch(error){
+if(error.name!=='AbortError')window.open(`https://wa.me/?text=${encodeURIComponent(text)}`,'_blank','noopener');
+}
+}else{
+window.open(`https://wa.me/?text=${encodeURIComponent(text)}`,'_blank','noopener');
+}
+return;
+}
+
+try{
+const {sb,user}=await requireUser();
+
+if(action==='like'){
+const {data:existing,error:findError}=await sb.from('reflection_likes')
+.select('id')
+.eq('reflection_id',id)
+.eq('user_id',user.id)
+.maybeSingle();
+if(findError)throw findError;
+
+if(existing){
+const {error}=await sb.from('reflection_likes').delete().eq('id',existing.id);
+if(error)throw error;
+}else{
+const {error}=await sb.from('reflection_likes').insert({reflection_id:id,user_id:user.id});
+if(error)throw error;
+}
+}else if(action==='rate'){
+const rating=Number(button.dataset.rating);
+const {error}=await sb.from('reflection_ratings').upsert({
+reflection_id:id,
+user_id:user.id,
+rating
+},{onConflict:'reflection_id,user_id'});
+if(error)throw error;
+}
+
+await loadCommunity();
+}catch(error){
+if((error?.message||'').toLowerCase().includes('log in')){
+const create=confirm('You need an account to like or rate reflections. Select OK to create an account, or Cancel to log in.');
+location.href=create?url('register'):url('login');
+}else{
+toast(friendlyAuthError(error));
+}
+}
 }
 
 /* PROFILE */
@@ -1073,12 +1216,16 @@ async function saveProfileDetails(sb,user){
 const button=document.getElementById('saveProfile');
 const fullName=document.getElementById('profileFullName')?.value.trim()||'';
 const username=document.getElementById('profileUsername')?.value.trim().toLowerCase()||'';
-if(!fullName||!username){toast('Please enter your full name and username.');return;}
+if(!fullName||!username){
+toast('Please enter your full name and username.');
+return;
+}
 if(username.length<3||!/^[a-z0-9_.]+$/.test(username)){
 toast('Enter a valid username using at least 3 letters, numbers, underscores or full stops.');
 return;
 }
-button.disabled=true;button.textContent='Saving...';
+button.disabled=true;
+button.textContent='Saving...';
 try{
 const {error}=await sb.from('profiles').upsert({
 id:user.id,
@@ -1088,8 +1235,12 @@ updated_at:new Date().toISOString()
 },{onConflict:'id'});
 if(error)throw error;
 toast('Your profile has been updated successfully.');
-}catch(error){toast(friendlyAuthError(error));}
-finally{button.disabled=false;button.textContent='Save changes';}
+}catch(error){
+toast(friendlyAuthError(error));
+}finally{
+button.disabled=false;
+button.textContent='Save changes';
+}
 }
 
 /* DASHBOARD DATA */
@@ -1117,7 +1268,9 @@ document.getElementById('dashboardNotes').textContent=noteCount;
 document.getElementById('dashboardPercent').textContent=`${percent}%`;
 document.getElementById('dashboardProgress').style.width=`${percent}%`;
 document.getElementById('dashboardProgressText').textContent=`${completed} of 365 daily studies completed`;
-}catch(error){console.error('Dashboard data:',error);}
+}catch(error){
+console.error('Dashboard data:',error);
+}
 }
 
 /* QUIZ GRADING AND STORAGE */
@@ -1135,7 +1288,9 @@ score,
 passed
 });
 if(error)throw error;
-}catch(error){toast('Your result was calculated, but could not be saved: '+friendlyAuthError(error));}
+}catch(error){
+toast('Your result was calculated, but could not be saved: '+friendlyAuthError(error));
+}
 }
 
 function setupQuiz(){
@@ -1162,9 +1317,41 @@ await saveQuizAttempt(score,correct,passed);
 
 /* SESSION CHECK AND PROTECTION */
 async function checkAuthentication(){
-const isPublic=page==='landing';
+const isPublic=page==='landing'||page==='community';
 const isAuthPage=['login','register','verify'].includes(page);
-if(isPublic)return;
+
+if(isPublic){
+try{
+const sb=await getSupabase();
+const {data,error}=await sb.auth.getSession();
+if(error)throw error;
+const session=data.session;
+currentUser=session?.user||null;
+
+if(page==='landing'){
+const actions=document.getElementById('publicAuthActions');
+if(actions&&session){
+actions.innerHTML=`<button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch colour theme"><span class="sun">☼</span><span class="moon">☾</span></button><a class="primary-btn" href="${url('dashboard')}">Dashboard</a>`;
+}
+theme();
+}
+
+if(page==='community'){
+const composer=document.getElementById('communityComposer');
+const join=document.getElementById('communityJoinPrompt');
+if(composer)composer.hidden=!session;
+if(join)join.hidden=!!session;
+}
+
+await loadCommunity();
+}catch(error){
+console.error('Public community load:',error);
+const list=document.getElementById('communityList');
+if(list)list.textContent=friendlyAuthError(error);
+}
+return;
+}
+
 if(app)app.style.visibility='hidden';
 
 try{
@@ -1173,34 +1360,54 @@ const {data,error}=await sb.auth.getSession();
 if(error)throw error;
 const session=data.session;
 
-if(!session&&!isAuthPage){location.replace(url('login'));return;}
-if(session&&isAuthPage){location.replace(url('dashboard'));return;}
+if(!session&&!isAuthPage){
+location.replace(url('login'));
+return;
+}
+if(session&&isAuthPage){
+location.replace(url('dashboard'));
+return;
+}
 
 if(session){
 currentUser=session.user;
+
 if(page==='profile'){
 await loadProfileDetails(sb,session.user);
+
 const logout=document.getElementById('logoutButton');
 if(logout)logout.onclick=async()=>{
-logout.disabled=true;logout.textContent='Logging out...';
+logout.disabled=true;
+logout.textContent='Logging out...';
 const {error}=await sb.auth.signOut();
-if(error){toast(friendlyAuthError(error));logout.disabled=false;logout.textContent='Log out';return;}
+if(error){
+toast(friendlyAuthError(error));
+logout.disabled=false;
+logout.textContent='Log out';
+return;
+}
 location.replace(url('home'));
 };
+
 const save=document.getElementById('saveProfile');
 if(save)save.onclick=()=>saveProfileDetails(sb,session.user);
 }
+
 if(page==='dashboard')loadDashboardData();
 if(page==='day')loadDailyNote();
 if(page==='notes')loadNotesPage();
 if(page==='attendance')loadAttendancePage();
 if(page==='community')loadCommunity();
 }
+
 if(app)app.style.visibility='visible';
 }catch(error){
 console.error('Authentication check failed:',error);
 if(app)app.style.visibility='visible';
-if(!isAuthPage){toast('Unable to verify your session. Please log in again.');setTimeout(()=>location.replace(url('login')),1200);}
+if(!isAuthPage){
+toast('Unable to verify your session. Please log in again.');
+setTimeout(()=>location.replace(url('login')),1200);
+}
 }
 }
 
@@ -1246,7 +1453,6 @@ document.getElementById('readerFont').onchange=event=>{
 readerBody.style.fontFamily=event.target.value+', sans-serif';
 };
 
-/* Highlight selected text */
 readerBody.addEventListener('mouseup',()=>{
 const selection=window.getSelection();
 if(!selection||!selection.toString().trim())return;
@@ -1270,10 +1476,16 @@ if(attendanceButton)attendanceButton.onclick=markAttendance;
 /* NOTES AND COMMUNITY */
 const saveDaily=document.getElementById('saveDailyNote');
 if(saveDaily)saveDaily.onclick=saveDailyNote;
+
 const saveNoteButton=document.getElementById('saveNote');
 if(saveNoteButton)saveNoteButton.onclick=handleSaveNote;
+
 const publishButton=document.getElementById('publishReflection');
 if(publishButton)publishButton.onclick=publishReflection;
+
+if(page==='community'||page==='landing'){
+app.addEventListener('click',handleCommunityAction);
+}
 
 /* QUIZ */
 setupQuiz();
@@ -1283,6 +1495,7 @@ if(page==='register'||page==='login'){
 const form=document.getElementById('authForm');
 if(form)form.addEventListener('submit',handleAuthSubmit);
 }
+
 if(page==='verify'){
 const form=document.getElementById('verifyForm');
 if(form)form.addEventListener('submit',handleOtpVerification);
