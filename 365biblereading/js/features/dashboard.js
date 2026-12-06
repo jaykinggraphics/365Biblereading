@@ -54,6 +54,7 @@ function getLagosDate(date = new Date()) {
   }).formatToParts(date);
 
   const values = {};
+
   parts.forEach(part => {
     values[part.type] = part.value;
   });
@@ -92,7 +93,7 @@ export function calculateStreak(dates) {
   );
 
   const today = getLagosDate();
-  let date = dateFromString(today);
+  const date = dateFromString(today);
 
   if (!completedDates.has(today)) {
     date.setDate(date.getDate() - 1);
@@ -148,7 +149,8 @@ function renderWeek(attendance) {
   }).join('');
 }
 
-/* Hide the greeting until the username has been retrieved. */
+/* Welcome greeting */
+
 function prepareWelcomeGreeting() {
   const heading = $('dashboardWelcomeName');
   if (!heading) return;
@@ -185,6 +187,8 @@ async function loadProfileName(sb, user) {
   }
 }
 
+/* Dashboard statistics */
+
 async function loadDashboardData(sb, user) {
   const [
     progressResult,
@@ -214,6 +218,7 @@ async function loadDashboardData(sb, user) {
   const notes = notesResult.data || [];
 
   const completedCount = completed.length;
+
   const percentage = Math.min(
     100,
     Math.round(completedCount / 365 * 100)
@@ -253,6 +258,8 @@ async function loadDashboardData(sb, user) {
   renderWeek(attendance);
 }
 
+/* Daily verse */
+
 function makeVerseReference(passage, verse, translation) {
   return `${passage.reference}:${verse.number} (${translation})`;
 }
@@ -272,10 +279,6 @@ function getArtworkSource() {
 
 function isAdminArtwork() {
   return getArtworkSource().toLowerCase() === 'admin';
-}
-
-function isGeneratedArtwork() {
-  return getArtworkSource().toLowerCase() === 'generated';
 }
 
 function applyArtwork(element, imageUrl) {
@@ -308,6 +311,7 @@ function updateArtworkLogos() {
     logo.style.display = '';
 
     const theme = document.documentElement.dataset.theme;
+
     logo.src = theme === 'dark'
       ? '../assets/logo1.png'
       : '../assets/logo2.png';
@@ -365,11 +369,9 @@ function renderVerseArtwork() {
       getArtworkSource() || 'fallback';
   }
 
-  const artworkLabel = document.querySelectorAll(
+  document.querySelectorAll(
     '.verse-artwork-label, .daily-verse-label'
-  );
-
-  artworkLabel.forEach(label => {
+  ).forEach(label => {
     label.textContent = 'BIBLE VERSE OF THE DAY';
   });
 }
@@ -446,6 +448,7 @@ async function loadDailyVerseLikes(sb) {
   if (error) throw error;
 
   const rows = data || [];
+
   const mine = rows.some(
     row => row.user_id === currentUser.id
   );
@@ -470,8 +473,13 @@ async function loadDailyVerseLikes(sb) {
     }
   }
 
-  if (count) {
-    count.textContent = rows.length;
+  const updatedCount = firstElement(
+    'verseLikeCount',
+    'dailyVerseLikeCount'
+  );
+
+  if (updatedCount) {
+    updatedCount.textContent = rows.length;
   }
 }
 
@@ -585,9 +593,8 @@ async function postDailyVerseComment(event) {
     return;
   }
 
-  const button = firstElement(
-    'verseCommentForm button[type="submit"]',
-    'dailyVerseCommentSubmit'
+  const button = document.querySelector(
+    '#verseCommentForm button[type="submit"], #dailyVerseCommentForm button[type="submit"], #dailyVerseCommentSubmit'
   );
 
   if (button) button.disabled = true;
@@ -634,17 +641,17 @@ function openVerseModal() {
 
   verseModalOpen = true;
 
-  const sbPromise = getSupabase();
-
-  sbPromise.then(async sb => {
-    await Promise.all([
-      loadDailyVerseLikes(sb),
-      loadDailyVerseComments(sb)
-    ]);
-  }).catch(error => {
-    console.error(error);
-    toast(friendlyAuthError(error));
-  });
+  getSupabase()
+    .then(async sb => {
+      await Promise.all([
+        loadDailyVerseLikes(sb),
+        loadDailyVerseComments(sb)
+      ]);
+    })
+    .catch(error => {
+      console.error(error);
+      toast(friendlyAuthError(error));
+    });
 }
 
 function closeVerseModal() {
@@ -683,6 +690,13 @@ function toggleMoreMenu() {
   if (!menu) return;
 
   menu.hidden = !menu.hidden;
+
+  const button = firstElement(
+    'verseMoreButton',
+    'dailyVerseMore'
+  );
+
+  button?.setAttribute('aria-expanded', String(!menu.hidden));
 }
 
 /* Compare Bible translations */
@@ -873,7 +887,7 @@ async function shareDailyVerse() {
   }
 }
 
-/* Connect all verse buttons */
+/* Connect verse buttons */
 
 function setupVerseInteractions() {
   const openButton = firstElement(
@@ -883,13 +897,11 @@ function setupVerseInteractions() {
 
   openButton?.addEventListener('click', openVerseModal);
 
-  const closeButtons = document.querySelectorAll(
-    '[data-close-daily-verse], [data-close-verse-preview]'
-  );
-
-  closeButtons.forEach(button => {
-    button.addEventListener('click', closeVerseModal);
-  });
+  // Match the close attributes in dashboard.html.
+  document.querySelectorAll('[data-verse-close]')
+    .forEach(button => {
+      button.addEventListener('click', closeVerseModal);
+    });
 
   $('verseLikeButton')?.addEventListener('click', async () => {
     try {
@@ -967,7 +979,8 @@ function setupVerseInteractions() {
     readFullDailyVerse
   );
 
-  document.querySelectorAll('[data-close-verse-versions]')
+  // Match the close attributes in dashboard.html.
+  document.querySelectorAll('[data-versions-close]')
     .forEach(button => {
       button.addEventListener('click', closeVersionsModal);
     });
@@ -1099,7 +1112,7 @@ function setupQuickActions() {
   });
 }
 
-/* Theme toggle */
+/* Dashboard theme toggle */
 
 function setupThemeToggle() {
   const button = $('themeToggle');
@@ -1215,4 +1228,8 @@ async function initDashboard() {
   }
 }
 
-document.addEventListener('DOMContentLoaded', initDashboard);
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initDashboard, { once: true });
+} else {
+  initDashboard();
+}
