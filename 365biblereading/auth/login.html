@@ -1,11 +1,14 @@
 
 <!doctype html>
 <html lang="en">
+
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#542407">
+
 <title>Log in — 365 Bible Reading</title>
+
 <link rel="icon" href="../assets/Logo%20Extension.png">
 <link rel="stylesheet" href="../assets/styles.css">
 </head>
@@ -14,6 +17,8 @@
 
 <main class="auth-wrap">
 
+  <!-- BRAND LOGO -->
+
   <a class="brand" href="../index.html">
     <img
       data-theme-logo
@@ -21,6 +26,24 @@
       alt="365 Bible Reading"
     >
   </a>
+
+
+  <!-- PAGE HEADING OUTSIDE THE LOGIN CARD -->
+
+  <header class="login-heading" style="text-align:center; margin:28px 0 24px;">
+
+    <h1 style="margin-bottom:8px;">
+      Welcome Back
+    </h1>
+
+    <p style="margin:0;">
+      Continue your 365 Bible Study Journey.
+    </p>
+
+  </header>
+
+
+  <!-- THEME TOGGLE -->
 
   <button
     class="theme-toggle auth-theme-toggle"
@@ -32,49 +55,162 @@
     <span class="moon">☾</span>
   </button>
 
+
+  <!-- LOGIN CARD -->
+
   <section class="auth-card">
 
-    <h1>Log in to your account</h1>
-
-    <p>Continue your Bible study journey.</p>
+    <h2>Log in to your account</h2>
 
     <form id="authForm">
 
-      <label class="form-label" for="authEmail">
-        Email address
+      <!-- USERNAME OR EMAIL -->
+
+      <label class="form-label" for="authIdentifier">
+        Username or email address
       </label>
 
       <input
         class="field"
-        id="authEmail"
-        name="email"
-        type="email"
+        id="authIdentifier"
+        name="identifier"
+        type="text"
         required
-        autocomplete="email"
-        placeholder="you@example.com"
+        autocomplete="username"
+        placeholder="Enter your username or email"
       >
+
+
+      <!-- PASSWORD -->
 
       <label class="form-label" for="authPassword">
         Password
       </label>
 
-      <input
-        class="field"
-        id="authPassword"
-        name="password"
-        type="password"
-        required
-        minlength="6"
-        autocomplete="current-password"
-        placeholder="Enter your password"
-      >
+      <div style="position:relative;">
+
+        <input
+          class="field"
+          id="authPassword"
+          name="password"
+          type="password"
+          required
+          minlength="6"
+          autocomplete="current-password"
+          placeholder="Enter your password"
+          style="padding-right:55px;"
+        >
+
+        <button
+          type="button"
+          id="togglePassword"
+          aria-label="Show password"
+          aria-pressed="false"
+          style="
+            position:absolute;
+            right:12px;
+            top:50%;
+            transform:translateY(-50%);
+            border:0;
+            background:transparent;
+            cursor:pointer;
+            font-size:19px;
+            padding:5px;
+          "
+        >
+          <span id="passwordEye">◉</span>
+        </button>
+
+      </div>
+
+
+      <!-- CAPTCHA -->
+
+      <div style="margin-top:20px;">
+
+        <label class="form-label" for="captchaInput">
+          Security verification
+        </label>
+
+        <p style="font-size:13px; margin:0 0 10px;">
+          Enter the characters displayed below.
+        </p>
+
+        <div style="
+          display:flex;
+          align-items:center;
+          gap:10px;
+          margin-bottom:12px;
+        ">
+
+          <div
+            id="captchaDisplay"
+            aria-label="CAPTCHA code"
+            style="
+              flex:1;
+              min-height:48px;
+              display:flex;
+              align-items:center;
+              justify-content:center;
+              border:1px dashed var(--blue, #71340f);
+              border-radius:10px;
+              background:var(--pale, #f0e4d4);
+              color:var(--blue, #71340f);
+              font-size:23px;
+              font-weight:800;
+              letter-spacing:7px;
+              user-select:none;
+              font-family:monospace;
+            "
+          ></div>
+
+          <button
+            type="button"
+            id="refreshCaptcha"
+            aria-label="Refresh CAPTCHA"
+            title="Get another code"
+            style="
+              width:45px;
+              height:45px;
+              border:1px solid var(--blue, #71340f);
+              border-radius:10px;
+              background:transparent;
+              cursor:pointer;
+              font-size:21px;
+            "
+          >
+            ↻
+          </button>
+
+        </div>
+
+        <input
+          class="field"
+          id="captchaInput"
+          name="captcha"
+          type="text"
+          required
+          maxlength="6"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Type the security code"
+        >
+
+      </div>
+
+
+      <!-- LOGIN MESSAGE -->
 
       <p
         id="authMessage"
         class="auth-message"
         role="alert"
+        aria-live="polite"
         hidden
       ></p>
+
+
+      <!-- LOGIN BUTTON -->
 
       <button
         class="primary-btn full-btn"
@@ -86,6 +222,9 @@
 
     </form>
 
+
+    <!-- REGISTRATION LINK -->
+
     <div class="auth-switch">
       New to the study?
       <a href="register.html">Create an account</a>
@@ -94,6 +233,7 @@
   </section>
 
 </main>
+
 
 <script type="module" src="../js/auth/login.js"></script>
 
