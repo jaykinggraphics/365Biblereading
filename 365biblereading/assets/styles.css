@@ -1,32 +1,41 @@
-
 @import url('https://api.fontshare.com/v2/css?f[]=ranade@100,300,400,500,700&display=swap');
 
 :root{
-  --blue:#71340f;
-  --blue-dark:#3f1b08;
-  --blue-pale:#f0e4d4;
-  --bg:#faf6ee;
-  --surface:#fffdfa;
-  --ink:#24150e;
-  --muted:#796d62;
-  --line:#e9dfd4;
-  --shadow:0 10px 30px rgba(73,39,17,.08);
-  --cream:#faf6ee;
-  --burnt:#873b13;
-  --espresso:#1a0d08;
-  --gold:#d6c59d;
+  --blue: #78370f;
+  --blue-dark: #4b210b;
+  --blue-pale: #f2e6d6;
+  --bg: #faf6ee;
+  --surface: #fffdfa;
+  --ink: #26170f;
+  --muted: #74675b;
+  --line: #e8ddd0;
+  --shadow: 0 12px 32px rgba(65,35,15,.08);
+  --cream: #faf6ee;
+  --burnt: #873b13;
+  --espresso: #1a0d08;
+  --gold: #d6c59d;
+  color-scheme: light;
+  --success: #187647;
+  --success-bg: #e4f3e8;
+  --danger: #a64224;
+  --danger-bg: #fae9e2;
 }
 
 :root[data-theme=dark]{
-  --bg:#1a0d08;
-  --surface:#28170e;
-  --ink:#fbf2e6;
-  --muted:#c6b7a5;
-  --line:#493021;
-  --blue-pale:#4a2a18;
-  --blue:#d6a66d;
-  --blue-dark:#f0d9b5;
-  --shadow:0 10px 30px rgba(0,0,0,.24);
+  --bg: #1b100b;
+  --surface: #2b1b12;
+  --ink: #fff5e8;
+  --muted: #c7b7a5;
+  --line: #4a3425;
+  --blue-pale: #49301f;
+  --blue: #d6a66d;
+  --blue-dark: #f2d9b7;
+  --shadow: 0 12px 32px rgba(0,0,0,.28);
+  color-scheme: dark;
+  --success: #8dd6a5;
+  --success-bg: #203b2b;
+  --danger: #ffb49c;
+  --danger-bg: #48271e;
 }
 
 *{box-sizing:border-box}
@@ -1606,43 +1615,6 @@ svg{
 
 /* DAILY WORD WARM VISUAL SYSTEM */
 
-:root{
-  color-scheme:light;
-  --blue:#78370f;
-  --blue-dark:#4b210b;
-  --blue-pale:#f2e6d6;
-  --bg:#faf6ee;
-  --surface:#fffdfa;
-  --ink:#26170f;
-  --muted:#74675b;
-  --line:#e8ddd0;
-  --shadow:0 12px 32px rgba(65,35,15,.08);
-  --cream:#faf6ee;
-  --burnt:#873b13;
-  --espresso:#1a0d08;
-  --gold:#d6c59d;
-  --success:#187647;
-  --success-bg:#e4f3e8;
-  --danger:#a64224;
-  --danger-bg:#fae9e2;
-}
-
-:root[data-theme="dark"]{
-  color-scheme:dark;
-  --bg:#1b100b;
-  --surface:#2b1b12;
-  --ink:#fff5e8;
-  --muted:#c7b7a5;
-  --line:#4a3425;
-  --blue-pale:#49301f;
-  --blue:#d6a66d;
-  --blue-dark:#f2d9b7;
-  --shadow:0 12px 32px rgba(0,0,0,.28);
-  --success:#8dd6a5;
-  --success-bg:#203b2b;
-  --danger:#ffb49c;
-  --danger-bg:#48271e;
-}
 
 html,body{
   background:var(--bg);
@@ -2339,9 +2311,6 @@ width:100%;
    DAILY WORD — MOBILE FOOTER NAVIGATION
 ========================================= */
 
-.bottom-nav {
-  display: none;
-}
 
 .bottom-nav-link {
   display: flex;
@@ -2545,12 +2514,6 @@ width:100%;
    ORIGINAL DASHBOARD STAT ICONS
 ========================================= */
 
-.stat-symbol {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
 
 .stat-symbol svg {
   width: 27px;
