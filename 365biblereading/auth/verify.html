@@ -44,24 +44,33 @@
     <h1>Verify your email</h1>
 
     <p>
-      We've sent a six-digit verification code to your email address.
-      Enter the code below to activate your account.
+      We've sent a six-digit verification code to your registered
+      email address. Enter the code below to activate your account.
     </p>
 
-    <form id="verifyForm">
-
-      <label class="form-label" for="verifyEmail">
-        Email address
+    <div style="margin:22px 0">
+      <label class="form-label">
+        Verification email
       </label>
 
-      <input
-        class="field"
-        id="verifyEmail"
-        type="email"
-        required
-        autocomplete="email"
-        placeholder="you@example.com"
+      <p
+        id="verifyEmailDisplay"
+        style="
+          margin:0;
+          padding:13px 14px;
+          border:1px solid var(--line);
+          border-radius:11px;
+          background:var(--bg);
+          color:var(--ink);
+          overflow-wrap:anywhere;
+          font-weight:600;
+        "
       >
+        Loading email...
+      </p>
+    </div>
+
+    <form id="verifyForm">
 
       <label class="form-label" for="otpCode">
         Verification code
@@ -92,7 +101,7 @@
         id="verifySubmit"
         type="submit"
       >
-        Verify email
+        Confirm
       </button>
 
     </form>
