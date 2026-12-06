@@ -9,8 +9,93 @@
 <link rel="icon" href="../assets/Logo%20Extension.png">
 <link rel="stylesheet" href="../assets/styles.css">
 </head>
+
 <body data-page="login">
-<div id="app"></div>
-<script src="../assets/app.js"></script>
+
+<main class="auth-wrap">
+
+  <a class="brand" href="../index.html">
+    <img
+      data-theme-logo
+      src="../assets/logo2.png"
+      alt="365 Bible Reading"
+    >
+  </a>
+
+  <button
+    class="theme-toggle auth-theme-toggle"
+    id="themeToggle"
+    type="button"
+    aria-label="Switch colour theme"
+  >
+    <span class="sun">☼</span>
+    <span class="moon">☾</span>
+  </button>
+
+  <section class="auth-card">
+
+    <h1>Log in to your account</h1>
+
+    <p>Continue your Bible study journey.</p>
+
+    <form id="authForm">
+
+      <label class="form-label" for="authEmail">
+        Email address
+      </label>
+
+      <input
+        class="field"
+        id="authEmail"
+        name="email"
+        type="email"
+        required
+        autocomplete="email"
+        placeholder="you@example.com"
+      >
+
+      <label class="form-label" for="authPassword">
+        Password
+      </label>
+
+      <input
+        class="field"
+        id="authPassword"
+        name="password"
+        type="password"
+        required
+        minlength="6"
+        autocomplete="current-password"
+        placeholder="Enter your password"
+      >
+
+      <p
+        id="authMessage"
+        class="auth-message"
+        role="alert"
+        hidden
+      ></p>
+
+      <button
+        class="primary-btn full-btn"
+        id="authSubmit"
+        type="submit"
+      >
+        Log in
+      </button>
+
+    </form>
+
+    <div class="auth-switch">
+      New to the study?
+      <a href="register.html">Create an account</a>
+    </div>
+
+  </section>
+
+</main>
+
+<script type="module" src="../js/auth/login.js"></script>
+
 </body>
 </html>
