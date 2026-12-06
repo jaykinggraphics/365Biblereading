@@ -9,121 +9,39 @@ import { friendlyAuthError } from '../helpers.js';
 
 
 /* =========================================================
-   REGISTRATION FORM
+   USERNAME VALIDATION
    ========================================================= */
 
-export function registerForm(url, base) {
+export function validateUsername(value) {
 
-  return `
-    <main class="auth-wrap">
+  const username = String(value || '').trim();
 
-      <a class="brand" href="${url('home')}">
-        <img
-          data-theme-logo
-          src="${base}assets/logo2.png"
-          alt="365 Bible Reading"
-        >
-      </a>
+  if (username.length < 3) {
+    return {
+      valid: false,
+      message: 'Your username must contain at least 3 characters.'
+    };
+  }
 
-      <button
-        class="theme-toggle auth-theme-toggle"
-        id="themeToggle"
-        type="button"
-        aria-label="Switch colour theme"
-      >
-        <span class="sun">☼</span>
-        <span class="moon">☾</span>
-      </button>
+  if (username.length > 30) {
+    return {
+      valid: false,
+      message: 'Your username cannot exceed 30 characters.'
+    };
+  }
 
-      <section class="auth-card">
+  if (!/^[A-Za-z0-9._@-]+$/.test(username)) {
+    return {
+      valid: false,
+      message:
+        'Your username can contain letters, numbers, periods, underscores, @ signs and hyphens only.'
+    };
+  }
 
-        <h1>Create your account</h1>
-
-        <p>
-          Create an account to access daily studies, notes,
-          attendance and the community.
-        </p>
-
-        <form id="authForm">
-
-          <label class="form-label">Full name</label>
-
-          <input
-            class="field"
-            name="full_name"
-            id="authFullName"
-            type="text"
-            required
-            autocomplete="name"
-            placeholder="Your full name"
-          >
-
-          <label class="form-label">Username</label>
-
-          <input
-            class="field"
-            name="username"
-            id="authUsername"
-            type="text"
-            required
-            autocomplete="username"
-            minlength="3"
-            maxlength="30"
-            placeholder="Choose a username"
-          >
-
-          <label class="form-label">Email address</label>
-
-          <input
-            class="field"
-            name="email"
-            type="email"
-            required
-            autocomplete="email"
-            placeholder="you@example.com"
-          >
-
-          <label class="form-label">Password</label>
-
-          <input
-            class="field"
-            name="password"
-            type="password"
-            required
-            autocomplete="new-password"
-            minlength="6"
-            placeholder="Enter your password"
-          >
-
-          <p
-            id="authMessage"
-            class="auth-message"
-            role="alert"
-            hidden
-          ></p>
-
-          <button
-            class="primary-btn full-btn"
-            id="authSubmit"
-            type="submit"
-          >
-            Create account
-          </button>
-
-        </form>
-
-        <div class="auth-switch">
-          Already have an account?
-
-          <a href="${url('login')}">
-            Log in
-          </a>
-        </div>
-
-      </section>
-
-    </main>
-  `;
+  return {
+    valid: true,
+    username: username.toLowerCase()
+  };
 
 }
 
@@ -148,45 +66,18 @@ function showRegisterMessage(message, isError = true) {
 
 
 /* =========================================================
-   USERNAME VALIDATION
+   BUTTON STATE
    ========================================================= */
 
-export function validateUsername(value) {
+function setButtonState(button, loading) {
 
-  const username = String(value || '').trim();
+  if (!button) return;
 
-  if (username.length < 3) {
+  button.disabled = loading;
 
-    return {
-      valid: false,
-      message: 'Your username must contain at least 3 characters.'
-    };
-
-  }
-
-  if (username.length > 30) {
-
-    return {
-      valid: false,
-      message: 'Your username cannot exceed 30 characters.'
-    };
-
-  }
-
-  if (!/^[a-zA-Z0-9._@-]+$/.test(username)) {
-
-    return {
-      valid: false,
-      message:
-        'Your username can contain letters, numbers, full stops, underscores, hyphens and @ signs.'
-    };
-
-  }
-
-  return {
-    valid: true,
-    username: username.toLowerCase()
-  };
+  button.textContent = loading
+    ? 'Creating account...'
+    : 'Create account';
 
 }
 
@@ -195,7 +86,7 @@ export function validateUsername(value) {
    REGISTRATION SUBMISSION
    ========================================================= */
 
-export async function handleRegisterSubmit(event, url) {
+export async function handleRegisterSubmit(event) {
 
   event.preventDefault();
 
@@ -222,7 +113,7 @@ export async function handleRegisterSubmit(event, url) {
   );
 
 
-  /* Check required information */
+  /* Validate required information */
 
   if (!fullName || !rawUsername || !email || !password) {
 
@@ -241,9 +132,7 @@ export async function handleRegisterSubmit(event, url) {
 
   if (!usernameResult.valid) {
 
-    showRegisterMessage(
-      usernameResult.message
-    );
+    showRegisterMessage(usernameResult.message);
 
     return;
 
@@ -265,8 +154,7 @@ export async function handleRegisterSubmit(event, url) {
   }
 
 
-  button.disabled = true;
-  button.textContent = 'Creating account...';
+  setButtonState(button, true);
 
 
   try {
@@ -294,7 +182,7 @@ export async function handleRegisterSubmit(event, url) {
     }
 
 
-    /* Handle immediate session creation */
+    /* Handle successful registration with a session */
 
     if (data.session) {
 
@@ -303,25 +191,22 @@ export async function handleRegisterSubmit(event, url) {
         false
       );
 
-      setTimeout(() => {
-        location.href = url('dashboard');
-      }, 700);
+      window.location.href = '../pages/dashboard.html';
 
-    } else {
-
-      /* Preserve email for the verification page */
-
-      sessionStorage.setItem(
-        'dw-pending-email',
-        email
-      );
-
-      location.href =
-        url('verify') +
-        '?email=' +
-        encodeURIComponent(email);
+      return;
 
     }
+
+
+    /* Handle email verification */
+
+    sessionStorage.setItem(
+      'dw-pending-email',
+      email
+    );
+
+    window.location.href =
+      `verify.html?email=${encodeURIComponent(email)}`;
 
 
   } catch (error) {
@@ -330,9 +215,54 @@ export async function handleRegisterSubmit(event, url) {
       friendlyAuthError(error)
     );
 
-    button.disabled = false;
-    button.textContent = 'Create account';
+    setButtonState(button, false);
 
   }
 
 }
+
+
+/* =========================================================
+   INITIALISE REGISTRATION PAGE
+   ========================================================= */
+
+export function initRegister() {
+
+  const form = document.getElementById('authForm');
+
+  if (!form) return;
+
+  form.addEventListener(
+    'submit',
+    handleRegisterSubmit
+  );
+
+
+  /* Keep username input consistent with validation rules */
+
+  const usernameInput = document.getElementById('authUsername');
+
+  if (usernameInput) {
+
+    usernameInput.addEventListener('input', () => {
+
+      usernameInput.setCustomValidity('');
+
+      const result = validateUsername(usernameInput.value);
+
+      if (usernameInput.value.trim() && !result.valid) {
+        usernameInput.setCustomValidity(result.message);
+      }
+
+    });
+
+  }
+
+}
+
+
+/* =========================================================
+   START REGISTRATION MODULE
+   ========================================================= */
+
+initRegister();
