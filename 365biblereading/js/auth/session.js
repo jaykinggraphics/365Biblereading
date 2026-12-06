@@ -25,7 +25,6 @@ export function setCurrentUser(user) {
 
 /* =========================================================
    SESSION SETTINGS
-   Preserve the original three-hour inactivity limit.
    ========================================================= */
 
 const IDLE_LIMIT_MS = 3 * 60 * 60 * 1000;
@@ -34,85 +33,170 @@ const IDLE_KEY = 'dw-last-activity';
 let idleTimer = null;
 let idleListenersStarted = false;
 
+let activeSupabase = null;
+let activeLoginUrl = null;
+
 
 /* =========================================================
-   INACTIVITY SESSION TIMEOUT
+   SESSION ACTIVITY
    ========================================================= */
 
-export function startIdleTimeout(sb, url) {
+function getLastActivity() {
 
-  const now = Date.now();
-
-  const last = Number(
-    localStorage.getItem(IDLE_KEY) || now
+  const stored = Number(
+    localStorage.getItem(IDLE_KEY)
   );
 
+  return Number.isFinite(stored) && stored > 0
+    ? stored
+    : null;
 
-  /* Expire an already inactive session */
+}
 
-  if (now - last >= IDLE_LIMIT_MS) {
 
-    sb.auth.signOut().finally(() => {
+function updateLastActivity() {
 
-      localStorage.removeItem(IDLE_KEY);
+  localStorage.setItem(
+    IDLE_KEY,
+    String(Date.now())
+  );
 
-      location.replace(url('login'));
+}
 
-    });
+
+/* =========================================================
+   EXPIRE SESSION
+   ========================================================= */
+
+async function expireSession() {
+
+  clearTimeout(idleTimer);
+
+  idleTimer = null;
+
+  localStorage.removeItem(IDLE_KEY);
+
+  currentUser = null;
+
+  try {
+
+    if (activeSupabase) {
+      await activeSupabase.auth.signOut();
+    }
+
+  } catch (error) {
+
+    console.error(
+      'Session expiration error:',
+      error
+    );
+
+  }
+
+  if (activeLoginUrl) {
+
+    location.replace(
+      activeLoginUrl()
+    );
+
+  }
+
+}
+
+
+/* =========================================================
+   RESET INACTIVITY TIMER
+   ========================================================= */
+
+function resetIdleTimer() {
+
+  clearTimeout(idleTimer);
+
+  const lastActivity = getLastActivity();
+
+  if (!lastActivity) {
+
+    updateLastActivity();
+
+    idleTimer = setTimeout(
+      expireSession,
+      IDLE_LIMIT_MS
+    );
 
     return;
 
   }
 
 
-  /* Update the last activity time */
+  const elapsed = Date.now() - lastActivity;
 
-  const markActivity = () => {
-
-    localStorage.setItem(
-      IDLE_KEY,
-      String(Date.now())
-    );
-
-    resetTimer();
-
-  };
+  const remaining = IDLE_LIMIT_MS - elapsed;
 
 
-  /* Reset the remaining session time */
+  if (remaining <= 0) {
 
-  const resetTimer = () => {
+    expireSession();
 
-    clearTimeout(idleTimer);
+    return;
 
-    const elapsed =
-      Date.now() -
-      Number(localStorage.getItem(IDLE_KEY) || Date.now());
-
-    idleTimer = setTimeout(async () => {
-
-      await sb.auth.signOut();
-
-      localStorage.removeItem(IDLE_KEY);
-
-      location.replace(url('login'));
-
-    }, Math.max(0, IDLE_LIMIT_MS - elapsed));
-
-  };
+  }
 
 
-  /* Avoid registering duplicate event listeners */
+  idleTimer = setTimeout(
+    expireSession,
+    remaining
+  );
+
+}
+
+
+/* =========================================================
+   RECORD USER ACTIVITY
+   ========================================================= */
+
+function markActivity() {
+
+  if (!activeSupabase || !currentUser) return;
+
+  updateLastActivity();
+
+  resetIdleTimer();
+
+}
+
+
+/* =========================================================
+   START INACTIVITY SESSION TIMEOUT
+   ========================================================= */
+
+export function startIdleTimeout(sb, url) {
+
+  activeSupabase = sb;
+
+  activeLoginUrl = () => url('login');
+
+
+  /* If no activity timestamp exists, start a fresh one */
+
+  if (!getLastActivity()) {
+    updateLastActivity();
+  }
+
+
+  /* Register activity listeners only once */
 
   if (!idleListenersStarted) {
 
-    [
+    const activityEvents = [
       'click',
       'keydown',
       'mousemove',
       'scroll',
       'touchstart'
-    ].forEach(type => {
+    ];
+
+
+    activityEvents.forEach(type => {
 
       document.addEventListener(
         type,
@@ -123,20 +207,23 @@ export function startIdleTimeout(sb, url) {
     });
 
 
+    /* Synchronise activity across browser tabs */
+
     window.addEventListener('storage', event => {
 
       if (event.key === IDLE_KEY) {
-        resetTimer();
+        resetIdleTimer();
       }
 
     });
+
 
     idleListenersStarted = true;
 
   }
 
 
-  resetTimer();
+  resetIdleTimer();
 
 }
 
@@ -157,7 +244,10 @@ export async function performLogout(url) {
       throw error;
     }
 
+
     clearTimeout(idleTimer);
+
+    idleTimer = null;
 
     localStorage.removeItem(IDLE_KEY);
 
@@ -165,11 +255,17 @@ export async function performLogout(url) {
 
     location.replace(url('home'));
 
+
   } catch (error) {
 
-    console.error('Logout error:', error);
+    console.error(
+      'Logout error:',
+      error
+    );
 
-    toast(friendlyAuthError(error));
+    toast(
+      friendlyAuthError(error)
+    );
 
   }
 
@@ -179,14 +275,6 @@ export async function performLogout(url) {
 /* =========================================================
    SESSION CHECK AND PAGE PROTECTION
    ========================================================= */
-
-/*
-  Options:
-  - page: current page name
-  - url: application's URL helper
-  - onPublicSession: callback for public pages
-  - onAuthenticated: callback for authenticated pages
-*/
 
 export async function checkAuthentication({
 
@@ -208,26 +296,27 @@ export async function checkAuthentication({
     ['login', 'register', 'verify'].includes(page);
 
 
-  /* =======================================================
-     PUBLIC PAGES
-     ======================================================= */
+  try {
 
-  if (isPublic) {
+    const sb = await getSupabase();
 
-    try {
+    const { data, error } = await sb.auth.getSession();
 
-      const sb = await getSupabase();
+    if (error) {
+      throw error;
+    }
 
-      const { data, error } = await sb.auth.getSession();
 
-      if (error) {
-        throw error;
-      }
+    const session = data.session;
 
-      const session = data.session;
+    currentUser = session?.user || null;
 
-      currentUser = session?.user || null;
 
+    /* =====================================================
+       PUBLIC PAGES
+       ===================================================== */
+
+    if (isPublic) {
 
       if (session) {
         startIdleTimeout(sb, url);
@@ -244,100 +333,66 @@ export async function checkAuthentication({
 
       }
 
-    } catch (error) {
+      return;
 
-      console.error(
-        'Public session check failed:',
-        error
-      );
+    }
 
-      const list = document.getElementById('communityList');
 
-      if (list) {
-        list.textContent = friendlyAuthError(error);
+    /* =====================================================
+       AUTHENTICATION PAGES
+       ===================================================== */
+
+    if (isAuthPage) {
+
+      if (session) {
+
+        location.replace(
+          url('dashboard')
+        );
+
+        return;
+
       }
 
+      return;
+
     }
 
-    return;
 
-  }
+    /* =====================================================
+       PROTECTED PAGES
+       ===================================================== */
 
-
-  /* =======================================================
-     PROTECTED AND AUTHENTICATION PAGES
-     ======================================================= */
-
-  const app = document.getElementById('app');
-
-  if (app) {
-    app.style.visibility = 'hidden';
-  }
-
-
-  try {
-
-    const sb = await getSupabase();
-
-    const { data, error } = await sb.auth.getSession();
-
-    if (error) {
-      throw error;
-    }
-
-    const session = data.session;
-
-
-    /* No session: protect private pages */
-
-    if (!session && !isAuthPage) {
+    if (!session) {
 
       currentUser = null;
 
-      location.replace(url('login'));
+      localStorage.removeItem(IDLE_KEY);
+
+      location.replace(
+        url('login')
+      );
 
       return;
 
     }
 
 
-    /* Existing session: leave login/register/verify */
+    /* Start inactivity tracking */
 
-    if (session && isAuthPage) {
-
-      currentUser = session.user;
-
-      location.replace(url('dashboard'));
-
-      return;
-
-    }
+    startIdleTimeout(sb, url);
 
 
-    /* Authenticated user */
+    /* Run authenticated page callback */
 
-    if (session) {
+    if (typeof onAuthenticated === 'function') {
 
-      currentUser = session.user;
+      await onAuthenticated({
+        sb,
+        session,
+        user: currentUser
+      });
 
-      startIdleTimeout(sb, url);
-
-
-      if (typeof onAuthenticated === 'function') {
-
-        await onAuthenticated({
-          sb,
-          session,
-          user: currentUser
-        });
-
-      }
-
-    }
-
-
-    if (app) {
-      app.style.visibility = 'visible';
     }
 
 
@@ -348,21 +403,10 @@ export async function checkAuthentication({
       error
     );
 
-    if (app) {
-      app.style.visibility = 'visible';
-    }
 
-    if (!isAuthPage) {
-
-      toast(
-        'Unable to verify your session. Please log in again.'
-      );
-
-      setTimeout(() => {
-        location.replace(url('login'));
-      }, 1200);
-
-    }
+    toast(
+      'Unable to verify your session. Please try again.'
+    );
 
   }
 
