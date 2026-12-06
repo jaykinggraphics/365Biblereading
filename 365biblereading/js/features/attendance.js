@@ -1,166 +1,46 @@
 
-'use strict';
+import { getSupabase } from '../supabase.js';
+import { toast, friendlyAuthError } from '../helpers.js';
 
-/* =========================================
-   DAILY WORD — ATTENDANCE
-========================================= */
+const TIME_ZONE = 'Africa/Lagos';
 
-const SUPABASE_URL = 'https://rziqsnbvitjjhxqofvrb.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_dqL3EKKl3zZdfqhpoBHqwA_WjJntbih';
-
-let supabaseClient = null;
 let currentUser = null;
 
-
-/* =========================================
-   SUPABASE
-========================================= */
-
-function getSupabase() {
-  if (supabaseClient) return supabaseClient;
-
-  if (!window.supabase?.createClient) {
-    throw new Error(
-      'Supabase library was not loaded. Please refresh the page.'
-    );
-  }
-
-  supabaseClient = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY,
-    {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true
-      }
-    }
-  );
-
-  return supabaseClient;
-}
-
-
-/* =========================================
-   ELEMENT HELPERS
-========================================= */
-
-function getElement(id) {
-  return document.getElementById(id);
-}
-
-function setText(id, value) {
-  const element = getElement(id);
-
-  if (element) {
-    element.textContent = value;
-  }
-}
-
-
-/* =========================================
-   THEME
-========================================= */
-
-function getCurrentTheme() {
-  return document.documentElement.dataset.theme ||
-    localStorage.getItem('dw-theme') ||
-    'light';
-}
-
-function refreshThemeLogos() {
-  const theme = getCurrentTheme();
-
-  document.querySelectorAll('[data-theme-logo]').forEach(image => {
-    image.src = theme === 'dark'
-      ? '../assets/logo1.png'
-      : '../assets/logo2.png';
-  });
-}
-
-function initializeTheme() {
-  let currentTheme = getCurrentTheme();
-
-  document.documentElement.dataset.theme = currentTheme;
-
-  const button = getElement('themeToggle');
-
-  refreshThemeLogos();
-
-  if (!button) return;
-
-  function updateButton() {
-    button.setAttribute(
-      'aria-label',
-      currentTheme === 'dark'
-        ? 'Switch to light mode'
-        : 'Switch to dark mode'
-    );
-
-    button.setAttribute(
-      'aria-pressed',
-      currentTheme === 'dark' ? 'true' : 'false'
-    );
-  }
-
-  updateButton();
-
-  button.addEventListener('click', () => {
-    currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
-
-    document.documentElement.dataset.theme = currentTheme;
-
-    localStorage.setItem('dw-theme', currentTheme);
-
-    refreshThemeLogos();
-    updateButton();
-  });
-}
-
-
-/* =========================================
-   TOAST MESSAGE
-========================================= */
-
-function showToast(message) {
-  const container = getElement('toastContainer');
-
-  if (!container) {
-    console.warn(message);
-    return;
-  }
-
-  const toast = document.createElement('div');
-
-  toast.className = 'toast-message';
-  toast.textContent = message;
-
-  container.appendChild(toast);
-
-  requestAnimationFrame(() => {
-    toast.classList.add('visible');
-  });
-
-  setTimeout(() => {
-    toast.classList.remove('visible');
-
-    setTimeout(() => {
-      toast.remove();
-    }, 300);
-  }, 3200);
-}
+const $ = id => document.getElementById(id);
 
 
 /* =========================================
    DATE HELPERS
 ========================================= */
 
-function getLocalDateKey(date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
+function getLagosDate(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(date);
 
-  return `${year}-${month}-${day}`;
+  const values = {};
+
+  parts.forEach(part => {
+    values[part.type] = part.value;
+  });
+
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+function dateFromString(value) {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year, month - 1, day, 12);
+}
+
+function formatLocalDate(date) {
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0')
+  ].join('-');
 }
 
 
@@ -171,28 +51,18 @@ function getLocalDateKey(date) {
 function calculateStreak(dates) {
   const recordedDates = new Set(dates || []);
 
-  const today = new Date();
+  const today = getLagosDate();
+  const date = dateFromString(today);
 
-  let currentDate = new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate()
-  );
-
-  let dateKey = getLocalDateKey(currentDate);
-
-  if (!recordedDates.has(dateKey)) {
-    currentDate.setDate(currentDate.getDate() - 1);
-    dateKey = getLocalDateKey(currentDate);
+  if (!recordedDates.has(today)) {
+    date.setDate(date.getDate() - 1);
   }
 
   let streak = 0;
 
-  while (recordedDates.has(dateKey)) {
+  while (recordedDates.has(formatLocalDate(date))) {
     streak++;
-
-    currentDate.setDate(currentDate.getDate() - 1);
-    dateKey = getLocalDateKey(currentDate);
+    date.setDate(date.getDate() - 1);
   }
 
   return streak;
@@ -218,7 +88,17 @@ function createAttendanceItem(record) {
   chapter.textContent = record.chapter_reference || 'Bible study';
 
   const date = document.createElement('small');
-  date.textContent = record.study_date || '';
+
+  if (record.study_date) {
+    const parsedDate = dateFromString(record.study_date);
+
+    date.textContent = new Intl.DateTimeFormat('en-NG', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: TIME_ZONE
+    }).format(parsedDate);
+  }
 
   details.append(chapter, date);
   item.append(check, details);
@@ -227,7 +107,7 @@ function createAttendanceItem(record) {
 }
 
 function displayAttendanceHistory(records) {
-  const history = getElement('attendanceHistory');
+  const history = $('attendanceHistory');
 
   if (!history) return;
 
@@ -253,12 +133,10 @@ function displayAttendanceHistory(records) {
    LOAD ATTENDANCE
 ========================================= */
 
-async function loadAttendancePage() {
-  const history = getElement('attendanceHistory');
+async function loadAttendancePage(sb) {
+  const history = $('attendanceHistory');
 
   try {
-    const sb = getSupabase();
-
     const { data, error } = await sb
       .from('attendance')
       .select('study_date, chapter_reference, created_at')
@@ -272,15 +150,31 @@ async function loadAttendancePage() {
     const records = data || [];
 
     const count = records.length;
-    const rate = Math.round((count / 365) * 100);
+
+    const rate = Math.min(
+      100,
+      Math.round(count / 365 * 100)
+    );
 
     const streak = calculateStreak(
       records.map(record => record.study_date)
     );
 
-    setText('attendanceCount', `${count} / 365`);
-    setText('attendanceRate', `${rate}%`);
-    setText('attendanceStreak', `${streak} days`);
+    const countElement = $('attendanceCount');
+    const rateElement = $('attendanceRate');
+    const streakElement = $('attendanceStreak');
+
+    if (countElement) {
+      countElement.textContent = `${count} / 365`;
+    }
+
+    if (rateElement) {
+      rateElement.textContent = `${rate}%`;
+    }
+
+    if (streakElement) {
+      streakElement.textContent = `${streak} days`;
+    }
 
     displayAttendanceHistory(records);
 
@@ -292,86 +186,175 @@ async function loadAttendancePage() {
         error.message || 'Unable to load attendance history.';
     }
 
-    showToast('Unable to load your attendance history.');
+    toast(friendlyAuthError(error));
   }
 }
 
 
 /* =========================================
-   LOG OUT
+   THEME
 ========================================= */
 
-async function logout() {
-  const button = getElement('logoutButton');
+function setupThemeToggle() {
+  const button = $('themeToggle');
 
-  if (button) {
-    button.disabled = true;
-    button.textContent = 'Logging out...';
-  }
+  let theme = localStorage.getItem('dw-theme') || 'light';
 
-  try {
-    const sb = getSupabase();
+  function applyTheme(value) {
+    theme = value;
 
-    const { error } = await sb.auth.signOut();
+    document.documentElement.dataset.theme = theme;
 
-    if (error) throw error;
+    localStorage.setItem('dw-theme', theme);
 
-    window.location.replace('../index.html');
-
-  } catch (error) {
-    console.error('Logout error:', error);
-
-    showToast(error.message || 'Unable to log out.');
+    document.querySelectorAll('[data-theme-logo]').forEach(image => {
+      image.src = theme === 'dark'
+        ? '../assets/logo1.png'
+        : '../assets/logo2.png';
+    });
 
     if (button) {
+      button.setAttribute(
+        'aria-label',
+        theme === 'dark'
+          ? 'Switch to light mode'
+          : 'Switch to dark mode'
+      );
+
+      button.setAttribute(
+        'aria-pressed',
+        String(theme === 'dark')
+      );
+    }
+  }
+
+  applyTheme(theme);
+
+  button?.addEventListener('click', () => {
+    applyTheme(theme === 'dark' ? 'light' : 'dark');
+  });
+}
+
+
+/* =========================================
+   QUICK ACTIONS
+========================================= */
+
+function setupQuickActions() {
+  const toggle = $('quickActionsToggle');
+  const menu = $('quickActionsMenu');
+  const backdrop = $('quickActionsBackdrop');
+  const close = $('quickActionsClose');
+
+  if (!toggle || !menu || !backdrop || !close) return;
+
+  function openMenu() {
+    menu.classList.add('is-open');
+    backdrop.hidden = false;
+
+    toggle.classList.add('is-open');
+    toggle.setAttribute('aria-expanded', 'true');
+
+    menu.setAttribute('aria-hidden', 'false');
+
+    document.body.classList.add('quick-actions-open');
+  }
+
+  function closeMenu() {
+    menu.classList.remove('is-open');
+    backdrop.hidden = true;
+
+    toggle.classList.remove('is-open');
+    toggle.setAttribute('aria-expanded', 'false');
+
+    menu.setAttribute('aria-hidden', 'true');
+
+    document.body.classList.remove('quick-actions-open');
+  }
+
+  toggle.addEventListener('click', () => {
+    menu.classList.contains('is-open')
+      ? closeMenu()
+      : openMenu();
+  });
+
+  close.addEventListener('click', closeMenu);
+  backdrop.addEventListener('click', closeMenu);
+
+  menu.querySelectorAll('a').forEach(link => {
+    link.addEventListener('click', closeMenu);
+  });
+
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') closeMenu();
+  });
+}
+
+
+/* =========================================
+   LOGOUT
+========================================= */
+
+function setupLogout() {
+  const button = $('logoutButton') || $('topLogoutButton');
+
+  if (!button) return;
+
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    button.textContent = 'Logging out...';
+
+    try {
+      const sb = await getSupabase();
+
+      const { error } = await sb.auth.signOut();
+
+      if (error) throw error;
+
+      window.location.replace('../index.html');
+
+    } catch (error) {
+      console.error('Logout error:', error);
+
+      toast(friendlyAuthError(error));
+
       button.disabled = false;
       button.textContent = 'Log out';
     }
-  }
+  });
 }
 
 
 /* =========================================
-   AUTHENTICATION CHECK
+   AUTHENTICATION
 ========================================= */
 
 async function checkAuthentication() {
   try {
-    const sb = getSupabase();
+    const sb = await getSupabase();
 
-    const { data, error } = await sb.auth.getSession();
+    const {
+      data: { user },
+      error
+    } = await sb.auth.getUser();
 
-    if (error) {
-      throw error;
-    }
+    if (error) throw error;
 
-    const session = data?.session;
-
-    /*
-      Only redirect when Supabase confirms
-      that there is no active login session.
-    */
-
-    if (!session?.user) {
+    if (!user) {
       window.location.replace('../auth/login.html');
       return;
     }
 
-    currentUser = session.user;
+    currentUser = user;
 
-    await loadAttendancePage();
+    await loadAttendancePage(sb);
 
   } catch (error) {
-    console.error('Authentication error:', error);
+    console.error('Attendance authentication error:', error);
 
-    /*
-      Do not redirect on temporary errors.
-      This prevents unnecessary login loops.
-    */
+    toast(friendlyAuthError(error));
 
-    showToast(
-      'Unable to verify your session. Please refresh the page.'
-    );
+    // Do not redirect on temporary network or server errors.
   }
 }
 
@@ -380,14 +363,27 @@ async function checkAuthentication() {
    INITIALIZATION
 ========================================= */
 
-document.addEventListener('DOMContentLoaded', () => {
-  initializeTheme();
+async function initAttendance() {
+  setupThemeToggle();
+  setupQuickActions();
+  setupLogout();
 
-  const logoutButton = getElement('logoutButton');
+  const history = $('attendanceHistory');
 
-  if (logoutButton) {
-    logoutButton.addEventListener('click', logout);
+  if (history) {
+    history.innerHTML =
+      '<div class="attendance-loading">Loading attendance history...</div>';
   }
 
-  checkAuthentication();
-});
+  await checkAuthentication();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener(
+    'DOMContentLoaded',
+    initAttendance,
+    { once: true }
+  );
+} else {
+  initAttendance();
+}
