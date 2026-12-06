@@ -112,13 +112,23 @@ export async function handleLoginSubmit(event) {
     }
 
 
+    /* Start a fresh three-hour inactivity period */
+
+    localStorage.setItem(
+      'dw-last-activity',
+      String(Date.now())
+    );
+
+
     showLoginMessage(
       'Login successful. Redirecting to your dashboard...',
       false
     );
 
 
-    window.location.href = '../pages/dashboard.html';
+    window.location.replace(
+      '../pages/dashboard.html'
+    );
 
 
   } catch (error) {
