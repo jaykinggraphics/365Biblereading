@@ -1,18 +1,23 @@
 
 import { getSupabase } from '../supabase.js';
 import { toast, friendlyAuthError } from '../helpers.js';
+
 import {
   fetchChapterData,
   selectKeyVerse
 } from './daily-study.js';
-import { todayPlanReference } from '../bible/reading-plan.js';
+
+import {
+  todayPlanReference
+} from '../bible/reading-plan.js';
 
 
-/* ========================================
-   DATE AND TIME
-======================================== */
+/* =========================================
+   TIME ZONE
+========================================= */
 
 const TIME_ZONE = 'Africa/Lagos';
+
 
 function getLagosDate() {
   return new Intl.DateTimeFormat('en-CA', {
@@ -33,9 +38,9 @@ function formatLocalDate(date) {
 }
 
 
-/* ========================================
+/* =========================================
    ATTENDANCE STREAK
-======================================== */
+========================================= */
 
 function calculateStreak(dates) {
   const completedDates = new Set(
@@ -46,14 +51,17 @@ function calculateStreak(dates) {
 
   let currentDate = new Date(`${today}T12:00:00`);
 
-  // If today has not been marked, begin checking from yesterday.
   if (!completedDates.has(today)) {
-    currentDate.setDate(currentDate.getDate() - 1);
+    currentDate.setDate(
+      currentDate.getDate() - 1
+    );
   }
 
   let streak = 0;
 
-  while (completedDates.has(formatLocalDate(currentDate))) {
+  while (
+    completedDates.has(formatLocalDate(currentDate))
+  ) {
     streak++;
 
     currentDate.setDate(
@@ -65,9 +73,9 @@ function calculateStreak(dates) {
 }
 
 
-/* ========================================
-   DASHBOARD DISPLAY HELPERS
-======================================== */
+/* =========================================
+   DISPLAY HELPERS
+========================================= */
 
 function setText(id, value) {
   const element = document.getElementById(id);
@@ -87,9 +95,9 @@ function setHTML(id, value) {
 }
 
 
-/* ========================================
+/* =========================================
    LOAD DASHBOARD STATISTICS
-======================================== */
+========================================= */
 
 async function loadDashboardData() {
   try {
@@ -100,12 +108,15 @@ async function loadDashboardData() {
       error: userError
     } = await sb.auth.getUser();
 
-    if (userError) throw userError;
+    if (userError) {
+      throw userError;
+    }
 
     if (!user) {
       window.location.replace('../auth/login.html');
       return;
     }
+
 
     const [
       progressResult,
@@ -128,6 +139,7 @@ async function loadDashboardData() {
 
     ]);
 
+
     if (progressResult.error) {
       throw progressResult.error;
     }
@@ -141,29 +153,36 @@ async function loadDashboardData() {
     }
 
 
-    const completed = progressResult.data?.length || 0;
+    const completed =
+      progressResult.data?.length || 0;
 
-    const streak = calculateStreak(
+    const attendanceDates =
       (attendanceResult.data || []).map(
         item => item.study_date
-      )
+      );
+
+    const streak = calculateStreak(
+      attendanceDates
     );
 
-    const noteCount = notesResult.data?.length || 0;
+    const noteCount =
+      notesResult.data?.length || 0;
 
     const percent = Math.round(
       completed / 365 * 100
     );
 
 
-    // Completed studies
+    /* COMPLETED STUDIES */
+
     setHTML(
       'dashboardCompleted',
       `${completed} <em>/ 365</em>`
     );
 
 
-    // Attendance streak
+    /* ATTENDANCE STREAK */
+
     setText(
       'dashboardStreak',
       `${streak} days`
@@ -175,21 +194,24 @@ async function loadDashboardData() {
     );
 
 
-    // Notes
+    /* REFLECTIONS / NOTES */
+
     setText(
       'dashboardNotes',
       noteCount
     );
 
 
-    // Progress percentage
+    /* PROGRESS PERCENTAGE */
+
     setText(
       'dashboardPercent',
       `${percent}%`
     );
 
 
-    // Progress bar
+    /* PROGRESS BAR */
+
     const progressBar = document.getElementById(
       'dashboardProgress'
     );
@@ -199,14 +221,18 @@ async function loadDashboardData() {
     }
 
 
-    // Progress description
+    /* PROGRESS DESCRIPTION */
+
     setText(
       'dashboardProgressText',
       `${completed} of 365 daily studies completed`
     );
 
   } catch (error) {
-    console.error('Dashboard statistics:', error);
+    console.error(
+      'Dashboard statistics error:',
+      error
+    );
 
     toast(
       friendlyAuthError(error)
@@ -215,9 +241,9 @@ async function loadDashboardData() {
 }
 
 
-/* ========================================
+/* =========================================
    VERSE OF THE DAY
-======================================== */
+========================================= */
 
 async function loadHomepageVerse() {
   const verseText = document.getElementById(
@@ -250,6 +276,7 @@ async function loadHomepageVerse() {
       );
     }
 
+
     const quote = `“${verse.text}”`;
 
     const formattedReference =
@@ -258,22 +285,27 @@ async function loadHomepageVerse() {
 
     verseText.textContent = quote;
 
-    verseReference.textContent = formattedReference;
+    verseReference.textContent =
+      formattedReference;
 
   } catch (error) {
-    console.error('Verse of the Day:', error);
+    console.error(
+      'Verse of the Day error:',
+      error
+    );
 
     verseText.textContent =
-      error.message || 'Unable to load today’s Scripture.';
+      error.message ||
+      'Unable to load today’s Scripture.';
 
     verseReference.textContent = '';
   }
 }
 
 
-/* ========================================
+/* =========================================
    INITIALISE DASHBOARD
-======================================== */
+========================================= */
 
 async function initDashboard() {
   if (
@@ -289,9 +321,9 @@ async function initDashboard() {
 }
 
 
-/* ========================================
+/* =========================================
    EXPORTS
-======================================== */
+========================================= */
 
 export {
   initDashboard,
@@ -301,5 +333,9 @@ export {
   getLagosDate
 };
 
+
+/* =========================================
+   START DASHBOARD
+========================================= */
 
 initDashboard();
