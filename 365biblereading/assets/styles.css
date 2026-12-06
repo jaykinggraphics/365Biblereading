@@ -2239,3 +2239,99 @@ width:100%;
     gap: 8px;
   }
 }
+
+/* =========================================
+   DASHBOARD STATISTIC SVG ICONS
+========================================= */
+
+.stat-symbol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.stat-symbol svg {
+  display: block;
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+
+/* =========================================
+   MOBILE FOOTER NAVIGATION
+========================================= */
+
+.bottom-nav .nav-link {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 3px;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--muted);
+  text-decoration: none;
+  transition:
+    background .2s ease,
+    color .2s ease;
+}
+
+.bottom-nav .nav-link svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bottom-nav .nav-link span {
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.bottom-nav .nav-link.active {
+  background: var(--blue);
+  color: #ffffff;
+  border-radius: 14px;
+}
+
+.bottom-nav .nav-link.active svg {
+  stroke: #ffffff;
+}
+
+
+/* MOBILE NAVIGATION SPACING */
+
+@media (max-width: 768px) {
+
+  .bottom-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    gap: 3px;
+  }
+
+  .bottom-nav .nav-link {
+    padding: 8px 2px;
+  }
+
+  .bottom-nav .nav-link.active {
+    flex: 1.15;
+  }
+
+}
