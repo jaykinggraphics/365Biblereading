@@ -7,19 +7,14 @@ import {
 } from './daily-study.js';
 import { todayPlanReference } from '../bible/reading-plan.js';
 
+
+/* ========================================
+   DATE AND TIME
+======================================== */
+
 const TIME_ZONE = 'Africa/Lagos';
-const TOTAL_CHAPTERS = 365;
 
-const supabase = getSupabase();
-
-let currentUser = null;
-let contributionPanelPreviousFocus = null;
-
-/* -----------------------------------------
-   DATE HELPERS
------------------------------------------ */
-
-export function getLagosDate() {
+function getLagosDate() {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: TIME_ZONE,
     year: 'numeric',
@@ -27,6 +22,7 @@ export function getLagosDate() {
     day: '2-digit'
   }).format(new Date());
 }
+
 
 function formatLocalDate(date) {
   return [
@@ -36,571 +32,274 @@ function formatLocalDate(date) {
   ].join('-');
 }
 
-function getDateFromString(value) {
-  const [year, month, day] = value.split('-').map(Number);
-  return new Date(year, month - 1, day, 12);
-}
 
-function setText(id, value) {
-  const element = document.getElementById(id);
-  if (element) element.textContent = value ?? '';
-}
+/* ========================================
+   ATTENDANCE STREAK
+======================================== */
 
-/* -----------------------------------------
-   STREAK CALCULATION
------------------------------------------ */
-
-export function calculateStreak(dates) {
-  if (!Array.isArray(dates) || !dates.length) return 0;
-
-  const completedDates = new Set(dates);
+function calculateStreak(dates) {
+  const completedDates = new Set(
+    (dates || []).filter(Boolean)
+  );
 
   const today = getLagosDate();
-  const yesterdayDate = getDateFromString(today);
-  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
 
-  const yesterday = formatLocalDate(yesterdayDate);
+  let currentDate = new Date(`${today}T12:00:00`);
 
-  let currentDate = completedDates.has(today)
-    ? getDateFromString(today)
-    : completedDates.has(yesterday)
-      ? getDateFromString(yesterday)
-      : null;
-
-  if (!currentDate) return 0;
+  // If today has not been marked, begin checking from yesterday.
+  if (!completedDates.has(today)) {
+    currentDate.setDate(currentDate.getDate() - 1);
+  }
 
   let streak = 0;
 
   while (completedDates.has(formatLocalDate(currentDate))) {
     streak++;
-    currentDate.setDate(currentDate.getDate() - 1);
+
+    currentDate.setDate(
+      currentDate.getDate() - 1
+    );
   }
 
   return streak;
 }
 
-/* -----------------------------------------
-   USER INFORMATION
------------------------------------------ */
 
-async function loadDashboardProfile() {
-  if (!currentUser) return;
+/* ========================================
+   DASHBOARD DISPLAY HELPERS
+======================================== */
 
-  const { data: profile, error } = await supabase
-    .from('profiles')
-    .select('full_name, username, avatar_url')
-    .eq('id', currentUser.id)
-    .maybeSingle();
+function setText(id, value) {
+  const element = document.getElementById(id);
 
-  if (error) {
-    console.error('Dashboard profile error:', error);
-    return;
-  }
-
-  const name = profile?.full_name || profile?.username || 'Friend';
-  const firstName = name.trim().split(/\s+/)[0] || 'Friend';
-
-  setText('dashboardFirstName', firstName);
-
-  const initial = firstName.charAt(0).toUpperCase();
-  const avatar = document.getElementById('dashboardAvatarInitial');
-
-  if (avatar) {
-    if (profile?.avatar_url) {
-      const image = document.createElement('img');
-      image.src = profile.avatar_url;
-      image.alt = 'Profile picture';
-      image.className = 'dashboard-avatar-image';
-
-      avatar.replaceChildren(image);
-    } else {
-      avatar.textContent = initial;
-    }
+  if (element) {
+    element.textContent = value;
   }
 }
 
-/* -----------------------------------------
-   DASHBOARD DATE
------------------------------------------ */
 
-function displayDashboardDate() {
-  const dateElement = document.getElementById('dashboardToday');
-  if (!dateElement) return;
+function setHTML(id, value) {
+  const element = document.getElementById(id);
 
-  const date = new Date(
-    new Intl.DateTimeFormat('en-US', {
-      timeZone: TIME_ZONE,
-      year: 'numeric',
-      month: 'numeric',
-      day: 'numeric'
-    }).format(new Date())
-  );
-
-  dateElement.textContent = new Intl.DateTimeFormat('en-US', {
-    timeZone: TIME_ZONE,
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric'
-  }).format(new Date());
+  if (element) {
+    element.innerHTML = value;
+  }
 }
 
-/* -----------------------------------------
-   DASHBOARD STATISTICS
------------------------------------------ */
+
+/* ========================================
+   LOAD DASHBOARD STATISTICS
+======================================== */
 
 async function loadDashboardData() {
-  if (!currentUser) return;
+  try {
+    const sb = await getSupabase();
 
-  const [
-    progressResult,
-    attendanceResult,
-    notesResult
-  ] = await Promise.all([
-    supabase
-      .from('reading_progress')
-      .select('study_date')
-      .eq('user_id', currentUser.id)
-      .eq('completed', true),
+    const {
+      data: { user },
+      error: userError
+    } = await sb.auth.getUser();
 
-    supabase
-      .from('attendance')
-      .select('study_date')
-      .eq('user_id', currentUser.id),
+    if (userError) throw userError;
 
-    supabase
-      .from('notes')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', currentUser.id)
-  ]);
+    if (!user) {
+      window.location.replace('../auth/login.html');
+      return;
+    }
 
-  if (progressResult.error) {
-    console.error('Reading progress error:', progressResult.error);
-  }
+    const [
+      progressResult,
+      attendanceResult,
+      notesResult
+    ] = await Promise.all([
 
-  if (attendanceResult.error) {
-    console.error('Attendance error:', attendanceResult.error);
-  }
+      sb.from('reading_progress')
+        .select('study_date')
+        .eq('user_id', user.id)
+        .eq('completed', true),
 
-  if (notesResult.error) {
-    console.error('Notes error:', notesResult.error);
-  }
+      sb.from('attendance')
+        .select('study_date')
+        .eq('user_id', user.id),
 
-  const completedCount = progressResult.error
-    ? 0
-    : (progressResult.data || []).length;
+      sb.from('notes')
+        .select('id')
+        .eq('user_id', user.id)
 
-  const attendanceDates = attendanceResult.error
-    ? []
-    : (attendanceResult.data || [])
-        .map(item => item.study_date)
-        .filter(Boolean);
+    ]);
 
-  const streak = calculateStreak(attendanceDates);
+    if (progressResult.error) {
+      throw progressResult.error;
+    }
 
-  const notesCount = notesResult.error
-    ? 0
-    : notesResult.count || 0;
+    if (attendanceResult.error) {
+      throw attendanceResult.error;
+    }
 
-  const percentage = Math.min(
-    100,
-    Math.round((completedCount / TOTAL_CHAPTERS) * 100)
-  );
+    if (notesResult.error) {
+      throw notesResult.error;
+    }
 
-  setText('dashboardCompleted', completedCount);
-  setText('dashboardStreak', streak);
-  setText('dashboardStreakLarge', streak);
-  setText('dashboardNotes', notesCount);
-  setText('dashboardPercent', `${percentage}%`);
 
-  setText(
-    'dashboardProgressText',
-    `${completedCount} of ${TOTAL_CHAPTERS} chapters completed`
-  );
+    const completed = progressResult.data?.length || 0;
 
-  const progressBar = document.getElementById('dashboardProgress');
+    const streak = calculateStreak(
+      (attendanceResult.data || []).map(
+        item => item.study_date
+      )
+    );
 
-  if (progressBar) {
-    progressBar.style.width = `${percentage}%`;
-  }
+    const noteCount = notesResult.data?.length || 0;
 
-  const progressTrack = document.getElementById(
-    'dashboardProgressTrack'
-  );
+    const percent = Math.round(
+      completed / 365 * 100
+    );
 
-  if (progressTrack) {
-    progressTrack.setAttribute('aria-valuenow', percentage);
+
+    // Completed studies
+    setHTML(
+      'dashboardCompleted',
+      `${completed} <em>/ 365</em>`
+    );
+
+
+    // Attendance streak
+    setText(
+      'dashboardStreak',
+      `${streak} days`
+    );
+
+    setHTML(
+      'dashboardStreakLarge',
+      `${streak} <small>day streak</small>`
+    );
+
+
+    // Notes
+    setText(
+      'dashboardNotes',
+      noteCount
+    );
+
+
+    // Progress percentage
+    setText(
+      'dashboardPercent',
+      `${percent}%`
+    );
+
+
+    // Progress bar
+    const progressBar = document.getElementById(
+      'dashboardProgress'
+    );
+
+    if (progressBar) {
+      progressBar.style.width = `${percent}%`;
+    }
+
+
+    // Progress description
+    setText(
+      'dashboardProgressText',
+      `${completed} of 365 daily studies completed`
+    );
+
+  } catch (error) {
+    console.error('Dashboard statistics:', error);
+
+    toast(
+      friendlyAuthError(error)
+    );
   }
 }
 
-/* -----------------------------------------
-   VERSE OF THE DAY
------------------------------------------ */
 
-let currentVerseText = '';
-let currentVerseReference = '';
+/* ========================================
+   VERSE OF THE DAY
+======================================== */
 
 async function loadHomepageVerse() {
-  const verseElement =
-    document.getElementById('homeVerseText') ||
-    document.getElementById('dashboardVerseText');
+  const verseText = document.getElementById(
+    'dashboardVerseText'
+  );
 
-  const dashboardVerseElement =
-    document.getElementById('dashboardVerseText');
+  const verseReference = document.getElementById(
+    'dashboardVerseReference'
+  );
 
-  const referenceElement =
-    document.getElementById('dashboardVerseReference');
-
-  if (!verseElement && !dashboardVerseElement) return;
+  if (!verseText || !verseReference) {
+    return;
+  }
 
   try {
     const reference = todayPlanReference();
 
-    const passage = await fetchChapterData(reference, 'NKJV');
-
-    if (!passage || !Array.isArray(passage.verses)) {
-      throw new Error('The Bible passage could not be loaded.');
-    }
-
-    const selectedVerse = selectKeyVerse(passage.verses);
-
-    if (!selectedVerse) {
-      throw new Error('No verse was available for today.');
-    }
-
-    currentVerseText =
-      selectedVerse.text ||
-      selectedVerse.content ||
-      '';
-
-    currentVerseReference =
-      selectedVerse.reference ||
-      selectedVerse.ref ||
-      reference;
-
-    if (!currentVerseText) {
-      throw new Error('The selected verse has no text.');
-    }
-
-    if (verseElement) {
-      verseElement.textContent = currentVerseText;
-    }
-
-    if (dashboardVerseElement) {
-      dashboardVerseElement.textContent = currentVerseText;
-    }
-
-    if (referenceElement) {
-      referenceElement.textContent =
-        `${currentVerseReference} (NKJV)`;
-    }
-
-    updateVerseSharingButtons();
-
-  } catch (error) {
-    console.error('Verse of the Day error:', error);
-
-    if (verseElement) {
-      verseElement.textContent =
-        'Today's Bible verse could not be loaded. Please try again later.';
-    }
-
-    if (dashboardVerseElement) {
-      dashboardVerseElement.textContent =
-        'Today's Bible verse could not be loaded. Please try again later.';
-    }
-
-    if (referenceElement) {
-      referenceElement.textContent = '';
-    }
-  }
-}
-
-/* -----------------------------------------
-   VERSE SHARING
------------------------------------------ */
-
-function getVerseShareText() {
-  if (!currentVerseText) return '';
-
-  return `${currentVerseText}\n\n${currentVerseReference} (NKJV)\n\nDaily Word — 365 Bible Reading`;
-}
-
-function updateVerseSharingButtons() {
-  const verseText = getVerseShareText();
-
-  const copyButtons = [
-    'copyHomeVerse',
-    'copyDashboardVerse'
-  ];
-
-  const shareButtons = [
-    'shareHomeVerse',
-    'shareDashboardVerse'
-  ];
-
-  const whatsappButtons = [
-    'whatsappHomeVerse',
-    'whatsappDashboardVerse'
-  ];
-
-  [...copyButtons, ...shareButtons, ...whatsappButtons].forEach(id => {
-    const button = document.getElementById(id);
-    if (button) button.disabled = !verseText;
-  });
-}
-
-async function copyVerse() {
-  const text = getVerseShareText();
-  if (!text) return;
-
-  try {
-    await navigator.clipboard.writeText(text);
-    toast('Bible verse copied successfully.');
-  } catch (error) {
-    console.error('Copy verse error:', error);
-    toast('Unable to copy the verse. Please try again.');
-  }
-}
-
-async function shareVerse() {
-  const text = getVerseShareText();
-  if (!text) return;
-
-  if (navigator.share) {
-    try {
-      await navigator.share({
-        title: 'Bible Verse of the Day — Daily Word',
-        text
-      });
-    } catch (error) {
-      if (error.name !== 'AbortError') {
-        console.error('Verse sharing error:', error);
-        toast('Unable to share the verse.');
-      }
-    }
-  } else {
-    await copyVerse();
-  }
-}
-
-function shareVerseOnWhatsApp() {
-  const text = getVerseShareText();
-  if (!text) return;
-
-  const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
-  window.open(url, '_blank', 'noopener,noreferrer');
-}
-
-function setupVerseSharing() {
-  [
-    'copyHomeVerse',
-    'copyDashboardVerse'
-  ].forEach(id => {
-    document.getElementById(id)?.addEventListener('click', copyVerse);
-  });
-
-  [
-    'shareHomeVerse',
-    'shareDashboardVerse'
-  ].forEach(id => {
-    document.getElementById(id)?.addEventListener('click', shareVerse);
-  });
-
-  [
-    'whatsappHomeVerse',
-    'whatsappDashboardVerse'
-  ].forEach(id => {
-    document.getElementById(id)?.addEventListener(
-      'click',
-      shareVerseOnWhatsApp
+    const passage = await fetchChapterData(
+      reference,
+      'NKJV'
     );
-  });
-}
 
-/* -----------------------------------------
-   CONTRIBUTION PANEL
------------------------------------------ */
+    const verse = selectKeyVerse(
+      passage.verses
+    );
 
-function openContributionPanel() {
-  const overlay = document.getElementById('contributionOverlay');
-  if (!overlay) return;
-
-  contributionPanelPreviousFocus = document.activeElement;
-
-  overlay.classList.add('is-open');
-  overlay.setAttribute('aria-hidden', 'false');
-
-  document.body.classList.add('contribution-open');
-
-  document.getElementById('closeContributionPanel')?.focus();
-}
-
-function closeContributionPanel() {
-  const overlay = document.getElementById('contributionOverlay');
-  if (!overlay) return;
-
-  overlay.classList.remove('is-open');
-  overlay.setAttribute('aria-hidden', 'true');
-
-  document.body.classList.remove('contribution-open');
-
-  contributionPanelPreviousFocus?.focus();
-}
-
-function setupContributionPanel() {
-  const openButton = document.getElementById(
-    'openContributionPanel'
-  );
-
-  const closeButton = document.getElementById(
-    'closeContributionPanel'
-  );
-
-  const overlay = document.getElementById(
-    'contributionOverlay'
-  );
-
-  openButton?.addEventListener('click', openContributionPanel);
-  closeButton?.addEventListener('click', closeContributionPanel);
-
-  overlay?.addEventListener('click', event => {
-    if (event.target === overlay) {
-      closeContributionPanel();
-    }
-  });
-
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && overlay?.classList.contains('is-open')) {
-      closeContributionPanel();
-    }
-  });
-
-  document.querySelectorAll('[data-contribution]').forEach(button => {
-    button.addEventListener('click', () => {
-      const contributionType = button.dataset.contribution;
-
-      closeContributionPanel();
-
-      if (!currentUser) {
-        toast('Please log in to share with the community.');
-        window.location.href = '../auth/login.html';
-        return;
-      }
-
-      const destination = new URL(
-        'community.html',
-        window.location.href
+    if (!verse) {
+      throw new Error(
+        'No verse was returned for today.'
       );
-
-      destination.searchParams.set('compose', contributionType);
-
-      window.location.href = destination.href;
-    });
-  });
-}
-
-/* -----------------------------------------
-   THEME BUTTONS
------------------------------------------ */
-
-function setupThemeButtons() {
-  const buttons = [
-    document.getElementById('dashboardThemeToggle'),
-    document.getElementById('dashboardThemeToggleMobile')
-  ].filter(Boolean);
-
-  buttons.forEach(button => {
-    button.addEventListener('click', () => {
-      const root = document.documentElement;
-
-      const currentTheme =
-        root.getAttribute('data-theme') ||
-        'light';
-
-      const nextTheme =
-        currentTheme === 'dark' ? 'light' : 'dark';
-
-      root.setAttribute('data-theme', nextTheme);
-
-      try {
-        localStorage.setItem('daily-word-theme', nextTheme);
-      } catch (error) {
-        console.warn('Theme preference could not be saved.', error);
-      }
-    });
-  });
-}
-
-/* -----------------------------------------
-   LOGOUT
------------------------------------------ */
-
-async function logoutUser() {
-  const button = document.getElementById('dashboardLogout');
-
-  if (button) button.disabled = true;
-
-  try {
-    const { error } = await supabase.auth.signOut();
-
-    if (error) throw error;
-
-    window.location.href = '../auth/login.html';
-
-  } catch (error) {
-    console.error('Logout error:', error);
-
-    toast(friendlyAuthError(error));
-
-    if (button) button.disabled = false;
-  }
-}
-
-function setupLogout() {
-  document
-    .getElementById('dashboardLogout')
-    ?.addEventListener('click', logoutUser);
-}
-
-/* -----------------------------------------
-   DASHBOARD INITIALIZATION
------------------------------------------ */
-
-export async function initDashboard() {
-  try {
-    const { data, error } = await supabase.auth.getSession();
-
-    if (error) throw error;
-
-    currentUser = data?.session?.user || null;
-
-    if (!currentUser) {
-      window.location.href = '../auth/login.html';
-      return;
     }
 
-    displayDashboardDate();
+    const quote = `“${verse.text}”`;
 
-    setupVerseSharing();
-    setupContributionPanel();
-    setupThemeButtons();
-    setupLogout();
+    const formattedReference =
+      `${passage.reference}:${verse.number} (NKJV)`;
 
-    await Promise.all([
-      loadDashboardProfile(),
-      loadDashboardData(),
-      loadHomepageVerse()
-    ]);
+
+    verseText.textContent = quote;
+
+    verseReference.textContent = formattedReference;
 
   } catch (error) {
-    console.error('Dashboard initialization error:', error);
-    toast(friendlyAuthError(error));
+    console.error('Verse of the Day:', error);
+
+    verseText.textContent =
+      error.message || 'Unable to load today’s Scripture.';
+
+    verseReference.textContent = '';
   }
 }
 
-/* -----------------------------------------
-   START DASHBOARD
------------------------------------------ */
+
+/* ========================================
+   INITIALISE DASHBOARD
+======================================== */
+
+async function initDashboard() {
+  if (
+    document.body.dataset.page !== 'dashboard'
+  ) {
+    return;
+  }
+
+  await Promise.all([
+    loadDashboardData(),
+    loadHomepageVerse()
+  ]);
+}
+
+
+/* ========================================
+   EXPORTS
+======================================== */
+
+export {
+  initDashboard,
+  loadDashboardData,
+  loadHomepageVerse,
+  calculateStreak,
+  getLagosDate
+};
+
 
 initDashboard();
