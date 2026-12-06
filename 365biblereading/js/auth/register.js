@@ -7,13 +7,69 @@
 import { getSupabase } from '../supabase.js';
 import { friendlyAuthError } from '../helpers.js';
 
+const IDLE_KEY = 'dw-last-activity';
+const PROFILE_BUCKET = 'profile-pictures';
+const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
+
+let selectedProfilePicture = null;
+let suggestionRequest = 0;
+
+
+/* =========================================================
+   ELEMENTS
+   ========================================================= */
+
+const getElement = (id) => document.getElementById(id);
+
+
+/* =========================================================
+   MESSAGES
+   ========================================================= */
+
+function showRegisterMessage(message, isError = true) {
+  const box = getElement('authMessage');
+
+  if (!box) return;
+
+  box.hidden = false;
+  box.textContent = message;
+
+  box.classList.toggle('error', isError);
+  box.classList.toggle('success', !isError);
+}
+
+function clearRegisterMessage() {
+  const box = getElement('authMessage');
+
+  if (!box) return;
+
+  box.hidden = true;
+  box.textContent = '';
+  box.classList.remove('error', 'success');
+}
+
+
+/* =========================================================
+   BUTTON STATE
+   ========================================================= */
+
+function setButtonState(loading) {
+  const button = getElement('authSubmit');
+
+  if (!button) return;
+
+  button.disabled = loading;
+  button.textContent = loading
+    ? 'Creating account...'
+    : 'Create account';
+}
+
 
 /* =========================================================
    USERNAME VALIDATION
    ========================================================= */
 
 export function validateUsername(value) {
-
   const username = String(value || '').trim();
 
   if (username.length < 3) {
@@ -34,51 +90,421 @@ export function validateUsername(value) {
     return {
       valid: false,
       message:
-        'Your username can contain letters, numbers, periods, underscores, @ signs and hyphens only.'
+        'Use letters, numbers, periods, underscores, @ signs and hyphens only.'
     };
   }
 
   return {
     valid: true,
-    username: username.toLowerCase()
+    username
+  };
+}
+
+
+/* =========================================================
+   USERNAME AVAILABILITY
+   ========================================================= */
+
+async function isUsernameAvailable(sb, username) {
+  const { data, error } = await sb.rpc(
+    'is_username_available',
+    {
+      candidate_username: username
+    }
+  );
+
+  if (error) {
+    console.error('Username availability error:', error);
+    throw new Error('Unable to check username availability. Please try again.');
+  }
+
+  return data === true;
+}
+
+
+/* =========================================================
+   USERNAME SUGGESTIONS
+   ========================================================= */
+
+function cleanUsernamePart(value) {
+  return String(value || '')
+    .trim()
+    .replace(/[^A-Za-z0-9._@-]/g, '');
+}
+
+function createUsernameCandidates(firstName, lastName) {
+  const first = cleanUsernamePart(firstName);
+  const last = cleanUsernamePart(lastName);
+
+  if (!first || !last) return [];
+
+  const base = `${first}${last}`;
+
+  const candidates = [
+    `${first}.${last}`,
+    `${first}${last}`,
+    `${first}_${last}`,
+    `${base}01`,
+    `${base}2027`
+  ];
+
+  return [...new Set(
+    candidates
+      .map(value => value.slice(0, 30))
+      .filter(value => value.length >= 3)
+  )];
+}
+
+function renderUsernameSuggestions(usernames) {
+  const wrapper = getElement('usernameSuggestions');
+  const list = getElement('usernameSuggestionList');
+  const status = getElement('usernameSuggestionStatus');
+
+  if (!wrapper || !list) return;
+
+  wrapper.hidden = false;
+  list.replaceChildren();
+
+  if (usernames.length === 0) {
+    if (status) {
+      status.textContent =
+        'No available suggestions were found. You can enter your own username.';
+    }
+    return;
+  }
+
+  usernames.forEach(username => {
+    const button = document.createElement('button');
+
+    button.type = 'button';
+    button.className = 'username-suggestion';
+    button.textContent = username;
+
+    button.addEventListener('click', () => {
+      const input = getElement('authUsername');
+
+      if (!input) return;
+
+      input.value = username;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+
+      clearRegisterMessage();
+    });
+
+    list.appendChild(button);
+  });
+
+  if (status) {
+    status.textContent =
+      'Select a suggestion or type a username of your choice.';
+  }
+}
+
+async function generateUsernameSuggestions() {
+  const firstName = getElement('authFirstName')?.value.trim();
+  const lastName = getElement('authLastName')?.value.trim();
+
+  const wrapper = getElement('usernameSuggestions');
+  const status = getElement('usernameSuggestionStatus');
+
+  if (!firstName || !lastName) {
+    if (wrapper) wrapper.hidden = true;
+    return;
+  }
+
+  const requestId = ++suggestionRequest;
+
+  if (wrapper) wrapper.hidden = false;
+
+  if (status) {
+    status.textContent = 'Checking available usernames...';
+  }
+
+  try {
+    const sb = await getSupabase();
+
+    const candidates = createUsernameCandidates(
+      firstName,
+      lastName
+    );
+
+    const available = [];
+
+    for (const candidate of candidates) {
+      if (requestId !== suggestionRequest) return;
+
+      const availableUsername = await isUsernameAvailable(
+        sb,
+        candidate
+      );
+
+      if (availableUsername) {
+        available.push(candidate);
+      }
+
+      if (available.length === 5) break;
+    }
+
+    if (requestId !== suggestionRequest) return;
+
+    renderUsernameSuggestions(available);
+
+  } catch (error) {
+    console.error(error);
+
+    if (requestId === suggestionRequest && status) {
+      status.textContent =
+        'Unable to load suggestions. You can still type your own username.';
+    }
+  }
+}
+
+
+/* =========================================================
+   PASSWORD VISIBILITY
+   ========================================================= */
+
+function initializePasswordToggle(buttonId, inputId, iconId) {
+  const button = getElement(buttonId);
+  const input = getElement(inputId);
+  const icon = getElement(iconId);
+
+  if (!button || !input) return;
+
+  button.addEventListener('click', () => {
+    const showing = input.type === 'password';
+
+    input.type = showing ? 'text' : 'password';
+
+    button.setAttribute(
+      'aria-label',
+      showing ? 'Hide password' : 'Show password'
+    );
+
+    button.setAttribute(
+      'aria-pressed',
+      String(showing)
+    );
+
+    if (icon) {
+      icon.textContent = showing ? '🙈' : '👁';
+    }
+  });
+}
+
+
+/* =========================================================
+   PROFILE PICTURE
+   ========================================================= */
+
+function initializeProfilePicture() {
+  const input = getElement('authProfilePicture');
+  const preview = getElement('profilePicturePreview');
+  const image = getElement('profilePictureImage');
+
+  if (!input) return;
+
+  input.addEventListener('change', () => {
+    const file = input.files?.[0];
+
+    selectedProfilePicture = null;
+
+    if (!file) {
+      if (preview) preview.hidden = true;
+      return;
+    }
+
+    const allowedTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/webp'
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      input.value = '';
+      if (preview) preview.hidden = true;
+
+      showRegisterMessage(
+        'Please upload a JPG, PNG or WEBP image.'
+      );
+
+      return;
+    }
+
+    if (file.size > MAX_IMAGE_SIZE) {
+      input.value = '';
+      if (preview) preview.hidden = true;
+
+      showRegisterMessage(
+        'Your profile picture must not exceed 2MB.'
+      );
+
+      return;
+    }
+
+    selectedProfilePicture = file;
+
+    if (image && preview) {
+      const reader = new FileReader();
+
+      reader.onload = () => {
+        image.src = reader.result;
+        preview.hidden = false;
+      };
+
+      reader.readAsDataURL(file);
+    }
+
+    clearRegisterMessage();
+  });
+}
+
+
+/* =========================================================
+   PROFILE PICTURE DATA URL
+   Used to retain the optional picture during email verification.
+   ========================================================= */
+
+function fileToDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(
+      new Error('Unable to process your profile picture.')
+    );
+
+    reader.readAsDataURL(file);
+  });
+}
+
+
+/* =========================================================
+   PROFILE PICTURE UPLOAD
+   ========================================================= */
+
+async function uploadProfilePicture(sb, userId, file) {
+  if (!file) return null;
+
+  const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+
+  const filePath =
+    `${userId}/profile-${Date.now()}.${extension}`;
+
+  const { error: uploadError } = await sb.storage
+    .from(PROFILE_BUCKET)
+    .upload(filePath, file, {
+      cacheControl: '3600',
+      upsert: true,
+      contentType: file.type
+    });
+
+  if (uploadError) {
+    throw uploadError;
+  }
+
+  const { data } = sb.storage
+    .from(PROFILE_BUCKET)
+    .getPublicUrl(filePath);
+
+  return data.publicUrl;
+}
+
+
+/* =========================================================
+   SAVE PROFILE INFORMATION
+   ========================================================= */
+
+async function saveUserProfile(sb, user, profileData, pictureFile) {
+  let avatarUrl = null;
+
+  if (pictureFile) {
+    avatarUrl = await uploadProfilePicture(
+      sb,
+      user.id,
+      pictureFile
+    );
+  }
+
+  const profile = {
+    id: user.id,
+    first_name: profileData.first_name,
+    last_name: profileData.last_name,
+    full_name: `${profileData.first_name} ${profileData.last_name}`,
+    username: profileData.username,
+    age: profileData.age,
+    updated_at: new Date().toISOString()
   };
 
+  if (avatarUrl) {
+    profile.avatar_url = avatarUrl;
+  }
+
+  const { error } = await sb
+    .from('profiles')
+    .upsert(profile, {
+      onConflict: 'id'
+    });
+
+  if (error) throw error;
 }
 
 
 /* =========================================================
-   REGISTRATION MESSAGE
+   VALIDATE FORM
    ========================================================= */
 
-function showRegisterMessage(message, isError = true) {
+function collectRegistrationData() {
+  const firstName = getElement('authFirstName')?.value.trim() || '';
+  const lastName = getElement('authLastName')?.value.trim() || '';
+  const username = getElement('authUsername')?.value.trim() || '';
+  const email = getElement('authEmail')?.value.trim().toLowerCase() || '';
+  const ageValue = getElement('authAge')?.value.trim() || '';
+  const password = getElement('authPassword')?.value || '';
+  const confirmPassword =
+    getElement('authConfirmPassword')?.value || '';
 
-  const box = document.getElementById('authMessage');
+  if (
+    !firstName ||
+    !lastName ||
+    !username ||
+    !email ||
+    !ageValue ||
+    !password ||
+    !confirmPassword
+  ) {
+    throw new Error('Please complete all the required fields.');
+  }
 
-  if (!box) return;
+  const usernameResult = validateUsername(username);
 
-  box.hidden = false;
-  box.textContent = message;
+  if (!usernameResult.valid) {
+    throw new Error(usernameResult.message);
+  }
 
-  box.classList.toggle('error', isError);
-  box.classList.toggle('success', !isError);
+  const age = Number(ageValue);
 
-}
+  if (!Number.isInteger(age) || age < 1 || age > 120) {
+    throw new Error('Please enter a valid age between 1 and 120.');
+  }
 
+  if (password.length < 6) {
+    throw new Error('Your password must contain at least 6 characters.');
+  }
 
-/* =========================================================
-   BUTTON STATE
-   ========================================================= */
+  if (password !== confirmPassword) {
+    throw new Error('Your passwords do not match.');
+  }
 
-function setButtonState(button, loading) {
-
-  if (!button) return;
-
-  button.disabled = loading;
-
-  button.textContent = loading
-    ? 'Creating account...'
-    : 'Create account';
-
+  return {
+    first_name: firstName,
+    last_name: lastName,
+    full_name: `${firstName} ${lastName}`,
+    username: usernameResult.username,
+    email,
+    age,
+    password
+  };
 }
 
 
@@ -87,138 +513,177 @@ function setButtonState(button, loading) {
    ========================================================= */
 
 export async function handleRegisterSubmit(event) {
-
   event.preventDefault();
 
-  const form = event.currentTarget;
+  clearRegisterMessage();
 
-  const button = document.getElementById('authSubmit');
-
-  const formData = new FormData(form);
-
-  const fullName = String(
-    formData.get('full_name') || ''
-  ).trim();
-
-  const rawUsername = String(
-    formData.get('username') || ''
-  ).trim();
-
-  const email = String(
-    formData.get('email') || ''
-  ).trim().toLowerCase();
-
-  const password = String(
-    formData.get('password') || ''
-  );
-
-
-  /* Validate required information */
-
-  if (!fullName || !rawUsername || !email || !password) {
-
-    showRegisterMessage(
-      'Please complete all the required fields.'
-    );
-
-    return;
-
-  }
-
-
-  /* Validate username */
-
-  const usernameResult = validateUsername(rawUsername);
-
-  if (!usernameResult.valid) {
-
-    showRegisterMessage(usernameResult.message);
-
-    return;
-
-  }
-
-  const username = usernameResult.username;
-
-
-  /* Validate password */
-
-  if (password.length < 6) {
-
-    showRegisterMessage(
-      'Your password must contain at least 6 characters.'
-    );
-
-    return;
-
-  }
-
-
-  setButtonState(button, true);
-
+  let registration;
 
   try {
+    registration = collectRegistrationData();
+  } catch (error) {
+    showRegisterMessage(error.message);
+    return;
+  }
 
+  setButtonState(true);
+
+  try {
     const sb = await getSupabase();
 
-    const { data, error } = await sb.auth.signUp({
+    // Check availability again immediately before registration.
+    const available = await isUsernameAvailable(
+      sb,
+      registration.username
+    );
 
-      email,
-
-      password,
-
-      options: {
-        data: {
-          full_name: fullName,
-          username
-        }
-      }
-
-    });
-
-
-    if (error) {
-      throw error;
+    if (!available) {
+      throw new Error(
+        'This username is already taken. Please choose another one.'
+      );
     }
 
+    // Retain the optional image for the verification stage.
+    let pendingPicture = null;
 
-    /* Handle successful registration with a session */
+    if (selectedProfilePicture) {
+      pendingPicture = await fileToDataURL(
+        selectedProfilePicture
+      );
+    }
 
+    const metadata = {
+      first_name: registration.first_name,
+      last_name: registration.last_name,
+      full_name: registration.full_name,
+      username: registration.username,
+      age: registration.age
+    };
+
+    const { data, error } = await sb.auth.signUp({
+      email: registration.email,
+      password: registration.password,
+      options: {
+        data: metadata
+      }
+    });
+
+    if (error) throw error;
+
+    if (!data.user) {
+      throw new Error('Account creation could not be completed.');
+    }
+
+    const pendingProfile = {
+      user_id: data.user.id,
+      first_name: registration.first_name,
+      last_name: registration.last_name,
+      full_name: registration.full_name,
+      username: registration.username,
+      age: registration.age,
+      avatar_data: pendingPicture
+    };
+
+    // Keep profile information available while the user verifies email.
+    sessionStorage.setItem(
+      'dw-pending-profile',
+      JSON.stringify(pendingProfile)
+    );
+
+    sessionStorage.setItem(
+      'dw-pending-email',
+      registration.email
+    );
+
+    // If Supabase immediately creates a session, save the profile now.
     if (data.session) {
+      await saveUserProfile(
+        sb,
+        data.user,
+        pendingProfile,
+        selectedProfilePicture
+      );
+
+      sessionStorage.removeItem('dw-pending-profile');
+      sessionStorage.removeItem('dw-pending-email');
+
+      localStorage.setItem(
+        IDLE_KEY,
+        String(Date.now())
+      );
 
       showRegisterMessage(
         'Your account has been created successfully. Redirecting...',
         false
       );
 
-      window.location.href = '../pages/dashboard.html';
-
+      window.location.replace('../pages/dashboard.html');
       return;
-
     }
 
-
-    /* Handle email verification */
-
-    sessionStorage.setItem(
-      'dw-pending-email',
-      email
-    );
-
+    // Otherwise, continue to email verification.
     window.location.href =
-      `verify.html?email=${encodeURIComponent(email)}`;
-
+      `verify.html?email=${encodeURIComponent(registration.email)}`;
 
   } catch (error) {
+    console.error('Registration error:', error);
 
     showRegisterMessage(
-      friendlyAuthError(error)
+      friendlyAuthError(error) || error.message ||
+      'Unable to create your account. Please try again.'
     );
 
-    setButtonState(button, false);
-
+    setButtonState(false);
   }
+}
 
+
+/* =========================================================
+   USERNAME INPUT VALIDATION
+   ========================================================= */
+
+function initializeUsernameInput() {
+  const input = getElement('authUsername');
+
+  if (!input) return;
+
+  input.addEventListener('input', () => {
+    input.setCustomValidity('');
+
+    const result = validateUsername(input.value);
+
+    if (input.value.trim() && !result.valid) {
+      input.setCustomValidity(result.message);
+    }
+
+    clearRegisterMessage();
+  });
+}
+
+
+/* =========================================================
+   USERNAME SUGGESTION EVENTS
+   ========================================================= */
+
+function initializeUsernameSuggestions() {
+  const firstName = getElement('authFirstName');
+  const lastName = getElement('authLastName');
+
+  if (!firstName || !lastName) return;
+
+  let suggestionTimer = null;
+
+  const updateSuggestions = () => {
+    clearTimeout(suggestionTimer);
+
+    suggestionTimer = setTimeout(
+      generateUsernameSuggestions,
+      350
+    );
+  };
+
+  firstName.addEventListener('input', updateSuggestions);
+  lastName.addEventListener('input', updateSuggestions);
 }
 
 
@@ -227,8 +692,7 @@ export async function handleRegisterSubmit(event) {
    ========================================================= */
 
 export function initRegister() {
-
-  const form = document.getElementById('authForm');
+  const form = getElement('authForm');
 
   if (!form) return;
 
@@ -237,27 +701,21 @@ export function initRegister() {
     handleRegisterSubmit
   );
 
+  initializeUsernameInput();
+  initializeUsernameSuggestions();
+  initializeProfilePicture();
 
-  /* Keep username input consistent with validation rules */
+  initializePasswordToggle(
+    'togglePassword',
+    'authPassword',
+    'passwordEye'
+  );
 
-  const usernameInput = document.getElementById('authUsername');
-
-  if (usernameInput) {
-
-    usernameInput.addEventListener('input', () => {
-
-      usernameInput.setCustomValidity('');
-
-      const result = validateUsername(usernameInput.value);
-
-      if (usernameInput.value.trim() && !result.valid) {
-        usernameInput.setCustomValidity(result.message);
-      }
-
-    });
-
-  }
-
+  initializePasswordToggle(
+    'toggleConfirmPassword',
+    'authConfirmPassword',
+    'confirmPasswordEye'
+  );
 }
 
 
@@ -265,4 +723,8 @@ export function initRegister() {
    START REGISTRATION MODULE
    ========================================================= */
 
-initRegister();
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initRegister);
+} else {
+  initRegister();
+}
