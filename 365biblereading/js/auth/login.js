@@ -9,98 +9,6 @@ import { friendlyAuthError } from '../helpers.js';
 
 
 /* =========================================================
-   LOGIN FORM
-   Preserves the original Daily Word login design.
-   ========================================================= */
-
-export function loginForm(url, base) {
-
-  return `
-    <main class="auth-wrap">
-
-      <a class="brand" href="${url('home')}">
-        <img
-          data-theme-logo
-          src="${base}assets/logo2.png"
-          alt="365 Bible Reading"
-        >
-      </a>
-
-      <button
-        class="theme-toggle auth-theme-toggle"
-        id="themeToggle"
-        type="button"
-        aria-label="Switch colour theme"
-      >
-        <span class="sun">☼</span>
-        <span class="moon">☾</span>
-      </button>
-
-      <section class="auth-card">
-
-        <h1>Log in to your account</h1>
-
-        <p>Continue your Bible study journey.</p>
-
-        <form id="authForm">
-
-          <label class="form-label">Email address</label>
-
-          <input
-            class="field"
-            name="email"
-            type="email"
-            required
-            autocomplete="email"
-            placeholder="you@example.com"
-          >
-
-          <label class="form-label">Password</label>
-
-          <input
-            class="field"
-            name="password"
-            type="password"
-            required
-            autocomplete="current-password"
-            minlength="6"
-            placeholder="Enter your password"
-          >
-
-          <p
-            id="authMessage"
-            class="auth-message"
-            role="alert"
-            hidden
-          ></p>
-
-          <button
-            class="primary-btn full-btn"
-            id="authSubmit"
-            type="submit"
-          >
-            Log in
-          </button>
-
-        </form>
-
-        <div class="auth-switch">
-          New to the study?
-
-          <a href="${url('register')}">
-            Create an account
-          </a>
-        </div>
-
-      </section>
-
-    </main>
-  `;
-
-}
-
-
-/* =========================================================
    LOGIN MESSAGE
    ========================================================= */
 
@@ -120,11 +28,27 @@ function showLoginMessage(message, isError = true) {
 
 
 /* =========================================================
-   LOGIN SUBMISSION
-   Preserves the original Supabase email login process.
+   BUTTON STATE
    ========================================================= */
 
-export async function handleLoginSubmit(event, url) {
+function setButtonState(button, loading) {
+
+  if (!button) return;
+
+  button.disabled = loading;
+
+  button.textContent = loading
+    ? 'Logging in...'
+    : 'Log in';
+
+}
+
+
+/* =========================================================
+   LOGIN SUBMISSION
+   ========================================================= */
+
+export async function handleLoginSubmit(event) {
 
   event.preventDefault();
 
@@ -143,6 +67,8 @@ export async function handleLoginSubmit(event, url) {
   );
 
 
+  /* Validate required fields */
+
   if (!email || !password) {
 
     showLoginMessage(
@@ -154,8 +80,7 @@ export async function handleLoginSubmit(event, url) {
   }
 
 
-  button.disabled = true;
-  button.textContent = 'Logging in...';
+  setButtonState(button, true);
 
 
   try {
@@ -163,8 +88,11 @@ export async function handleLoginSubmit(event, url) {
     const sb = await getSupabase();
 
     const { data, error } = await sb.auth.signInWithPassword({
+
       email,
+
       password
+
     });
 
 
@@ -172,6 +100,8 @@ export async function handleLoginSubmit(event, url) {
       throw error;
     }
 
+
+    /* Confirm that an active session exists */
 
     if (!data.session) {
 
@@ -188,9 +118,7 @@ export async function handleLoginSubmit(event, url) {
     );
 
 
-    setTimeout(() => {
-      location.href = url('dashboard');
-    }, 500);
+    window.location.href = '../pages/dashboard.html';
 
 
   } catch (error) {
@@ -199,9 +127,33 @@ export async function handleLoginSubmit(event, url) {
       friendlyAuthError(error)
     );
 
-    button.disabled = false;
-    button.textContent = 'Log in';
+    setButtonState(button, false);
 
   }
 
 }
+
+
+/* =========================================================
+   INITIALISE LOGIN PAGE
+   ========================================================= */
+
+export function initLogin() {
+
+  const form = document.getElementById('authForm');
+
+  if (!form) return;
+
+  form.addEventListener(
+    'submit',
+    handleLoginSubmit
+  );
+
+}
+
+
+/* =========================================================
+   START LOGIN MODULE
+   ========================================================= */
+
+initLogin();
