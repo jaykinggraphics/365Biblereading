@@ -9,7 +9,17 @@ import { todayPlanReference } from '../bible/reading-plan.js';
 
 const TIME_ZONE = 'Africa/Lagos';
 const DEFAULT_TRANSLATION = 'NKJV';
-const TRANSLATIONS = ['KJV', 'NKJV', 'NIV', 'CEV', 'WEB'];
+
+const TRANSLATIONS = [
+  'KJV',
+  'NKJV',
+  'NIV',
+  'CEV',
+  'WEB',
+  'Yoruba',
+  'Igbo',
+  'Hausa'
+];
 
 let currentUser = null;
 let currentVerse = null;
@@ -18,6 +28,22 @@ let currentArtwork = null;
 let verseModalOpen = false;
 
 const $ = id => document.getElementById(id);
+
+function firstElement(...ids) {
+  for (const id of ids) {
+    const element = $(id);
+    if (element) return element;
+  }
+  return null;
+}
+
+function setText(ids, value) {
+  const element = Array.isArray(ids)
+    ? firstElement(...ids)
+    : $(ids);
+
+  if (element) element.textContent = value ?? '';
+}
 
 function getLagosDate(date = new Date()) {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -28,7 +54,9 @@ function getLagosDate(date = new Date()) {
   }).formatToParts(date);
 
   const values = {};
-  parts.forEach(part => values[part.type] = part.value);
+  parts.forEach(part => {
+    values[part.type] = part.value;
+  });
 
   return `${values.year}-${values.month}-${values.day}`;
 }
@@ -56,16 +84,11 @@ function escapeHTML(value = '') {
   })[char]);
 }
 
-function setText(id, value) {
-  const element = $(id);
-  if (element) element.textContent = value;
-}
-
 export function calculateStreak(dates) {
   const completedDates = new Set(
-    (dates || []).map(item =>
-      typeof item === 'string' ? item : item.study_date
-    ).filter(Boolean)
+    (dates || [])
+      .map(item => typeof item === 'string' ? item : item.study_date)
+      .filter(Boolean)
   );
 
   const today = getLagosDate();
@@ -89,6 +112,7 @@ function getWeekDates() {
   const today = dateFromString(getLagosDate());
   const monday = new Date(today);
   const day = monday.getDay();
+
   monday.setDate(monday.getDate() - (day === 0 ? 6 : day - 1));
 
   return Array.from({ length: 7 }, (_, index) => {
@@ -102,7 +126,10 @@ function renderWeek(attendance) {
   const container = $('dashboardWeek');
   if (!container) return;
 
-  const attended = new Set(attendance.map(row => row.study_date));
+  const attended = new Set(
+    attendance.map(row => row.study_date)
+  );
+
   const labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   const today = getLagosDate();
 
@@ -121,30 +148,41 @@ function renderWeek(attendance) {
   }).join('');
 }
 
+/* Hide the greeting until the username has been retrieved. */
+function prepareWelcomeGreeting() {
+  const heading = $('dashboardWelcomeName');
+  if (!heading) return;
+
+  heading.style.visibility = 'hidden';
+}
+
 async function loadProfileName(sb, user) {
-  let name = user.user_metadata?.full_name || '';
   let username = user.user_metadata?.username || '';
 
   const { data, error } = await sb
     .from('profiles')
-    .select('full_name,username')
+    .select('username')
     .eq('id', user.id)
     .maybeSingle();
 
-  if (error) console.warn('Profile name:', error);
-
-  if (data) {
-    name = data.full_name || name;
-    username = data.username || username;
+  if (error) {
+    console.warn('Profile username:', error);
   }
 
-  const displayName = name.trim()
-    ? name.trim()
-    : username.trim()
-      ? username.trim()
-      : user.email?.split('@')[0] || 'Reader';
+  if (data?.username) {
+    username = data.username;
+  }
 
-  setText('dashboardWelcomeName', `Welcome back, ${displayName}`);
+  if (!username) {
+    username = user.email?.split('@')[0] || 'Reader';
+  }
+
+  const heading = $('dashboardWelcomeName');
+
+  if (heading) {
+    heading.textContent = `Welcome back, ${username}`;
+    heading.style.visibility = 'visible';
+  }
 }
 
 async function loadDashboardData(sb, user) {
@@ -176,10 +214,15 @@ async function loadDashboardData(sb, user) {
   const notes = notesResult.data || [];
 
   const completedCount = completed.length;
-  const percentage = Math.min(100, Math.round(completedCount / 365 * 100));
+  const percentage = Math.min(
+    100,
+    Math.round(completedCount / 365 * 100)
+  );
+
   const streak = calculateStreak(attendance);
 
   const completedElement = $('dashboardCompleted');
+
   if (completedElement) {
     completedElement.innerHTML =
       `${completedCount} <em>/ 365</em>`;
@@ -188,17 +231,23 @@ async function loadDashboardData(sb, user) {
   setText('dashboardStreak', `${streak} days`);
   setText('dashboardNotes', notes.length);
   setText('dashboardPercent', `${percentage}%`);
+
   setText(
     'dashboardProgressText',
     `${completedCount} of 365 daily studies completed`
   );
 
   const progressBar = $('dashboardProgress');
-  if (progressBar) progressBar.style.width = `${percentage}%`;
+
+  if (progressBar) {
+    progressBar.style.width = `${percentage}%`;
+  }
 
   const streakLarge = $('dashboardStreakLarge');
+
   if (streakLarge) {
-    streakLarge.innerHTML = `${streak} <small>day streak</small>`;
+    streakLarge.innerHTML =
+      `${streak} <small>day streak</small>`;
   }
 
   renderWeek(attendance);
@@ -217,8 +266,112 @@ function getVerseDateLabel(date) {
   }).format(new Date(`${date}T12:00:00+01:00`));
 }
 
-function getFallbackArtwork() {
-  return 'daily-verse-generated-fallback';
+function getArtworkSource() {
+  return currentArtwork?.image_source || '';
+}
+
+function isAdminArtwork() {
+  return getArtworkSource().toLowerCase() === 'admin';
+}
+
+function isGeneratedArtwork() {
+  return getArtworkSource().toLowerCase() === 'generated';
+}
+
+function applyArtwork(element, imageUrl) {
+  if (!element) return;
+
+  if (imageUrl) {
+    element.style.backgroundImage =
+      `linear-gradient(rgba(20,12,7,.42),rgba(20,12,7,.56)),url("${imageUrl}")`;
+
+    element.classList.add('has-custom-artwork');
+  } else {
+    element.style.backgroundImage = '';
+    element.classList.remove('has-custom-artwork');
+  }
+}
+
+function updateArtworkLogos() {
+  const logos = document.querySelectorAll(
+    '.verse-artwork-logo, .daily-verse-logo'
+  );
+
+  logos.forEach(logo => {
+    if (isAdminArtwork()) {
+      logo.hidden = true;
+      logo.style.display = 'none';
+      return;
+    }
+
+    logo.hidden = false;
+    logo.style.display = '';
+
+    const theme = document.documentElement.dataset.theme;
+    logo.src = theme === 'dark'
+      ? '../assets/logo1.png'
+      : '../assets/logo2.png';
+  });
+}
+
+function renderVerseArtwork() {
+  if (!currentVerse) return;
+
+  const quote = `“${currentVerse.text}”`;
+  const reference = currentVerse.reference;
+  const imageUrl = currentArtwork?.image_url || '';
+
+  setText(
+    ['dashboardVerseText', 'versePreviewText', 'dailyVerseModalText'],
+    quote
+  );
+
+  setText(
+    ['dashboardVerseReference', 'versePreviewReference', 'dailyVerseModalReference'],
+    reference
+  );
+
+  setText('dashboardVerseDate', getVerseDateLabel(currentVerseDate));
+
+  const dashboardArtwork = firstElement(
+    'dashboardVerseArtwork',
+    'openDailyVerse'
+  );
+
+  const previewArtwork = firstElement(
+    'versePreviewArtwork',
+    'dailyVersePreview'
+  );
+
+  applyArtwork(dashboardArtwork, imageUrl);
+  applyArtwork(previewArtwork, imageUrl);
+
+  updateArtworkLogos();
+
+  const dashboardTrigger = firstElement(
+    'dashboardVerseOpen',
+    'openDailyVerse'
+  );
+
+  if (dashboardTrigger) {
+    dashboardTrigger.dataset.artworkSource =
+      getArtworkSource() || 'fallback';
+  }
+
+  const preview = $('versePreviewModal');
+
+  if (preview) {
+    preview.dataset.artworkSource =
+      getArtworkSource() || 'fallback';
+  }
+
+  const artworkLabel = document.querySelectorAll(
+    '.verse-artwork-label, .daily-verse-label'
+  );
+
+  artworkLabel.forEach(label => {
+    label.textContent = 'BIBLE VERSE OF THE DAY';
+  });
 }
 
 async function loadArtwork(sb, date) {
@@ -236,51 +389,16 @@ async function loadArtwork(sb, date) {
   return data || null;
 }
 
-function renderVerseArtwork() {
-  if (!currentVerse) return;
-
-  const reference = currentVerse.reference;
-  const quote = `“${currentVerse.text}”`;
-
-  setText('dashboardVerseText', quote);
-  setText('dashboardVerseReference', reference);
-  setText('dashboardVerseDate', getVerseDateLabel(currentVerseDate));
-
-  const artwork = $('openDailyVerse');
-  const preview = $('dailyVersePreview');
-
-  const image = currentArtwork?.image_url || '';
-
-  [artwork, preview].filter(Boolean).forEach(element => {
-    element.style.backgroundImage = image
-      ? `linear-gradient(rgba(20,12,7,.48),rgba(20,12,7,.58)),url("${image}")`
-      : '';
-    element.classList.toggle(
-      'has-custom-artwork',
-      Boolean(image)
-    );
-  });
-
-  const logo = document.querySelectorAll('.daily-verse-logo');
-  logo.forEach(item => {
-    item.src = '../assets/logo2.png';
-  });
-
-  setText('dailyVerseModalText', quote);
-  setText('dailyVerseModalReference', reference);
-
-  const source = currentArtwork?.image_source || getFallbackArtwork();
-
-  if (artwork) {
-    artwork.dataset.artworkSource = source;
-  }
-}
-
 async function loadDailyVerse(sb) {
   currentVerseDate = getLagosDate();
 
   const reference = todayPlanReference();
-  const passage = await fetchChapterData(reference, DEFAULT_TRANSLATION);
+
+  const passage = await fetchChapterData(
+    reference,
+    DEFAULT_TRANSLATION
+  );
+
   const verse = selectKeyVerse(passage.verses);
 
   if (!verse) {
@@ -302,15 +420,24 @@ async function loadDailyVerse(sb) {
   currentArtwork = await loadArtwork(sb, currentVerseDate);
 
   if (currentArtwork) {
-    currentVerse.text = currentArtwork.verse_text || currentVerse.text;
-    currentVerse.reference = currentArtwork.verse_reference || currentVerse.reference;
-    currentVerse.translation = currentArtwork.translation || DEFAULT_TRANSLATION;
+    currentVerse.text =
+      currentArtwork.verse_text || currentVerse.text;
+
+    currentVerse.reference =
+      currentArtwork.verse_reference || currentVerse.reference;
+
+    currentVerse.translation =
+      currentArtwork.translation || DEFAULT_TRANSLATION;
   }
 
   renderVerseArtwork();
 }
 
+/* Likes */
+
 async function loadDailyVerseLikes(sb) {
+  if (!currentUser || !currentVerseDate) return;
+
   const { data, error } = await sb
     .from('daily_verse_likes')
     .select('id,user_id')
@@ -319,16 +446,38 @@ async function loadDailyVerseLikes(sb) {
   if (error) throw error;
 
   const rows = data || [];
-  const mine = rows.some(row => row.user_id === currentUser.id);
+  const mine = rows.some(
+    row => row.user_id === currentUser.id
+  );
 
-  const button = $('dailyVerseLike');
+  const button = firstElement(
+    'verseLikeButton',
+    'dailyVerseLike'
+  );
+
+  const count = firstElement(
+    'verseLikeCount',
+    'dailyVerseLikeCount'
+  );
+
   if (button) {
     button.classList.toggle('active', mine);
-    button.innerHTML = `${mine ? '♥' : '♡'} <span id="dailyVerseLikeCount">${rows.length}</span> Like`;
+    button.setAttribute('aria-pressed', String(mine));
+
+    if (button.id === 'dailyVerseLike') {
+      button.innerHTML =
+        `${mine ? '♥' : '♡'} <span id="dailyVerseLikeCount">${rows.length}</span> Like`;
+    }
+  }
+
+  if (count) {
+    count.textContent = rows.length;
   }
 }
 
 async function toggleDailyVerseLike() {
+  if (!currentUser || !currentVerseDate) return;
+
   const sb = await getSupabase();
 
   const { data: existing, error: findError } = await sb
@@ -361,9 +510,15 @@ async function toggleDailyVerseLike() {
   await loadDailyVerseLikes(sb);
 }
 
+/* Comments */
+
 async function loadDailyVerseComments(sb) {
-  const list = $('dailyVerseCommentList');
-  if (!list) return;
+  const list = firstElement(
+    'verseCommentsList',
+    'dailyVerseCommentList'
+  );
+
+  if (!list || !currentVerseDate) return;
 
   const { data, error } = await sb
     .from('daily_verse_comments')
@@ -374,19 +529,28 @@ async function loadDailyVerseComments(sb) {
   if (error) throw error;
 
   const comments = data || [];
+
   if (!comments.length) {
-    list.innerHTML = '<p class="empty-inline">No comments yet. Start the conversation.</p>';
+    list.innerHTML = `
+      <p class="empty-inline">
+        No comments yet. Start the conversation.
+      </p>
+    `;
     return;
   }
 
-  const userIds = [...new Set(comments.map(item => item.user_id))];
+  const userIds = [
+    ...new Set(comments.map(item => item.user_id))
+  ];
 
   const { data: profiles, error: profileError } = await sb
     .from('profiles')
     .select('id,username,full_name')
     .in('id', userIds);
 
-  if (profileError) console.warn('Comment authors:', profileError);
+  if (profileError) {
+    console.warn('Comment authors:', profileError);
+  }
 
   const authors = new Map(
     (profiles || []).map(profile => [
@@ -407,13 +571,26 @@ async function loadDailyVerseComments(sb) {
 async function postDailyVerseComment(event) {
   event.preventDefault();
 
-  const input = $('dailyVerseCommentInput');
+  const input = firstElement(
+    'verseCommentInput',
+    'dailyVerseCommentInput'
+  );
+
   const content = input?.value.trim();
 
   if (!content) return;
 
-  const button = $('dailyVerseCommentSubmit');
-  button.disabled = true;
+  if (!currentUser) {
+    toast('Please log in to comment.');
+    return;
+  }
+
+  const button = firstElement(
+    'verseCommentForm button[type="submit"]',
+    'dailyVerseCommentSubmit'
+  );
+
+  if (button) button.disabled = true;
 
   try {
     const sb = await getSupabase();
@@ -429,22 +606,32 @@ async function postDailyVerseComment(event) {
     if (error) throw error;
 
     input.value = '';
+
     await loadDailyVerseComments(sb);
+
     toast('Your comment has been posted.');
   } catch (error) {
     toast(friendlyAuthError(error));
   } finally {
-    button.disabled = false;
+    if (button) button.disabled = false;
   }
 }
 
+/* Verse preview modal */
+
 function openVerseModal() {
-  const modal = $('dailyVerseModal');
+  const modal = firstElement(
+    'versePreviewModal',
+    'dailyVerseModal'
+  );
+
   if (!modal) return;
 
   modal.classList.add('is-open');
   modal.setAttribute('aria-hidden', 'false');
+
   document.body.classList.add('daily-verse-modal-open');
+
   verseModalOpen = true;
 
   const sbPromise = getSupabase();
@@ -461,23 +648,73 @@ function openVerseModal() {
 }
 
 function closeVerseModal() {
-  const modal = $('dailyVerseModal');
+  const modal = firstElement(
+    'versePreviewModal',
+    'dailyVerseModal'
+  );
+
   if (!modal) return;
 
   modal.classList.remove('is-open');
   modal.setAttribute('aria-hidden', 'true');
+
   document.body.classList.remove('daily-verse-modal-open');
+
   verseModalOpen = false;
 }
 
+function toggleComments() {
+  const comments = firstElement(
+    'verseCommentArea',
+    'dailyVerseComments'
+  );
+
+  if (!comments) return;
+
+  comments.hidden = !comments.hidden;
+}
+
+function toggleMoreMenu() {
+  const menu = firstElement(
+    'verseMoreMenu',
+    'dailyVerseMoreMenu'
+  );
+
+  if (!menu) return;
+
+  menu.hidden = !menu.hidden;
+}
+
+/* Compare Bible translations */
+
 async function compareDailyVerseVersions() {
-  const panel = $('dailyVerseVersionPanel');
-  const container = $('dailyVerseVersions');
+  const modal = $('verseVersionsModal');
+  const oldPanel = $('dailyVerseVersionPanel');
 
-  if (!panel || !container || !currentVerse) return;
+  const container = firstElement(
+    'verseVersionsList',
+    'dailyVerseVersions'
+  );
 
-  panel.hidden = false;
-  container.innerHTML = '<p>Loading Bible translations...</p>';
+  if (!container || !currentVerse) return;
+
+  if (modal) {
+    modal.hidden = false;
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+  }
+
+  if (oldPanel) {
+    oldPanel.hidden = false;
+  }
+
+  setText(
+    ['verseVersionsReference', 'dailyVerseVersionsReference'],
+    currentVerse.reference
+  );
+
+  container.innerHTML =
+    '<p>Loading Bible translations...</p>';
 
   const results = await Promise.all(
     TRANSLATIONS.map(async key => {
@@ -488,14 +725,18 @@ async function compareDailyVerseVersions() {
         );
 
         const verse = passage.verses.find(
-          item => Number(item.number) === Number(currentVerse.number)
+          item =>
+            Number(item.number) === Number(currentVerse.number)
         );
 
         return {
           key,
-          text: verse?.text || 'This verse is unavailable in this translation.'
+          text: verse?.text ||
+            'This verse is unavailable in this translation.'
         };
-      } catch {
+      } catch (error) {
+        console.warn(`Unable to load ${key}:`, error);
+
         return {
           key,
           text: 'Unable to load this translation.'
@@ -512,11 +753,38 @@ async function compareDailyVerseVersions() {
   `).join('');
 }
 
-async function readFullDailyVerse() {
-  const panel = $('dailyVerseFullText');
-  const content = $('dailyVerseContext');
+function closeVersionsModal() {
+  const modal = $('verseVersionsModal');
 
-  panel.hidden = false;
+  if (!modal) return;
+
+  modal.classList.remove('is-open');
+  modal.hidden = true;
+  modal.setAttribute('aria-hidden', 'true');
+}
+
+/* Read the complete chapter */
+
+async function readFullDailyVerse() {
+  if (!currentVerse) return;
+
+  const panel = firstElement(
+    'verseFullText',
+    'dailyVerseFullText'
+  );
+
+  const content = firstElement(
+    'verseFullTextContent',
+    'dailyVerseContext'
+  );
+
+  if (!content) return;
+
+  if (panel) {
+    panel.hidden = false;
+    panel.classList.add('is-open');
+  }
+
   content.textContent = 'Loading the full chapter...';
 
   try {
@@ -527,7 +795,7 @@ async function readFullDailyVerse() {
 
     content.innerHTML = passage.verses.map(verse => `
       <p>
-        <b>${verse.number}</b>
+        <b>${escapeHTML(verse.number)}</b>
         ${escapeHTML(verse.text)}
       </p>
     `).join('');
@@ -536,10 +804,11 @@ async function readFullDailyVerse() {
   }
 }
 
+/* Share verse and artwork */
+
 async function shareDailyVerse() {
   if (!currentVerse) return;
 
-  const artwork = $('dailyVersePreview');
   const caption =
     `${currentVerse.text}\n\n${currentVerse.reference}\n\n365 Bible Reading`;
 
@@ -548,7 +817,13 @@ async function shareDailyVerse() {
   if (imageURL && navigator.share && navigator.canShare) {
     try {
       const response = await fetch(imageURL);
+
+      if (!response.ok) {
+        throw new Error('Unable to retrieve the artwork.');
+      }
+
       const blob = await response.blob();
+
       const file = new File(
         [blob],
         '365-bible-verse.jpg',
@@ -561,9 +836,12 @@ async function shareDailyVerse() {
           text: caption,
           files: [file]
         });
+
         return;
       }
     } catch (error) {
+      if (error.name === 'AbortError') return;
+
       console.warn('Image sharing fallback:', error);
     }
   }
@@ -572,8 +850,10 @@ async function shareDailyVerse() {
     try {
       await navigator.share({
         title: 'Bible Verse of the Day',
-        text: caption
+        text: caption,
+        url: window.location.href
       });
+
       return;
     } catch (error) {
       if (error.name === 'AbortError') return;
@@ -581,18 +861,42 @@ async function shareDailyVerse() {
   }
 
   try {
-    await navigator.clipboard.writeText(caption);
-    toast('Verse caption copied. You can share the artwork from the preview.');
+    await navigator.clipboard.writeText(
+      `${caption}\n\n${window.location.href}`
+    );
+
+    toast(
+      'Verse caption and link copied. You can share the artwork from the preview.'
+    );
   } catch {
     toast('Sharing is not supported by this browser.');
   }
 }
 
-function setupVerseInteractions() {
-  $('openDailyVerse')?.addEventListener('click', openVerseModal);
+/* Connect all verse buttons */
 
-  document.querySelectorAll('[data-close-daily-verse]').forEach(button => {
+function setupVerseInteractions() {
+  const openButton = firstElement(
+    'dashboardVerseOpen',
+    'openDailyVerse'
+  );
+
+  openButton?.addEventListener('click', openVerseModal);
+
+  const closeButtons = document.querySelectorAll(
+    '[data-close-daily-verse], [data-close-verse-preview]'
+  );
+
+  closeButtons.forEach(button => {
     button.addEventListener('click', closeVerseModal);
+  });
+
+  $('verseLikeButton')?.addEventListener('click', async () => {
+    try {
+      await toggleDailyVerseLike();
+    } catch (error) {
+      toast(friendlyAuthError(error));
+    }
   });
 
   $('dailyVerseLike')?.addEventListener('click', async () => {
@@ -603,24 +907,59 @@ function setupVerseInteractions() {
     }
   });
 
-  $('dailyVerseCommentsToggle')?.addEventListener('click', () => {
-    $('dailyVerseComments').hidden = !$('dailyVerseComments').hidden;
-  });
+  $('verseCommentButton')?.addEventListener(
+    'click',
+    toggleComments
+  );
+
+  $('dailyVerseCommentsToggle')?.addEventListener(
+    'click',
+    toggleComments
+  );
+
+  $('verseCommentForm')?.addEventListener(
+    'submit',
+    postDailyVerseComment
+  );
 
   $('dailyVerseCommentForm')?.addEventListener(
     'submit',
     postDailyVerseComment
   );
 
-  $('dailyVerseShare')?.addEventListener('click', shareDailyVerse);
+  $('verseShareButton')?.addEventListener(
+    'click',
+    shareDailyVerse
+  );
 
-  $('dailyVerseMore')?.addEventListener('click', () => {
-    $('dailyVerseMoreMenu').hidden = !$('dailyVerseMoreMenu').hidden;
-  });
+  $('dailyVerseShare')?.addEventListener(
+    'click',
+    shareDailyVerse
+  );
+
+  $('verseMoreButton')?.addEventListener(
+    'click',
+    toggleMoreMenu
+  );
+
+  $('dailyVerseMore')?.addEventListener(
+    'click',
+    toggleMoreMenu
+  );
+
+  $('compareVerseVersionsButton')?.addEventListener(
+    'click',
+    compareDailyVerseVersions
+  );
 
   $('compareDailyVerse')?.addEventListener(
     'click',
     compareDailyVerseVersions
+  );
+
+  $('readFullVerseButton')?.addEventListener(
+    'click',
+    readFullDailyVerse
   );
 
   $('readFullDailyVerse')?.addEventListener(
@@ -628,15 +967,27 @@ function setupVerseInteractions() {
     readFullDailyVerse
   );
 
+  document.querySelectorAll('[data-close-verse-versions]')
+    .forEach(button => {
+      button.addEventListener('click', closeVersionsModal);
+    });
+
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && verseModalOpen) {
-      closeVerseModal();
+    if (event.key === 'Escape') {
+      if (verseModalOpen) closeVerseModal();
+      closeVersionsModal();
     }
   });
 }
 
+/* Community reflections */
+
 async function loadCommunityReflections(sb) {
-  const list = $('dashboardCommunityList');
+  const list = firstElement(
+    'dashboardCommunityReflections',
+    'dashboardCommunityList'
+  );
+
   if (!list) return;
 
   try {
@@ -654,11 +1005,14 @@ async function loadCommunityReflections(sb) {
         <div class="empty-inline">
           No public reflections have been shared yet.
           <a href="community.html">Be the first to share yours.</a>
-        </div>`;
+        </div>
+      `;
       return;
     }
 
-    const ids = [...new Set(posts.map(post => post.user_id))];
+    const ids = [
+      ...new Set(posts.map(post => post.user_id))
+    ];
 
     const { data: authors, error: authorError } = await sb
       .from('reflection_authors')
@@ -668,7 +1022,10 @@ async function loadCommunityReflections(sb) {
     if (authorError) throw authorError;
 
     const authorMap = new Map(
-      (authors || []).map(author => [author.id, author.username])
+      (authors || []).map(author => [
+        author.id,
+        author.username
+      ])
     );
 
     list.innerHTML = posts.map(post => `
@@ -678,14 +1035,19 @@ async function loadCommunityReflections(sb) {
         <p>${escapeHTML(post.content)}</p>
       </article>
     `).join('');
+
   } catch (error) {
     console.error('Community reflections:', error);
+
     list.innerHTML = `
       <div class="empty-inline">
         Community reflections are temporarily unavailable.
-      </div>`;
+      </div>
+    `;
   }
 }
+
+/* Mobile quick actions */
 
 function setupQuickActions() {
   const toggle = $('quickActionsToggle');
@@ -698,23 +1060,31 @@ function setupQuickActions() {
   function openMenu() {
     menu.classList.add('is-open');
     backdrop.hidden = false;
+
     toggle.classList.add('is-open');
     toggle.setAttribute('aria-expanded', 'true');
+
     menu.setAttribute('aria-hidden', 'false');
+
     document.body.classList.add('quick-actions-open');
   }
 
   function closeMenu() {
     menu.classList.remove('is-open');
     backdrop.hidden = true;
+
     toggle.classList.remove('is-open');
     toggle.setAttribute('aria-expanded', 'false');
+
     menu.setAttribute('aria-hidden', 'true');
+
     document.body.classList.remove('quick-actions-open');
   }
 
   toggle.addEventListener('click', () => {
-    menu.classList.contains('is-open') ? closeMenu() : openMenu();
+    menu.classList.contains('is-open')
+      ? closeMenu()
+      : openMenu();
   });
 
   close.addEventListener('click', closeMenu);
@@ -729,6 +1099,8 @@ function setupQuickActions() {
   });
 }
 
+/* Theme toggle */
+
 function setupThemeToggle() {
   const button = $('themeToggle');
   if (!button) return;
@@ -737,7 +1109,9 @@ function setupThemeToggle() {
 
   function applyTheme(value) {
     theme = value;
+
     document.documentElement.dataset.theme = theme;
+
     localStorage.setItem('dw-theme', theme);
 
     const logo = theme === 'dark'
@@ -747,6 +1121,8 @@ function setupThemeToggle() {
     document.querySelectorAll('[data-theme-logo]').forEach(image => {
       image.src = logo;
     });
+
+    updateArtworkLogos();
 
     button.setAttribute(
       'aria-label',
@@ -763,6 +1139,8 @@ function setupThemeToggle() {
   });
 }
 
+/* Logout */
+
 function setupLogout() {
   const button = $('topLogoutButton');
   if (!button) return;
@@ -773,20 +1151,27 @@ function setupLogout() {
 
     try {
       const sb = await getSupabase();
+
       const { error } = await sb.auth.signOut();
 
       if (error) throw error;
 
       window.location.replace('../index.html');
+
     } catch (error) {
       toast(friendlyAuthError(error));
+
       button.disabled = false;
       button.textContent = 'Log out';
     }
   });
 }
 
+/* Dashboard initialisation */
+
 async function initDashboard() {
+  prepareWelcomeGreeting();
+
   setupQuickActions();
   setupThemeToggle();
   setupLogout();
@@ -810,14 +1195,23 @@ async function initDashboard() {
     currentUser = user;
 
     await loadProfileName(sb, user);
-    await loadDashboardData(sb, user);
-    await loadDailyVerse(sb);
-    await loadDailyVerseLikes(sb);
-    await loadCommunityReflections(sb);
+
+    await Promise.all([
+      loadDashboardData(sb, user),
+      loadDailyVerse(sb).then(() => loadDailyVerseLikes(sb)),
+      loadCommunityReflections(sb)
+    ]);
 
   } catch (error) {
     console.error('Dashboard:', error);
     toast(friendlyAuthError(error));
+
+    const heading = $('dashboardWelcomeName');
+
+    if (heading) {
+      heading.style.visibility = 'visible';
+      heading.textContent = 'Welcome back';
+    }
   }
 }
 
