@@ -7,125 +7,8 @@
 import { getSupabase } from '../supabase.js';
 
 import {
-  escapeAttribute,
   friendlyAuthError
 } from '../helpers.js';
-
-
-/* =========================================================
-   VERIFICATION PAGE
-   SIX-DIGIT OTP SETTINGS PRESERVED
-   ========================================================= */
-
-export function verificationPage(url, base) {
-
-  const email =
-    new URLSearchParams(location.search).get('email') ||
-    sessionStorage.getItem('dw-pending-email') ||
-    '';
-
-  return `
-    <main class="auth-wrap">
-
-      <a class="brand" href="${url('home')}">
-        <img
-          data-theme-logo
-          src="${base}assets/logo2.png"
-          alt="365 Bible Reading"
-        >
-      </a>
-
-      <button
-        class="theme-toggle auth-theme-toggle"
-        id="themeToggle"
-        type="button"
-        aria-label="Switch colour theme"
-      >
-        <span class="sun">☼</span>
-        <span class="moon">☾</span>
-      </button>
-
-      <section class="auth-card">
-
-        <div class="feature-icon" style="margin-bottom:18px">
-          ✉
-        </div>
-
-        <h1>Verify your email</h1>
-
-        <p>
-          We've sent a six-digit verification code to your email
-          address. Enter the code below to activate your account.
-        </p>
-
-        <form id="verifyForm">
-
-          <label class="form-label">Email address</label>
-
-          <input
-            class="field"
-            id="verifyEmail"
-            type="email"
-            value="${escapeAttribute(email)}"
-            required
-            autocomplete="email"
-            placeholder="you@example.com"
-          >
-
-          <label class="form-label">Verification code</label>
-
-          <input
-            class="field"
-            id="otpCode"
-            type="text"
-            inputmode="numeric"
-            autocomplete="one-time-code"
-            maxlength="6"
-            minlength="6"
-            pattern="[0-9]{6}"
-            required
-            placeholder="Enter 6-digit code"
-          >
-
-          <p
-            id="verifyMessage"
-            class="auth-message"
-            role="alert"
-            hidden
-          ></p>
-
-          <button
-            class="primary-btn full-btn"
-            id="verifySubmit"
-            type="submit"
-          >
-            Verify email
-          </button>
-
-        </form>
-
-        <div class="auth-switch">
-          Didn't receive the code?
-
-          <button
-            type="button"
-            class="secondary-btn"
-            id="resendCode"
-          >
-            Resend code
-          </button>
-        </div>
-
-        <div class="auth-switch">
-          <a href="${url('login')}">Back to login</a>
-        </div>
-
-      </section>
-
-    </main>
-  `;
-
-}
 
 
 /* =========================================================
@@ -148,24 +31,42 @@ function showVerifyMessage(message, isError = true) {
 
 
 /* =========================================================
-   VERIFY SIX-DIGIT EMAIL OTP
-   Original verification process preserved.
+   VERIFY BUTTON STATE
    ========================================================= */
 
-export async function handleOtpVerification(event, url) {
+function setVerifyButtonState(button, loading) {
+
+  if (!button) return;
+
+  button.disabled = loading;
+
+  button.textContent = loading
+    ? 'Verifying...'
+    : 'Verify email';
+
+}
+
+
+/* =========================================================
+   VERIFY SIX-DIGIT EMAIL OTP
+   ========================================================= */
+
+export async function handleOtpVerification(event) {
 
   event.preventDefault();
 
   const button = document.getElementById('verifySubmit');
 
-  const email =
-    document.getElementById('verifyEmail')
-      ?.value.trim().toLowerCase() || '';
+  const email = String(
+    document.getElementById('verifyEmail')?.value || ''
+  ).trim().toLowerCase();
 
-  const token =
-    document.getElementById('otpCode')
-      ?.value.trim() || '';
+  const token = String(
+    document.getElementById('otpCode')?.value || ''
+  ).trim();
 
+
+  /* Validate email */
 
   if (!email) {
 
@@ -178,6 +79,8 @@ export async function handleOtpVerification(event, url) {
   }
 
 
+  /* Validate six-digit OTP */
+
   if (!/^[0-9]{6}$/.test(token)) {
 
     showVerifyMessage(
@@ -189,8 +92,7 @@ export async function handleOtpVerification(event, url) {
   }
 
 
-  button.disabled = true;
-  button.textContent = 'Verifying...';
+  setVerifyButtonState(button, true);
 
 
   try {
@@ -200,7 +102,9 @@ export async function handleOtpVerification(event, url) {
     const { data, error } = await sb.auth.verifyOtp({
 
       email,
+
       token,
+
       type: 'signup'
 
     });
@@ -230,7 +134,11 @@ export async function handleOtpVerification(event, url) {
 
 
     setTimeout(() => {
-      location.replace(url('dashboard'));
+
+      window.location.replace(
+        '../pages/dashboard.html'
+      );
+
     }, 900);
 
 
@@ -240,8 +148,7 @@ export async function handleOtpVerification(event, url) {
       friendlyAuthError(error)
     );
 
-    button.disabled = false;
-    button.textContent = 'Verify email';
+    setVerifyButtonState(button, false);
 
   }
 
@@ -256,9 +163,9 @@ export async function handleResendCode() {
 
   const button = document.getElementById('resendCode');
 
-  const email =
-    document.getElementById('verifyEmail')
-      ?.value.trim().toLowerCase() || '';
+  const email = String(
+    document.getElementById('verifyEmail')?.value || ''
+  ).trim().toLowerCase();
 
 
   if (!email) {
@@ -272,8 +179,12 @@ export async function handleResendCode() {
   }
 
 
-  button.disabled = true;
-  button.textContent = 'Sending...';
+  if (button) {
+
+    button.disabled = true;
+    button.textContent = 'Sending...';
+
+  }
 
 
   try {
@@ -283,6 +194,7 @@ export async function handleResendCode() {
     const { error } = await sb.auth.resend({
 
       type: 'signup',
+
       email
 
     });
@@ -313,9 +225,93 @@ export async function handleResendCode() {
 
   } finally {
 
-    button.disabled = false;
-    button.textContent = 'Resend code';
+    if (button) {
+
+      button.disabled = false;
+      button.textContent = 'Resend code';
+
+    }
 
   }
 
 }
+
+
+/* =========================================================
+   INITIALISE VERIFICATION PAGE
+   ========================================================= */
+
+export function initVerification() {
+
+  const form = document.getElementById('verifyForm');
+
+  const resendButton = document.getElementById('resendCode');
+
+  const emailInput = document.getElementById('verifyEmail');
+
+  const otpInput = document.getElementById('otpCode');
+
+
+  if (!form) return;
+
+
+  /* Restore the email address */
+
+  const params = new URLSearchParams(window.location.search);
+
+  const emailFromUrl = params.get('email') || '';
+
+  const pendingEmail = sessionStorage.getItem(
+    'dw-pending-email'
+  ) || '';
+
+  if (emailInput) {
+
+    emailInput.value =
+      emailFromUrl || pendingEmail;
+
+  }
+
+
+  /* Submit verification form */
+
+  form.addEventListener(
+    'submit',
+    handleOtpVerification
+  );
+
+
+  /* Resend verification code */
+
+  if (resendButton) {
+
+    resendButton.addEventListener(
+      'click',
+      handleResendCode
+    );
+
+  }
+
+
+  /* Allow numbers only in the OTP field */
+
+  if (otpInput) {
+
+    otpInput.addEventListener('input', () => {
+
+      otpInput.value = otpInput.value
+        .replace(/\D/g, '')
+        .slice(0, 6);
+
+    });
+
+  }
+
+}
+
+
+/* =========================================================
+   START VERIFICATION MODULE
+   ========================================================= */
+
+initVerification();
