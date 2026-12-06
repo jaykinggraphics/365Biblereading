@@ -1,572 +1,385 @@
 
-/* =========================================================
+'use strict';
+
+/* =========================================
    DAILY WORD — ATTENDANCE
-   File: js/features/attendance.js
+========================================= */
 
-   Handles:
-   - Marking daily attendance
-   - Preventing duplicate attendance
-   - Updating reading progress
-   - Attendance success popup
-   - Attendance history
-   - Attendance percentage
-   - Reading streak
+const SUPABASE_URL = 'https://rziqsnbvitjjhxqofvrb.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_dqL3EKKl3zZdfqhpoBHqwA_WjJntbih';
 
-   ========================================================= */
-
-import { getSupabase } from '../supabase.js';
-
-import {
-  toast,
-  friendlyAuthError,
-  escapeHTML
-} from '../helpers.js';
-
-import {
-  getStudyDetails
-} from '../bible/reading-plan.js';
+let supabaseClient = null;
+let currentUser = null;
 
 
-/* =========================================================
-   DATE HELPERS
-   ========================================================= */
+/* =========================================
+   SUPABASE
+========================================= */
 
-const TIME_ZONE = 'Africa/Lagos';
+function getSupabase() {
+  if (supabaseClient) return supabaseClient;
 
+  if (!window.supabase?.createClient) {
+    throw new Error('Unable to load Supabase. Please refresh the page.');
+  }
 
-function getLagosDate() {
+  supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
 
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  }).formatToParts(new Date());
-
-  const get = type =>
-    parts.find(part => part.type === type)?.value;
-
-  return `${get('year')}-${get('month')}-${get('day')}`;
-
+  return supabaseClient;
 }
 
 
-function formatLocalDate(date) {
+/* =========================================
+   ELEMENT HELPERS
+========================================= */
 
+function getElement(id) {
+  return document.getElementById(id);
+}
+
+
+function setText(id, value) {
+  const element = getElement(id);
+
+  if (element) {
+    element.textContent = value;
+  }
+}
+
+
+/* =========================================
+   THEME
+========================================= */
+
+function getCurrentTheme() {
+  return document.documentElement.dataset.theme ||
+    localStorage.getItem('dw-theme') ||
+    'light';
+}
+
+
+function refreshThemeLogos() {
+  const theme = getCurrentTheme();
+
+  document.querySelectorAll('[data-theme-logo]').forEach(image => {
+    image.src = theme === 'dark'
+      ? '../assets/logo1.png'
+      : '../assets/logo2.png';
+  });
+}
+
+
+function initializeTheme() {
+  let currentTheme = getCurrentTheme();
+
+  document.documentElement.dataset.theme = currentTheme;
+
+  const button = getElement('themeToggle');
+
+  refreshThemeLogos();
+
+  if (!button) return;
+
+  function updateButton() {
+    button.setAttribute(
+      'aria-label',
+      currentTheme === 'dark'
+        ? 'Switch to light mode'
+        : 'Switch to dark mode'
+    );
+
+    button.setAttribute(
+      'aria-pressed',
+      currentTheme === 'dark' ? 'true' : 'false'
+    );
+  }
+
+  updateButton();
+
+  button.addEventListener('click', () => {
+    currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+
+    document.documentElement.dataset.theme = currentTheme;
+
+    localStorage.setItem('dw-theme', currentTheme);
+
+    refreshThemeLogos();
+    updateButton();
+  });
+}
+
+
+/* =========================================
+   TOAST MESSAGE
+========================================= */
+
+function showToast(message) {
+  const container = getElement('toastContainer');
+
+  if (!container) return;
+
+  const toast = document.createElement('div');
+
+  toast.className = 'toast-message';
+  toast.textContent = message;
+
+  container.appendChild(toast);
+
+  requestAnimationFrame(() => {
+    toast.classList.add('visible');
+  });
+
+  setTimeout(() => {
+    toast.classList.remove('visible');
+
+    setTimeout(() => {
+      toast.remove();
+    }, 300);
+  }, 3200);
+}
+
+
+/* =========================================
+   DATE HELPERS
+========================================= */
+
+function getLocalDateKey(date) {
   const year = date.getFullYear();
-
   const month = String(date.getMonth() + 1).padStart(2, '0');
-
   const day = String(date.getDate()).padStart(2, '0');
 
   return `${year}-${month}-${day}`;
-
 }
 
 
-/* =========================================================
-   CALCULATE ATTENDANCE STREAK
-   ========================================================= */
+/* =========================================
+   ATTENDANCE STREAK
+========================================= */
 
-export function calculateAttendanceStreak(dates) {
+function calculateStreak(dates) {
+  const recordedDates = new Set(dates || []);
 
-  const completedDates = new Set(
-    (dates || []).filter(Boolean)
-  );
+  const today = new Date();
 
   let currentDate = new Date(
-    `${getLagosDate()}T12:00:00`
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate()
   );
 
-  let dateKey = getLagosDate();
+  let dateKey = getLocalDateKey(currentDate);
 
   /*
-    If today has not been marked, begin checking from
-    yesterday. This preserves an existing streak until
-    the current day is completed.
+    If the user has not attended today,
+    check whether they attended yesterday.
   */
 
-  if (!completedDates.has(dateKey)) {
-
-    currentDate.setDate(
-      currentDate.getDate() - 1
-    );
-
-    dateKey = formatLocalDate(currentDate);
-
+  if (!recordedDates.has(dateKey)) {
+    currentDate.setDate(currentDate.getDate() - 1);
+    dateKey = getLocalDateKey(currentDate);
   }
 
   let streak = 0;
 
-  while (completedDates.has(dateKey)) {
-
+  while (recordedDates.has(dateKey)) {
     streak++;
 
-    currentDate.setDate(
-      currentDate.getDate() - 1
-    );
-
-    dateKey = formatLocalDate(currentDate);
-
+    currentDate.setDate(currentDate.getDate() - 1);
+    dateKey = getLocalDateKey(currentDate);
   }
 
   return streak;
-
 }
 
 
-/* =========================================================
-   GET CURRENT USER
-   ========================================================= */
+/* =========================================
+   ATTENDANCE HISTORY
+========================================= */
 
-async function getCurrentUser() {
+function createAttendanceItem(record) {
+  const item = document.createElement('div');
+  item.className = 'attendance-item';
 
-  const sb = await getSupabase();
+  const check = document.createElement('span');
+  check.className = 'attendance-check';
+  check.textContent = '✓';
 
-  const {
-    data,
-    error
-  } = await sb.auth.getSession();
+  const details = document.createElement('div');
+  details.className = 'attendance-details';
 
-  if (error) throw error;
+  const chapter = document.createElement('b');
+  chapter.textContent = record.chapter_reference || 'Bible study';
 
-  const user = data.session?.user;
+  const date = document.createElement('small');
+  date.textContent = record.study_date || '';
 
-  if (!user) {
-    throw new Error('Please log in to continue.');
-  }
+  details.append(chapter, date);
+  item.append(check, details);
 
-  return {
-    sb,
-    user
-  };
-
+  return item;
 }
 
 
-/* =========================================================
-   SUCCESS POPUP
-   ========================================================= */
-
-function showAttendanceSuccess(chapter, studyDate) {
-
-  // Prevent duplicate popups.
-  document.getElementById(
-    'attendanceSuccessOverlay'
-  )?.remove();
-
-  const overlay = document.createElement('div');
-
-  overlay.id = 'attendanceSuccessOverlay';
-
-  overlay.className = 'success-overlay';
-
-  overlay.innerHTML = `
-    <section
-      class="success-dialog"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="attendanceSuccessTitle"
-    >
-
-      <button
-        class="success-close"
-        type="button"
-        aria-label="Close"
-      >
-        ×
-      </button>
-
-      <div class="success-mark">
-        <svg viewBox="0 0 48 48" aria-hidden="true">
-          <path d="m11 25 8 8 18-19"/>
-        </svg>
-      </div>
-
-      <span class="success-label">
-        ATTENDANCE CONFIRMED
-      </span>
-
-      <h2 id="attendanceSuccessTitle">
-        Well done!
-      </h2>
-
-      <p>
-        Your attendance has been saved successfully.
-      </p>
-
-      <div class="success-study">
-
-        <span aria-hidden="true">📖</span>
-
-        <div>
-          <b>${escapeHTML(chapter)}</b>
-          <small>${escapeHTML(studyDate)}</small>
-        </div>
-
-      </div>
-
-      <button
-        class="primary-btn success-continue"
-        type="button"
-      >
-        Continue studying
-      </button>
-
-    </section>
-  `;
-
-  document.body.appendChild(overlay);
-
-  const dismiss = () => {
-    overlay.remove();
-  };
-
-  overlay.querySelector(
-    '.success-close'
-  ).addEventListener('click', dismiss);
-
-  overlay.querySelector(
-    '.success-continue'
-  ).addEventListener('click', dismiss);
-
-  overlay.addEventListener('click', event => {
-
-    if (event.target === overlay) {
-      dismiss();
-    }
-
-  });
-
-}
-
-
-/* =========================================================
-   MARK ATTENDANCE
-   ========================================================= */
-
-export async function markAttendance() {
-
-  const button = document.getElementById(
-    'markAttendance'
-  );
-
-  if (button?.disabled) return;
-
-  if (button) {
-
-    button.disabled = true;
-
-    button.textContent = 'Saving attendance...';
-
-  }
-
-  try {
-
-    const {
-      sb,
-      user
-    } = await getCurrentUser();
-
-    const {
-      studyDate,
-      chapter
-    } = getStudyDetails();
-
-    /*
-      Check whether attendance has already been recorded
-      for this user and study date.
-    */
-
-    const {
-      data: existing,
-      error: findError
-    } = await sb
-      .from('attendance')
-      .select('id')
-      .eq('user_id', user.id)
-      .eq('study_date', studyDate)
-      .maybeSingle();
-
-    if (findError) throw findError;
-
-
-    /*
-      Insert attendance only when it does not already exist.
-    */
-
-    if (!existing) {
-
-      const {
-        error
-      } = await sb
-        .from('attendance')
-        .insert({
-
-          user_id: user.id,
-
-          study_date: studyDate,
-
-          chapter_reference: chapter
-
-        });
-
-      if (error) throw error;
-
-    }
-
-
-    /*
-      Update reading progress.
-
-      The unique conflict target is user_id + study_date.
-    */
-
-    const {
-      error: progressError
-    } = await sb
-      .from('reading_progress')
-      .upsert({
-
-        user_id: user.id,
-
-        study_date: studyDate,
-
-        chapter_reference: chapter,
-
-        completed: true,
-
-        completed_at: new Date().toISOString()
-
-      }, {
-        onConflict: 'user_id,study_date'
-      });
-
-    if (progressError) throw progressError;
-
-
-    /*
-      Update button and show success message.
-    */
-
-    if (button) {
-
-      button.textContent = '✓ Attendance Marked';
-
-    }
-
-    showAttendanceSuccess(
-      chapter,
-      studyDate
-    );
-
-
-    /*
-      Refresh attendance history if it is visible.
-    */
-
-    if (document.getElementById('attendanceHistory')) {
-      await loadAttendancePage();
-    }
-
-  } catch (error) {
-
-    console.error('Attendance error:', error);
-
-    toast(friendlyAuthError(error));
-
-    if (button) {
-
-      button.disabled = false;
-
-      button.textContent = '✓ Done – Mark My Attendance';
-
-    }
-
-  }
-
-}
-
-
-/* =========================================================
-   LOAD ATTENDANCE HISTORY
-   ========================================================= */
-
-export async function loadAttendancePage() {
-
-  const history = document.getElementById(
-    'attendanceHistory'
-  );
+function displayAttendanceHistory(records) {
+  const history = getElement('attendanceHistory');
 
   if (!history) return;
 
+  history.replaceChildren();
+
+  if (!records.length) {
+    const empty = document.createElement('div');
+
+    empty.className = 'attendance-empty';
+    empty.textContent = 'No attendance has been recorded yet.';
+
+    history.appendChild(empty);
+    return;
+  }
+
+  records.forEach(record => {
+    history.appendChild(createAttendanceItem(record));
+  });
+}
+
+
+/* =========================================
+   LOAD ATTENDANCE
+========================================= */
+
+async function loadAttendancePage() {
+  const history = getElement('attendanceHistory');
+
   try {
-
-    const {
-      sb,
-      user
-    } = await getCurrentUser();
-
+    const sb = getSupabase();
 
     const {
       data,
       error
     } = await sb
       .from('attendance')
-      .select('study_date,chapter_reference,created_at')
-      .eq('user_id', user.id)
+      .select('study_date, chapter_reference, created_at')
+      .eq('user_id', currentUser.id)
       .order('study_date', {
         ascending: false
       });
 
     if (error) throw error;
 
+    const records = data || [];
 
-    const rows = data || [];
+    const count = records.length;
 
-    const count = rows.length;
+    const rate = Math.round((count / 365) * 100);
 
-
-    /* Attendance count */
-
-    const countElement = document.getElementById(
-      'attendanceCount'
+    const streak = calculateStreak(
+      records.map(record => record.study_date)
     );
 
-    if (countElement) {
+    setText('attendanceCount', `${count} / 365`);
+    setText('attendanceRate', `${rate}%`);
+    setText('attendanceStreak', `${streak} days`);
 
-      countElement.textContent = `${count} / 365`;
-
-    }
-
-
-    /* Attendance percentage */
-
-    const rateElement = document.getElementById(
-      'attendanceRate'
-    );
-
-    if (rateElement) {
-
-      rateElement.textContent =
-        `${Math.round(count / 365 * 100)}%`;
-
-    }
-
-
-    /* Attendance history */
-
-    if (rows.length) {
-
-      history.innerHTML = rows.map(row => `
-
-        <div class="side-item">
-
-          <span aria-hidden="true">✓</span>
-
-          <div>
-
-            <b>
-              ${escapeHTML(
-                row.chapter_reference || 'Bible study'
-              )}
-            </b>
-
-            <small>
-              ${escapeHTML(row.study_date)}
-            </small>
-
-          </div>
-
-        </div>
-
-      `).join('');
-
-    } else {
-
-      history.textContent =
-        'No attendance has been recorded yet.';
-
-    }
-
-
-    /* Reading streak */
-
-    const streak = calculateAttendanceStreak(
-      rows.map(row => row.study_date)
-    );
-
-    const streakElement = document.getElementById(
-      'attendanceStreak'
-    );
-
-    if (streakElement) {
-
-      streakElement.textContent = `${streak} days`;
-
-    }
-
-
-    /* Update mark attendance button if already marked today */
-
-    const today = getLagosDate();
-
-    const markedToday = rows.some(
-      row => row.study_date === today
-    );
-
-    const button = document.getElementById(
-      'markAttendance'
-    );
-
-    if (button && markedToday) {
-
-      button.disabled = true;
-
-      button.textContent = '✓ Attendance Marked';
-
-    }
+    displayAttendanceHistory(records);
 
   } catch (error) {
+    console.error('Attendance loading error:', error);
 
-    console.error('Attendance history:', error);
-
-    history.textContent = friendlyAuthError(error);
-
+    if (history) {
+      history.textContent =
+        error.message || 'Unable to load attendance history.';
+    }
   }
-
 }
 
 
-/* =========================================================
-   INITIALISE ATTENDANCE
-   ========================================================= */
+/* =========================================
+   LOG OUT
+========================================= */
 
-export function initAttendance() {
-
-  const button = document.getElementById(
-    'markAttendance'
-  );
+async function logout() {
+  const button = getElement('logoutButton');
 
   if (button) {
-
-    button.addEventListener('click', markAttendance);
-
+    button.disabled = true;
+    button.textContent = 'Logging out...';
   }
 
-  if (document.getElementById('attendanceHistory')) {
+  try {
+    const sb = getSupabase();
 
-    loadAttendancePage();
+    const { error } = await sb.auth.signOut();
 
+    if (error) throw error;
+
+    window.location.replace('../index.html');
+
+  } catch (error) {
+    console.error('Logout error:', error);
+
+    showToast(error.message || 'Unable to log out.');
+
+    if (button) {
+      button.disabled = false;
+      button.textContent = 'Log out';
+    }
   }
-
 }
 
 
-/* =========================================================
-   PUBLIC API
-   ========================================================= */
+/* =========================================
+   AUTHENTICATION CHECK
+========================================= */
 
-export {
-  getLagosDate
-};
+async function checkAuthentication() {
+  try {
+    const sb = getSupabase();
+
+    const {
+      data,
+      error
+    } = await sb.auth.getSession();
+
+    if (error) throw error;
+
+    const session = data.session;
+
+    if (!session) {
+      window.location.replace('../auth/login.html');
+      return;
+    }
+
+    currentUser = session.user;
+
+    await loadAttendancePage();
+
+  } catch (error) {
+    console.error('Authentication error:', error);
+
+    showToast('Unable to verify your session. Please log in again.');
+
+    setTimeout(() => {
+      window.location.replace('../auth/login.html');
+    }, 1200);
+  }
+}
+
+
+/* =========================================
+   INITIALIZATION
+========================================= */
+
+document.addEventListener('DOMContentLoaded', () => {
+  initializeTheme();
+
+  const logoutButton = getElement('logoutButton');
+
+  if (logoutButton) {
+    logoutButton.addEventListener('click', logout);
+  }
+
+  checkAuthentication();
+});
