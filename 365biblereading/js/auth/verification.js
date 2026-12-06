@@ -5,18 +5,17 @@
    ========================================================= */
 
 import { getSupabase } from '../supabase.js';
+import { friendlyAuthError } from '../helpers.js';
 
-import {
-  friendlyAuthError
-} from '../helpers.js';
+const IDLE_KEY = 'dw-last-activity';
+const PROFILE_BUCKET = 'profile-pictures';
 
 
 /* =========================================================
-   VERIFICATION MESSAGE
+   MESSAGES
    ========================================================= */
 
 function showVerifyMessage(message, isError = true) {
-
   const box = document.getElementById('verifyMessage');
 
   if (!box) return;
@@ -26,24 +25,250 @@ function showVerifyMessage(message, isError = true) {
 
   box.classList.toggle('error', isError);
   box.classList.toggle('success', !isError);
-
 }
 
 
 /* =========================================================
-   VERIFY BUTTON STATE
+   BUTTON STATE
    ========================================================= */
 
-function setVerifyButtonState(button, loading) {
-
+function setVerifyButtonState(button, loading, text = 'Verify email') {
   if (!button) return;
 
   button.disabled = loading;
+  button.textContent = loading ? 'Please wait...' : text;
+}
 
-  button.textContent = loading
-    ? 'Verifying...'
-    : 'Verify email';
 
+/* =========================================================
+   RESTORE PENDING PROFILE
+   ========================================================= */
+
+function getPendingProfile() {
+  try {
+    const saved = sessionStorage.getItem('dw-pending-profile');
+
+    return saved ? JSON.parse(saved) : null;
+
+  } catch (error) {
+    console.error('Unable to restore pending profile:', error);
+    return null;
+  }
+}
+
+
+/* =========================================================
+   CONVERT SAVED IMAGE TO FILE
+   ========================================================= */
+
+async function dataUrlToFile(dataUrl) {
+  if (!dataUrl || typeof dataUrl !== 'string') {
+    return null;
+  }
+
+  const response = await fetch(dataUrl);
+  const blob = await response.blob();
+
+  const extension = blob.type.split('/')[1] || 'jpg';
+
+  return new File(
+    [blob],
+    `profile-picture.${extension}`,
+    { type: blob.type }
+  );
+}
+
+
+/* =========================================================
+   UPLOAD PROFILE PICTURE
+   ========================================================= */
+
+async function uploadProfilePicture(sb, userId, imageData) {
+  if (!imageData) return null;
+
+  const file = await dataUrlToFile(imageData);
+
+  if (!file) return null;
+
+  const allowedTypes = [
+    'image/jpeg',
+    'image/png',
+    'image/webp'
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    throw new Error('The saved profile picture has an unsupported format.');
+  }
+
+  if (file.size > 2 * 1024 * 1024) {
+    throw new Error('Your profile picture exceeds the 2MB limit.');
+  }
+
+  const extension = file.type === 'image/png'
+    ? 'png'
+    : file.type === 'image/webp'
+      ? 'webp'
+      : 'jpg';
+
+  const filePath =
+    `${userId}/profile-${Date.now()}.${extension}`;
+
+  const { error } = await sb.storage
+    .from(PROFILE_BUCKET)
+    .upload(filePath, file, {
+      cacheControl: '3600',
+      upsert: true,
+      contentType: file.type
+    });
+
+  if (error) throw error;
+
+  const { data } = sb.storage
+    .from(PROFILE_BUCKET)
+    .getPublicUrl(filePath);
+
+  return data.publicUrl;
+}
+
+
+/* =========================================================
+   SAVE USER PROFILE
+   ========================================================= */
+
+async function saveUserProfile(sb, user, pendingProfile) {
+  if (!user?.id) {
+    throw new Error('Your account could not be identified.');
+  }
+
+  if (
+    pendingProfile?.user_id &&
+    pendingProfile.user_id !== user.id
+  ) {
+    throw new Error(
+      'The saved registration information does not match this account.'
+    );
+  }
+
+  const firstName =
+    pendingProfile?.first_name ||
+    user.user_metadata?.first_name ||
+    '';
+
+  const lastName =
+    pendingProfile?.last_name ||
+    user.user_metadata?.last_name ||
+    '';
+
+  const username =
+    pendingProfile?.username ||
+    user.user_metadata?.username ||
+    '';
+
+  const fullName =
+    pendingProfile?.full_name ||
+    user.user_metadata?.full_name ||
+    `${firstName} ${lastName}`.trim();
+
+  const age = Number(pendingProfile?.age);
+
+  if (!firstName || !lastName || !username) {
+    throw new Error(
+      'Some registration information is missing. Please contact support.'
+    );
+  }
+
+  if (!Number.isInteger(age) || age < 1 || age > 120) {
+    throw new Error(
+      'Your saved age information is missing or invalid.'
+    );
+  }
+
+  // Upload the optional profile picture.
+  const avatarUrl = await uploadProfilePicture(
+    sb,
+    user.id,
+    pendingProfile?.avatar_data
+  );
+
+  // Public profile: do not include age.
+  const profileData = {
+    id: user.id,
+    first_name: firstName,
+    last_name: lastName,
+    full_name: fullName,
+    username,
+    updated_at: new Date().toISOString()
+  };
+
+  if (avatarUrl) {
+    profileData.avatar_url = avatarUrl;
+  }
+
+  const { error: profileError } = await sb
+    .from('profiles')
+    .upsert(profileData, {
+      onConflict: 'id'
+    });
+
+  if (profileError) throw profileError;
+
+  // Private profile: age is accessible only to its owner.
+  const { error: privateProfileError } = await sb
+    .from('private_profiles')
+    .upsert({
+      id: user.id,
+      age,
+      updated_at: new Date().toISOString()
+    }, {
+      onConflict: 'id'
+    });
+
+  if (privateProfileError) {
+    throw privateProfileError;
+  }
+
+  return true;
+}
+
+
+/* =========================================================
+   COMPLETE PROFILE AFTER VERIFICATION
+   ========================================================= */
+
+async function completeProfile(sb, user, button) {
+  const pendingProfile = getPendingProfile();
+
+  if (!pendingProfile) {
+    throw new Error(
+      'Your registration information could not be found. Please contact support.'
+    );
+  }
+
+  await saveUserProfile(
+    sb,
+    user,
+    pendingProfile
+  );
+
+  // Clear pending registration information only after saving.
+  sessionStorage.removeItem('dw-pending-profile');
+  sessionStorage.removeItem('dw-pending-email');
+
+  localStorage.setItem(
+    IDLE_KEY,
+    String(Date.now())
+  );
+
+  showVerifyMessage(
+    'Your account has been verified and your profile has been created successfully. Redirecting...',
+    false
+  );
+
+  setVerifyButtonState(button, true, 'Completed');
+
+  setTimeout(() => {
+    window.location.replace('../pages/dashboard.html');
+  }, 900);
 }
 
 
@@ -52,7 +277,6 @@ function setVerifyButtonState(button, loading) {
    ========================================================= */
 
 export async function handleOtpVerification(event) {
-
   event.preventDefault();
 
   const button = document.getElementById('verifySubmit');
@@ -65,93 +289,87 @@ export async function handleOtpVerification(event) {
     document.getElementById('otpCode')?.value || ''
   ).trim();
 
-
-  /* Validate email */
-
   if (!email) {
-
     showVerifyMessage(
       'Please enter the email address you registered with.'
     );
-
     return;
-
   }
 
+  const pendingProfile = getPendingProfile();
 
-  /* Validate six-digit OTP */
+  if (
+    pendingProfile?.user_id &&
+    pendingProfile?.email &&
+    pendingProfile.email.toLowerCase() !== email
+  ) {
+    showVerifyMessage(
+      'This email does not match the account you registered. Please use your registered email address.'
+    );
+    return;
+  }
 
   if (!/^[0-9]{6}$/.test(token)) {
-
     showVerifyMessage(
       'Enter the six-digit verification code.'
     );
-
     return;
-
   }
-
 
   setVerifyButtonState(button, true);
 
-
   try {
-
     const sb = await getSupabase();
 
-    const { data, error } = await sb.auth.verifyOtp({
+    // If OTP was already verified but profile setup failed,
+    // allow the user to retry profile completion.
+    const { data: existingSession } = await sb.auth.getSession();
 
-      email,
+    if (existingSession?.session?.user) {
+      await completeProfile(
+        sb,
+        existingSession.session.user,
+        button
+      );
 
-      token,
-
-      type: 'signup'
-
-    });
-
-
-    if (error) {
-      throw error;
+      return;
     }
 
+    const { data, error } = await sb.auth.verifyOtp({
+      email,
+      token,
+      type: 'signup'
+    });
 
-    if (!data.session) {
+    if (error) throw error;
 
+    if (!data.session || !data.user) {
       throw new Error(
         'Verification was successful, but no login session was created. Please log in.'
       );
-
     }
 
-
-    sessionStorage.removeItem('dw-pending-email');
-
-
-    showVerifyMessage(
-      'Your email has been verified successfully. Redirecting to your dashboard...',
-      false
+    await completeProfile(
+      sb,
+      data.user,
+      button
     );
-
-
-    setTimeout(() => {
-
-      window.location.replace(
-        '../pages/dashboard.html'
-      );
-
-    }, 900);
-
 
   } catch (error) {
+    console.error('Email verification error:', error);
 
     showVerifyMessage(
-      friendlyAuthError(error)
+      friendlyAuthError(error) ||
+      error.message ||
+      'Unable to verify your email. Please try again.'
     );
 
-    setVerifyButtonState(button, false);
-
+    setVerifyButtonState(
+      button,
+      false,
+      'Verify email'
+    );
   }
-
 }
 
 
@@ -160,80 +378,57 @@ export async function handleOtpVerification(event) {
    ========================================================= */
 
 export async function handleResendCode() {
-
   const button = document.getElementById('resendCode');
 
   const email = String(
     document.getElementById('verifyEmail')?.value || ''
   ).trim().toLowerCase();
 
-
   if (!email) {
-
     showVerifyMessage(
       'Enter your email address first.'
     );
-
     return;
-
   }
-
 
   if (button) {
-
     button.disabled = true;
     button.textContent = 'Sending...';
-
   }
 
-
   try {
-
     const sb = await getSupabase();
 
     const { error } = await sb.auth.resend({
-
       type: 'signup',
-
       email
-
     });
 
-
-    if (error) {
-      throw error;
-    }
-
+    if (error) throw error;
 
     sessionStorage.setItem(
       'dw-pending-email',
       email
     );
 
-
     showVerifyMessage(
       'A new verification code has been sent. Check your inbox.',
       false
     );
 
-
   } catch (error) {
+    console.error('Resend verification error:', error);
 
     showVerifyMessage(
       friendlyAuthError(error)
     );
 
   } finally {
-
     if (button) {
-
       button.disabled = false;
       button.textContent = 'Resend code';
-
     }
-
   }
-
 }
 
 
@@ -242,22 +437,16 @@ export async function handleResendCode() {
    ========================================================= */
 
 export function initVerification() {
-
   const form = document.getElementById('verifyForm');
-
   const resendButton = document.getElementById('resendCode');
-
   const emailInput = document.getElementById('verifyEmail');
-
   const otpInput = document.getElementById('otpCode');
-
 
   if (!form) return;
 
-
-  /* Restore the email address */
-
-  const params = new URLSearchParams(window.location.search);
+  const params = new URLSearchParams(
+    window.location.search
+  );
 
   const emailFromUrl = params.get('email') || '';
 
@@ -266,47 +455,28 @@ export function initVerification() {
   ) || '';
 
   if (emailInput) {
-
-    emailInput.value =
-      emailFromUrl || pendingEmail;
-
+    emailInput.value = emailFromUrl || pendingEmail;
   }
-
-
-  /* Submit verification form */
 
   form.addEventListener(
     'submit',
     handleOtpVerification
   );
 
-
-  /* Resend verification code */
-
   if (resendButton) {
-
     resendButton.addEventListener(
       'click',
       handleResendCode
     );
-
   }
 
-
-  /* Allow numbers only in the OTP field */
-
   if (otpInput) {
-
     otpInput.addEventListener('input', () => {
-
       otpInput.value = otpInput.value
         .replace(/\D/g, '')
         .slice(0, 6);
-
     });
-
   }
-
 }
 
 
@@ -314,4 +484,11 @@ export function initVerification() {
    START VERIFICATION MODULE
    ========================================================= */
 
-initVerification();
+if (document.readyState === 'loading') {
+  document.addEventListener(
+    'DOMContentLoaded',
+    initVerification
+  );
+} else {
+  initVerification();
+}
