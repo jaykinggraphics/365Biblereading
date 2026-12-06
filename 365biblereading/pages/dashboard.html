@@ -5,10 +5,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#542407">
+  <title>Dashboard — Daily Word</title>
 
-  <title>Home — Daily Word</title>
-
-  <link rel="icon" type="image/png" href="../assets/Logo%20Extension.png">
+  <link rel="icon" href="../assets/Logo%20Extension.png">
   <link rel="stylesheet" href="../assets/styles.css">
 </head>
 
@@ -16,298 +15,404 @@
 
   <div class="app-layout">
 
-    <!-- Desktop sidebar -->
-    <aside class="sidebar" aria-label="Main navigation">
-      <a href="../index.html" class="sidebar-brand" aria-label="Daily Word home">
-        <img src="../assets/logo2.png" alt="Daily Word">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+      <a class="brand" href="../index.html">
+        <img
+          data-theme-logo
+          src="../assets/logo2.png"
+          alt="365 Bible Reading"
+        >
       </a>
 
-      <nav class="sidebar-nav">
-        <a href="dashboard.html" class="nav-link active" aria-current="page">
-          <span aria-hidden="true">⌂</span>
+      <div class="nav-caption">YOUR SPACE</div>
+
+      <nav>
+        <a class="nav-link active" href="dashboard.html">
+          <svg viewBox="0 0 24 24">
+            <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/>
+          </svg>
           <span>Home</span>
         </a>
 
-        <a href="study.html" class="nav-link">
-          <span aria-hidden="true">▤</span>
+        <a class="nav-link" href="study.html">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 5.5A3.5 3.5 0 0 1 6.5 2H12v19H6.5A3.5 3.5 0 0 0 3 24zM21 5.5A3.5 3.5 0 0 0 17.5 2H12v19h5.5a3.5 3.5 0 0 1 3.5 2z"/>
+          </svg>
           <span>Study</span>
         </a>
 
-        <a href="notes.html" class="nav-link">
-          <span aria-hidden="true">✎</span>
+        <a class="nav-link" href="notes.html">
+          <svg viewBox="0 0 24 24">
+            <path d="M6 3h12a2 2 0 0 1 2 2v16H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm3 5h7m-7 4h7m-7 4h5"/>
+          </svg>
           <span>Notes</span>
         </a>
 
-        <a href="attendance.html" class="nav-link">
-          <span aria-hidden="true">✓</span>
+        <a class="nav-link" href="attendance.html">
+          <svg viewBox="0 0 24 24">
+            <path d="M8 4h11a2 2 0 0 1 2 2v15H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1m2-2h6v5H8zM7 13l2 2 4-4"/>
+          </svg>
           <span>Attend</span>
         </a>
 
-        <a href="community.html" class="nav-link">
-          <span aria-hidden="true">◎</span>
+        <a class="nav-link" href="community.html">
+          <svg viewBox="0 0 24 24">
+            <circle cx="9" cy="8" r="3.5"/>
+            <path d="M2 21v-2a7 7 0 0 1 14 0v2M16 4.8a3.5 3.5 0 0 1 0 6.4m2 3a5.5 5.5 0 0 1 4 5.3V21"/>
+          </svg>
           <span>Community</span>
         </a>
       </nav>
 
-      <div class="sidebar-bottom">
-        <button class="nav-link" id="dashboardThemeToggle" type="button">
-          <span aria-hidden="true">◐</span>
-          <span>Change appearance</span>
-        </button>
+      <a class="profile-shortcut" href="profile.html">
+        <span class="avatar-placeholder">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="4"/>
+            <path d="M4 21a8 8 0 0 1 16 0"/>
+          </svg>
+        </span>
 
-        <button class="nav-link" id="dashboardLogout" type="button">
-          <span aria-hidden="true">↪</span>
-          <span>Log out</span>
-        </button>
-      </div>
+        <span>
+          <b>My profile</b>
+          <small>Account settings</small>
+        </span>
+      </a>
+
     </aside>
 
-    <!-- Main page -->
-    <main class="main dashboard-main">
 
-      <!-- Header -->
-      <header class="topbar dashboard-topbar">
-        <a href="../index.html" class="top-brand-mobile" aria-label="Daily Word home">
-          <img src="../assets/logo2.png" alt="Daily Word">
-        </a>
+    <!-- MAIN CONTENT -->
+    <main class="main">
 
-        <div class="topbar-spacer"></div>
+      <!-- TOP BAR -->
+      <header class="topbar">
 
-        <button
-          class="theme-toggle"
-          id="dashboardThemeToggleMobile"
-          type="button"
-          aria-label="Toggle theme"
+        <a
+          class="top-brand-mobile"
+          href="../index.html"
+          aria-label="Return to homepage"
         >
-          ◐
-        </button>
-
-        <a href="profile.html" class="top-avatar" id="dashboardProfileLink" aria-label="My profile">
-          <span id="dashboardAvatarInitial">U</span>
+          <img
+            data-theme-logo
+            src="../assets/logo2.png"
+            alt="365 Bible Reading"
+          >
         </a>
-      </header>
 
-      <div class="content dashboard-content">
+        <div class="top-title">Home</div>
 
-        <!-- Welcome -->
-        <section class="welcome dashboard-welcome">
-          <div>
-            <p class="eyebrow">YOUR DAILY WALK WITH GOD</p>
-            <h1>Welcome back, <span id="dashboardFirstName">Friend</span></h1>
-            <p>Keep growing in the Word, one day at a time.</p>
-          </div>
+        <div class="top-actions">
 
-          <div class="dashboard-date" id="dashboardToday"></div>
-        </section>
+          <button
+            class="theme-toggle"
+            id="themeToggle"
+            type="button"
+            aria-label="Switch colour theme"
+          >
+            <span class="sun">☼</span>
+            <span class="moon">☾</span>
+          </button>
 
-        <!-- Statistics -->
-        <section class="stats dashboard-stats" aria-label="Your reading statistics">
+          <a
+            class="top-avatar"
+            href="profile.html"
+            aria-label="Open profile"
+          >
+            <span>
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="8" r="4"/>
+                <path d="M4 21a8 8 0 0 1 16 0"/>
+              </svg>
+            </span>
+          </a>
 
-          <article class="stat-card">
-            <div class="stat-icon" aria-hidden="true">📖</div>
-            <div>
-              <p>Chapters completed</p>
-              <h2>
-                <span id="dashboardCompleted">0</span>
-                <small>/365</small>
-              </h2>
-            </div>
-          </article>
-
-          <article class="stat-card">
-            <div class="stat-icon" aria-hidden="true">🔥</div>
-            <div>
-              <p>Attendance streak</p>
-              <h2><span id="dashboardStreak">0</span> <small>days</small></h2>
-            </div>
-          </article>
-
-          <article class="stat-card">
-            <div class="stat-icon" aria-hidden="true">📝</div>
-            <div>
-              <p>My notes</p>
-              <h2><span id="dashboardNotes">0</span></h2>
-            </div>
-          </article>
-
-        </section>
-
-        <!-- Main dashboard columns -->
-        <div class="home-grid dashboard-grid">
-
-          <div class="dashboard-primary">
-
-            <!-- Reading plan -->
-            <section class="hero dashboard-reading-card">
-              <div class="hero-content">
-                <p class="eyebrow">YOUR 2027 READING JOURNEY</p>
-                <h2>365 days in God's Word</h2>
-                <p>One chapter every day. One year to journey through the entire Bible.</p>
-
-                <div class="progress-meta">
-                  <span>Overall progress</span>
-                  <strong id="dashboardPercent">0%</strong>
-                </div>
-
-                <div class="progress-track" role="progressbar"
-                     aria-label="Bible reading progress"
-                     aria-valuemin="0"
-                     aria-valuemax="100"
-                     aria-valuenow="0"
-                     id="dashboardProgressTrack">
-                  <div class="progress-fill" id="dashboardProgress"></div>
-                </div>
-
-                <p class="progress-caption" id="dashboardProgressText">
-                  0 of 365 chapters completed
-                </p>
-
-                <a href="study.html" class="btn btn-primary">
-                  Continue reading
-                </a>
-              </div>
-            </section>
-
-            <!-- Verse of the day -->
-            <section class="verse-card dashboard-verse-card">
-              <div class="section-heading">
-                <div>
-                  <p class="eyebrow">DAILY WORD</p>
-                  <h2>Bible Verse of the Day</h2>
-                </div>
-              </div>
-
-              <div class="verse-content" aria-live="polite">
-                <p id="dashboardVerseText">
-                  Loading today's Bible verse...
-                </p>
-                <p class="verse-reference" id="dashboardVerseReference"></p>
-              </div>
-
-              <div class="verse-actions">
-                <button type="button" class="btn btn-secondary" id="copyDashboardVerse">
-                  Copy verse
-                </button>
-
-                <button type="button" class="btn btn-secondary" id="shareDashboardVerse">
-                  Share
-                </button>
-
-                <button type="button" class="btn btn-secondary" id="whatsappDashboardVerse">
-                  WhatsApp
-                </button>
-              </div>
-            </section>
-
-          </div>
-
-          <!-- Right column -->
-          <aside class="dashboard-secondary">
-
-            <section class="dashboard-side-card">
-              <p class="eyebrow">YOUR CONSISTENCY</p>
-              <h2><span id="dashboardStreakLarge">0</span> days</h2>
-              <p>Keep showing up and building a consistent habit in God's Word.</p>
-              <a href="attendance.html" class="text-link">View attendance</a>
-            </section>
-
-            <section class="dashboard-side-card">
-              <p class="eyebrow">YOUR PERSONAL SPACE</p>
-              <h2>Save what you learn</h2>
-              <p>Keep your thoughts, lessons and personal reflections in one place.</p>
-              <a href="notes.html" class="text-link">Open my notes</a>
-            </section>
-
-            <section class="dashboard-side-card">
-              <p class="eyebrow">GROW TOGETHER</p>
-              <h2>Community</h2>
-              <p>Read reflections and encouragements from the Daily Word community.</p>
-              <a href="community.html" class="text-link">Visit community</a>
-            </section>
-
-          </aside>
+          <button
+            class="secondary-btn top-logout"
+            id="topLogoutButton"
+            type="button"
+          >
+            Log out
+          </button>
 
         </div>
-      </div>
+      </header>
+
+
+      <!-- DASHBOARD -->
+      <section class="content">
+
+        <div class="welcome">
+
+          <div>
+            <div class="eyebrow">
+              YOUR 2027 BIBLE STUDY JOURNEY
+            </div>
+
+            <h1>Welcome back</h1>
+
+            <p>Make a little room for God's Word today.</p>
+          </div>
+
+          <span class="date-pill">
+            365 days in the Word
+          </span>
+
+        </div>
+
+
+        <!-- STATISTICS -->
+        <div class="stats">
+
+          <article class="card stat">
+            <span class="stat-symbol">📖</span>
+
+            <div>
+              <small>Studies completed</small>
+
+              <strong id="dashboardCompleted">
+                0 <em>/ 365</em>
+              </strong>
+            </div>
+          </article>
+
+
+          <article class="card stat">
+            <span class="stat-symbol">✓</span>
+
+            <div>
+              <small>Attendance streak</small>
+
+              <strong id="dashboardStreak">
+                0 days
+              </strong>
+            </div>
+          </article>
+
+
+          <article class="card stat">
+            <span class="stat-symbol">✎</span>
+
+            <div>
+              <small>My reflections</small>
+
+              <strong id="dashboardNotes">0</strong>
+            </div>
+          </article>
+
+        </div>
+
+
+        <!-- DASHBOARD GRID -->
+        <div class="home-grid">
+
+          <div class="main-stack">
+
+            <!-- DAILY ENCOUNTER -->
+            <section class="hero">
+
+              <div class="hero-image"></div>
+
+              <div class="hero-content">
+
+                <span class="hero-kicker">
+                  YOUR DAILY ENCOUNTER
+                </span>
+
+                <h2>
+                  Grow deeper<br>
+                  in the Word.
+                </h2>
+
+                <p>
+                  Today's reading is waiting for you.
+                  Take a moment, be still, and let Scripture speak.
+                </p>
+
+                <a class="white-btn" href="study.html">
+                  Explore Bible study
+                </a>
+
+              </div>
+            </section>
+
+
+            <!-- READING PROGRESS -->
+            <section class="card progress-card">
+
+              <div class="section-heading">
+                <h2>Your reading journey</h2>
+
+                <span class="soft-tag">
+                  2027 plan
+                </span>
+              </div>
+
+              <p>
+                Your progress will appear here as you complete daily studies.
+              </p>
+
+              <div class="progress-meta">
+                <span>Overall progress</span>
+
+                <b id="dashboardPercent">0%</b>
+              </div>
+
+              <div class="progress">
+                <i
+                  id="dashboardProgress"
+                  style="width:0%"
+                ></i>
+              </div>
+
+              <div class="muted-row">
+
+                <span id="dashboardProgressText">
+                  0 of 365 daily studies completed
+                </span>
+
+                <a href="attendance.html">
+                  View attendance →
+                </a>
+
+              </div>
+
+            </section>
+
+
+            <!-- VERSE OF THE DAY -->
+            <section class="card verse-card">
+
+              <div class="section-heading">
+                <h2>Bible Verse of the Day</h2>
+              </div>
+
+              <blockquote id="dashboardVerseText">
+                Loading today’s Scripture...
+              </blockquote>
+
+              <div
+                class="verse-reference-box"
+                id="dashboardVerseReference"
+              >
+                Loading...
+              </div>
+
+            </section>
+
+          </div>
+
+
+          <!-- RIGHT COLUMN -->
+          <div class="side-stack">
+
+            <!-- CONSISTENCY -->
+            <section class="card consistency">
+
+              <div class="section-heading">
+                <h2>Your consistency</h2>
+
+                <span class="soft-tag">
+                  Your journey
+                </span>
+              </div>
+
+              <strong
+                class="streak-number"
+                id="dashboardStreakLarge"
+              >
+                0 <small>day streak</small>
+              </strong>
+
+              <p>
+                Your attendance history will build here.
+              </p>
+
+              <div class="week">
+                <span>M</span>
+                <span>T</span>
+                <span>W</span>
+                <span>T</span>
+                <span>F</span>
+                <span>S</span>
+                <span>S</span>
+              </div>
+
+            </section>
+
+
+            <!-- COMMUNITY -->
+            <section class="card community-card">
+
+              <div class="section-heading">
+                <h2>Community reflections</h2>
+
+                <a href="community.html">
+                  Explore
+                </a>
+              </div>
+
+              <div class="empty-inline">
+                View shared reflections from the community.
+              </div>
+
+            </section>
+
+          </div>
+
+        </div>
+
+      </section>
+
     </main>
+
+
+    <!-- MOBILE BOTTOM NAVIGATION -->
+    <nav class="bottom-nav">
+
+      <a class="nav-link active" href="dashboard.html">
+        <svg viewBox="0 0 24 24">
+          <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/>
+        </svg>
+        <span>Home</span>
+      </a>
+
+      <a class="nav-link" href="study.html">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 5.5A3.5 3.5 0 0 1 6.5 2H12v19H6.5A3.5 3.5 0 0 0 3 24zM21 5.5A3.5 3.5 0 0 0 17.5 2H12v19h5.5a3.5 3.5 0 0 1 3.5 2z"/>
+        </svg>
+        <span>Study</span>
+      </a>
+
+      <a class="nav-link" href="notes.html">
+        <svg viewBox="0 0 24 24">
+          <path d="M6 3h12a2 2 0 0 1 2 2v16H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm3 5h7m-7 4h7m-7 4h5"/>
+        </svg>
+        <span>Notes</span>
+      </a>
+
+      <a class="nav-link" href="attendance.html">
+        <svg viewBox="0 0 24 24">
+          <path d="M8 4h11a2 2 0 0 1 2 2v15H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1m2-2h6v5H8zM7 13l2 2 4-4"/>
+        </svg>
+        <span>Attend</span>
+      </a>
+
+      <a class="nav-link" href="community.html">
+        <svg viewBox="0 0 24 24">
+          <circle cx="9" cy="8" r="3.5"/>
+          <path d="M2 21v-2a7 7 0 0 1 14 0v2M16 4.8a3.5 3.5 0 0 1 0 6.4m2 3a5.5 5.5 0 0 1 4 5.3V21"/>
+        </svg>
+        <span>Community</span>
+      </a>
+
+    </nav>
+
   </div>
 
-  <!-- Mobile bottom navigation -->
-  <nav class="bottom-nav dashboard-bottom-nav" aria-label="Mobile navigation">
 
-    <a href="dashboard.html" class="nav-link active" aria-current="page">
-      <span aria-hidden="true">⌂</span>
-      <small>Home</small>
-    </a>
-
-    <a href="study.html" class="nav-link">
-      <span aria-hidden="true">▤</span>
-      <small>Study</small>
-    </a>
-
-    <button type="button" class="bottom-nav-add" id="openContributionPanel"
-            aria-label="Create a contribution">
-      +
-    </button>
-
-    <a href="notes.html" class="nav-link">
-      <span aria-hidden="true">✎</span>
-      <small>Notes</small>
-    </a>
-
-    <a href="community.html" class="nav-link">
-      <span aria-hidden="true">◎</span>
-      <small>Community</small>
-    </a>
-
-  </nav>
-
-  <!-- Contribution panel -->
-  <div class="contribution-overlay" id="contributionOverlay"
-       aria-hidden="true">
-
-    <section class="contribution-panel"
-             role="dialog"
-             aria-modal="true"
-             aria-labelledby="contributionTitle">
-
-      <div class="contribution-panel-handle"></div>
-
-      <button type="button" class="contribution-close"
-              id="closeContributionPanel"
-              aria-label="Close">×</button>
-
-      <p class="eyebrow">SHARE WITH THE COMMUNITY</p>
-      <h2 id="contributionTitle">What would you like to share?</h2>
-      <p>Encourage someone and let your experience strengthen another person's faith.</p>
-
-      <button type="button" class="contribution-option" data-contribution="reflection">
-        <span aria-hidden="true">✍</span>
-        <span>
-          <strong>Share a reflection</strong>
-          <small>Share what you have learnt from the Word.</small>
-        </span>
-      </button>
-
-      <button type="button" class="contribution-option" data-contribution="voice">
-        <span aria-hidden="true">🎙</span>
-        <span>
-          <strong>Record a voice reflection</strong>
-          <small>Share your thoughts using your voice.</small>
-        </span>
-      </button>
-
-      <button type="button" class="contribution-option" data-contribution="encouragement">
-        <span aria-hidden="true">♡</span>
-        <span>
-          <strong>Post encouragement</strong>
-          <small>Share words that can uplift someone.</small>
-        </span>
-      </button>
-
-    </section>
-  </div>
-
+  <!-- DASHBOARD FUNCTIONALITY -->
   <script type="module" src="../js/features/dashboard.js"></script>
 
 </body>
