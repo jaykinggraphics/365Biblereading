@@ -110,7 +110,7 @@
       <div class="welcome">
         <div>
           <div class="eyebrow">YOUR 2027 BIBLE STUDY JOURNEY</div>
-          <h1>Welcome back</h1>
+          <h1 id="dashboardWelcomeName">Welcome back</h1>
           <p>Make a little room for God's Word today.</p>
         </div>
         <span class="date-pill">365 days in the Word</span>
@@ -177,6 +177,7 @@
             </div>
           </section>
 
+          <!-- READING JOURNEY -->
           <section class="card progress-card">
             <div class="section-heading">
               <h2>Your reading journey</h2>
@@ -196,47 +197,91 @@
 
             <div class="muted-row">
               <span id="dashboardProgressText">0 of 365 daily studies completed</span>
-              <a href="attendance.html">View attendance →</a>
+              <a class="attendance-link-button" href="attendance.html">
+                View attendance
+              </a>
             </div>
           </section>
 
-          <section class="card verse-card">
+          <!-- BIBLE VERSE OF THE DAY -->
+          <section class="card verse-card" id="dashboardVerseCard">
             <div class="section-heading">
               <h2>Bible Verse of the Day</h2>
+              <span class="soft-tag" id="dashboardVerseDate">Today</span>
             </div>
-            <blockquote id="dashboardVerseText">Loading today’s Scripture...</blockquote>
-            <div class="verse-reference-box" id="dashboardVerseReference">Loading...</div>
+
+            <button
+              class="verse-artwork-trigger"
+              id="dashboardVerseOpen"
+              type="button"
+              aria-label="Open today's Bible verse"
+            >
+              <div class="verse-artwork" id="dashboardVerseArtwork">
+                <div class="verse-artwork-content">
+                  <img
+                    class="verse-artwork-logo"
+                    src="../assets/Logo%20Extension.png"
+                    alt="365 Bible Reading"
+                  >
+                  <span class="verse-artwork-label">BIBLE VERSE OF THE DAY</span>
+                  <blockquote id="dashboardVerseText">
+                    Loading today’s Scripture...
+                  </blockquote>
+                  <div class="verse-artwork-reference" id="dashboardVerseReference">
+                    Loading...
+                  </div>
+                  <span class="verse-artwork-brand">365 BIBLE READING</span>
+                </div>
+              </div>
+            </button>
+
+            <p class="verse-card-hint">
+              Tap the verse image to read, compare versions and share.
+            </p>
           </section>
 
         </div>
 
+        <!-- RIGHT COLUMN -->
         <div class="side-stack">
 
+          <!-- WEEKLY CONSISTENCY -->
           <section class="card consistency">
             <div class="section-heading">
               <h2>Your consistency</h2>
-              <span class="soft-tag">Your journey</span>
+              <span class="soft-tag">This week</span>
             </div>
 
             <strong class="streak-number" id="dashboardStreakLarge">
               0 <small>day streak</small>
             </strong>
 
-            <p>Your attendance history will build here.</p>
+            <p id="dashboardWeekMessage">
+              Your attendance history will build here.
+            </p>
 
-            <div class="week">
-              <span>M</span><span>T</span><span>W</span>
-              <span>T</span><span>F</span><span>S</span><span>S</span>
+            <div class="week" id="dashboardWeek">
+              <span data-week-day="1">M</span>
+              <span data-week-day="2">T</span>
+              <span data-week-day="3">W</span>
+              <span data-week-day="4">T</span>
+              <span data-week-day="5">F</span>
+              <span data-week-day="6">S</span>
+              <span data-week-day="0">S</span>
             </div>
           </section>
 
+          <!-- COMMUNITY REFLECTIONS -->
           <section class="card community-card">
             <div class="section-heading">
               <h2>Community reflections</h2>
               <a href="community.html">Explore</a>
             </div>
-            <div class="empty-inline">
-              View shared reflections from the community.
+
+            <div class="community-reflections-list" id="dashboardCommunityReflections">
+              <div class="empty-inline">
+                Loading community reflections...
+              </div>
             </div>
           </section>
 
@@ -368,6 +413,114 @@
 
   </section>
 
+</div>
+
+<!-- FULL VERSE PREVIEW -->
+<div class="verse-preview-modal" id="versePreviewModal"
+  aria-hidden="true" role="dialog" aria-modal="true"
+  aria-labelledby="versePreviewHeading">
+
+  <div class="verse-preview-backdrop" data-verse-close></div>
+
+  <div class="verse-preview-panel">
+
+    <div class="verse-preview-header">
+      <h2 id="versePreviewHeading">Bible Verse of the Day</h2>
+      <button type="button" class="verse-modal-close"
+        data-verse-close aria-label="Close verse preview">
+        &times;
+      </button>
+    </div>
+
+    <div class="verse-preview-artwork" id="versePreviewArtwork">
+      <div class="verse-preview-artwork-content">
+        <img src="../assets/Logo%20Extension.png"
+          class="verse-preview-logo" alt="365 Bible Reading">
+
+        <span class="verse-artwork-label">BIBLE VERSE OF THE DAY</span>
+
+        <blockquote id="versePreviewText">
+          Loading today’s Scripture...
+        </blockquote>
+
+        <div id="versePreviewReference" class="verse-artwork-reference">
+          Loading...
+        </div>
+
+        <span class="verse-artwork-brand">365 BIBLE READING</span>
+      </div>
+    </div>
+
+    <div class="verse-preview-actions">
+      <button type="button" id="verseLikeButton" aria-label="Like this verse">
+        ♡ <span id="verseLikeCount">Like</span>
+      </button>
+
+      <button type="button" id="verseCommentButton">
+        <span aria-hidden="true">◯</span> Comment
+      </button>
+
+      <button type="button" id="verseShareButton">
+        <span aria-hidden="true">↗</span> Share
+      </button>
+
+      <button type="button" id="verseMoreButton"
+        aria-expanded="false" aria-controls="verseMoreMenu">
+        More
+      </button>
+    </div>
+
+    <div class="verse-more-menu" id="verseMoreMenu" hidden>
+      <button type="button" id="readFullVerseButton">
+        Read full Bible verse
+      </button>
+      <button type="button" id="compareVerseVersionsButton">
+        Compare versions
+      </button>
+    </div>
+
+    <div class="verse-full-text" id="verseFullText" hidden>
+      <h3>Read the full verse</h3>
+      <p id="verseFullTextContent"></p>
+      <span id="verseFullTextReference"></span>
+    </div>
+
+    <div class="verse-comment-area" id="verseCommentArea" hidden>
+      <h3>Comments</h3>
+      <div id="verseCommentsList"></div>
+      <form id="verseCommentForm">
+        <textarea id="verseCommentInput"
+          placeholder="Write a comment..." rows="3"></textarea>
+        <button type="submit">Post comment</button>
+      </form>
+    </div>
+
+  </div>
+</div>
+
+<!-- COMPARE BIBLE VERSIONS POP-UP -->
+<div class="verse-versions-modal" id="verseVersionsModal"
+  aria-hidden="true" role="dialog" aria-modal="true"
+  aria-labelledby="verseVersionsHeading">
+
+  <div class="verse-versions-backdrop" data-versions-close></div>
+
+  <div class="verse-versions-panel">
+    <div class="verse-preview-header">
+      <div>
+        <h2 id="verseVersionsHeading">Compare Bible versions</h2>
+        <p id="verseVersionsReference">Today's verse</p>
+      </div>
+      <button type="button" class="verse-modal-close"
+        data-versions-close aria-label="Close comparison">
+        &times;
+      </button>
+    </div>
+
+    <div id="verseVersionsList" class="verse-versions-list">
+      <p>Choose a Bible version to compare today's verse.</p>
+    </div>
+  </div>
 </div>
 
 <script type="module" src="../js/features/dashboard.js"></script>
