@@ -1,0 +1,570 @@
+
+@import url('https://api.fontshare.com/v2/css?f[]=ranade@100,300,400,500,700&display=swap');
+
+/* =========================================
+   DAILY WORD — HOMEPAGE STYLES
+   Extracted from the original styles.css
+========================================= */
+
+/* THEME VARIABLES */
+
+:root {
+  color-scheme: light;
+  --blue: #78370f;
+  --blue-dark: #4b210b;
+  --blue-pale: #f2e6d6;
+  --bg: #faf6ee;
+  --surface: #fffdfa;
+  --ink: #26170f;
+  --muted: #74675b;
+  --line: #e8ddd0;
+  --shadow: 0 12px 32px rgba(65,35,15,.08);
+  --cream: #faf6ee;
+  --burnt: #873b13;
+  --espresso: #1a0d08;
+  --gold: #d6c59d;
+  --success: #187647;
+  --success-bg: #e4f3e8;
+  --danger: #a64224;
+  --danger-bg: #fae9e2;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1b100b;
+  --surface: #2b1b12;
+  --ink: #fff5e8;
+  --muted: #c7b7a5;
+  --line: #4a3425;
+  --blue-pale: #49301f;
+  --blue: #d6a66d;
+  --blue-dark: #f2d9b7;
+  --shadow: 0 12px 32px rgba(0,0,0,.28);
+  --success: #8dd6a5;
+  --success-bg: #203b2b;
+  --danger: #ffb49c;
+  --danger-bg: #48271e;
+}
+
+/* GLOBAL STYLES */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+body {
+  margin: 0;
+  font: 14px 'Ranade', sans-serif;
+}
+
+html,
+body,
+button,
+input,
+select,
+textarea,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+span,
+label,
+a,
+small,
+strong,
+em,
+li,
+.brand,
+.eyebrow {
+  font-family: 'Ranade', sans-serif !important;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* BRANDING */
+
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+  color: var(--ink);
+  font: 800 19px Georgia;
+}
+
+.brand img {
+  width: 150px;
+  height: 58px;
+  object-fit: contain;
+  display: block;
+  flex: none;
+}
+
+.brand span,
+.brand b {
+  display: none !important;
+}
+
+/* =========================================
+   PUBLIC NAVIGATION
+========================================= */
+
+.public-nav {
+  height: 78px;
+  max-width: 1240px;
+  margin: auto;
+  padding: 0 25px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.public-nav .brand {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+}
+
+.public-nav .brand img {
+  display: block;
+  width: 150px;
+  height: 58px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.public-nav > div {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.login-link {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* THEME TOGGLE */
+
+.theme-toggle {
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+}
+
+.theme-toggle .sun {
+  display: none;
+}
+
+:root[data-theme="dark"] .theme-toggle .sun {
+  display: inline;
+}
+
+:root[data-theme="dark"] .theme-toggle .moon {
+  display: none;
+}
+
+/* BUTTONS */
+
+.primary-btn,
+.secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--burnt);
+  color: #fffaf2;
+  border: 0;
+  border-radius: 12px;
+  padding: 13px 18px;
+  font-weight: 800;
+}
+
+.secondary-btn {
+  background: var(--blue-pale);
+  color: var(--blue-dark);
+  border: 1px solid var(--line);
+}
+
+:root[data-theme="dark"] .secondary-btn {
+  color: var(--ink);
+}
+
+/* =========================================
+   PUBLIC HOMEPAGE
+========================================= */
+
+.public-main {
+  max-width: 1240px;
+  margin: auto;
+  padding: 35px 25px 65px;
+}
+
+/* HERO SECTION */
+
+.public-hero {
+  display: grid;
+  grid-template-columns: 1.05fr .95fr;
+  gap: 45px;
+  align-items: center;
+  min-height: 470px;
+}
+
+.public-copy h1 {
+  font: 800 clamp(36px,5vw,58px)/1.12 Georgia;
+  letter-spacing: -1.8px;
+  margin: 16px 0;
+}
+
+.public-copy > p {
+  font-size: 16px;
+  line-height: 1.8;
+  color: var(--muted);
+  max-width: 590px;
+}
+
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--blue);
+  font-weight: 800;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 25px;
+}
+
+.trust-line {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-top: 28px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* HERO IMAGE */
+
+.public-image {
+  height: 420px;
+  border-radius: 28px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: var(--shadow);
+}
+
+.public-image:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg,#1a0d0830,transparent 60%);
+}
+
+.public-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* =========================================
+   BIBLE VERSE OF THE DAY
+========================================= */
+
+.card {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 19px;
+  padding: 21px;
+  box-shadow: var(--shadow);
+}
+
+.verse-card blockquote {
+  font: 600 18px/1.7 Georgia;
+  color: var(--ink);
+  margin: 12px 0;
+}
+
+.verse-card small,
+.muted {
+  color: var(--muted);
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.section-heading h2,
+.card h2 {
+  font: 800 16px Georgia;
+  margin: 0;
+}
+
+.public-verse-card .hero-actions {
+  margin-top: 20px;
+}
+
+/* =========================================
+   FEATURES SECTION
+========================================= */
+
+.public-features {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 18px;
+  margin: 45px 0;
+}
+
+.public-features > div,
+.empty-reflections {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 25px;
+  box-shadow: var(--shadow);
+}
+
+.feature-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  background: var(--blue-pale);
+  color: var(--blue);
+}
+
+.public-features h3 {
+  font: 800 17px Georgia;
+}
+
+.public-features p,
+.public-community p {
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+/* =========================================
+   COMMUNITY PREVIEW
+========================================= */
+
+.public-community {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+  align-items: center;
+  padding: 35px 0;
+}
+
+.public-community h2 {
+  font: 800 29px Georgia;
+}
+
+.empty-reflections {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.empty-reflections small {
+  color: var(--muted);
+}
+
+/* =========================================
+   PUBLIC FOOTER
+========================================= */
+
+.public-footer {
+  border-top: 1px solid var(--line);
+  padding: 22px max(25px,calc((100% - 1190px)/2));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.public-footer .brand {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+}
+
+.public-footer .brand img {
+  display: block;
+  width: 150px;
+  height: 58px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+/* =========================================
+   DARK MODE
+========================================= */
+
+:root[data-theme="dark"] .card,
+:root[data-theme="dark"] .public-features > div,
+:root[data-theme="dark"] .empty-reflections {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] .muted,
+:root[data-theme="dark"] .text-muted,
+:root[data-theme="dark"] .card p {
+  color: var(--muted);
+}
+
+/* =========================================
+   MOBILE RESPONSIVENESS
+========================================= */
+
+@media (max-width: 700px) {
+
+  body {
+    font-size: 13px;
+  }
+
+  .public-nav {
+    height: 68px;
+    padding: 0 16px;
+  }
+
+  .public-nav .brand img {
+    width: 125px;
+    height: 46px;
+  }
+
+  .public-nav > div {
+    gap: 13px;
+  }
+
+  .public-nav .primary-btn {
+    padding: 10px 12px;
+    font-size: 11px;
+  }
+
+  .theme-toggle {
+    width: 37px;
+    height: 37px;
+  }
+
+  .public-main {
+    padding: 20px 15px 40px;
+  }
+
+  .public-hero {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    min-height: 0;
+  }
+
+  .public-copy h1 {
+    font-size: 37px;
+  }
+
+  .public-copy > p {
+    font-size: 14px;
+  }
+
+  .public-image {
+    height: 250px;
+    grid-row: 1;
+  }
+
+  .hero-actions {
+    display: grid;
+  }
+
+  .hero-actions > * {
+    width: 100%;
+  }
+
+  .public-features {
+    grid-template-columns: 1fr;
+    gap: 11px;
+    margin: 30px 0;
+  }
+
+  .public-features > div {
+    padding: 19px;
+  }
+
+  .public-community {
+    grid-template-columns: 1fr;
+    padding: 20px 0;
+  }
+
+  .public-footer {
+    padding: 18px 15px;
+    gap: 12px;
+  }
+
+  .public-nav .brand img,
+  .public-footer .brand img {
+    width: 125px;
+    height: 46px;
+  }
+}
+
+/* EXTRA-SMALL MOBILE SCREENS */
+
+@media (max-width: 360px) {
+
+  .public-nav .brand img,
+  .public-footer .brand img {
+    width: 112px;
+    height: 42px;
+  }
+}
