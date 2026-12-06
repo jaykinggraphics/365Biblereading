@@ -69,7 +69,7 @@ function setButtonState(loading) {
    USERNAME VALIDATION
    ========================================================= */
 
-export function validateUsername(value) {
+export function validateUsername(value, email = '') {
   const username = String(value || '').trim();
 
   if (username.length < 3) {
@@ -91,6 +91,18 @@ export function validateUsername(value) {
       valid: false,
       message:
         'Use letters, numbers, periods, underscores, @ signs and hyphens only.'
+    };
+  }
+
+  // A user's complete email address cannot be their username.
+  if (
+    email &&
+    username.toLowerCase() === email.trim().toLowerCase()
+  ) {
+    return {
+      valid: false,
+      message:
+        'You cannot use your email address as your username. Please choose a different username.'
     };
   }
 
@@ -305,7 +317,6 @@ async function generateUsernameSuggestions() {
 
 /* =========================================================
    PASSWORD VISIBILITY
-   Consistent eye icon for both password fields.
    ========================================================= */
 
 function initializePasswordToggle(buttonId, inputId, iconId) {
@@ -315,8 +326,6 @@ function initializePasswordToggle(buttonId, inputId, iconId) {
 
   if (!button || !input || !icon) return;
 
-  // Keep the same icon in both visibility states.
-  // Only the password field visibility changes.
   button.setAttribute('aria-label', 'Show password');
   button.setAttribute('aria-pressed', 'false');
 
@@ -335,7 +344,7 @@ function initializePasswordToggle(buttonId, inputId, iconId) {
       String(showing)
     );
 
-    // Do not replace the login-style icon with emojis.
+    // Keep the same icon used on the login page.
     icon.textContent = '◉';
   });
 }
@@ -561,7 +570,7 @@ async function saveUserProfile(sb, user, profileData, pictureFile) {
 
 
 /* =========================================================
-   VALIDATE FORM
+   VALIDATE AND COLLECT FORM DATA
    ========================================================= */
 
 function collectRegistrationData() {
@@ -600,7 +609,8 @@ function collectRegistrationData() {
     );
   }
 
-  const usernameResult = validateUsername(username);
+  // Validate username against the email address.
+  const usernameResult = validateUsername(username, email);
 
   if (!usernameResult.valid) {
     throw new Error(usernameResult.message);
@@ -664,6 +674,16 @@ export async function handleRegisterSubmit(event) {
 
   try {
     const sb = await getSupabase();
+
+    // Check again before creating the account.
+    const usernameResult = validateUsername(
+      registration.username,
+      registration.email
+    );
+
+    if (!usernameResult.valid) {
+      throw new Error(usernameResult.message);
+    }
 
     const available = await isUsernameAvailable(
       sb,
@@ -779,20 +799,38 @@ export async function handleRegisterSubmit(event) {
 
 function initializeUsernameInput() {
   const input = getElement('authUsername');
+  const emailInput = getElement('authEmail');
 
   if (!input) return;
 
-  input.addEventListener('input', () => {
-    input.setCustomValidity('');
+  function checkUsername() {
+    const email = emailInput?.value.trim() || '';
 
-    const result = validateUsername(input.value);
+    const result = validateUsername(
+      input.value,
+      email
+    );
 
     if (input.value.trim() && !result.valid) {
       input.setCustomValidity(result.message);
+    } else {
+      input.setCustomValidity('');
     }
 
+    return result;
+  }
+
+  input.addEventListener('input', () => {
+    checkUsername();
     clearRegisterMessage();
   });
+
+  // Recheck if the email field changes or is autofilled.
+  emailInput?.addEventListener('input', checkUsername);
+  emailInput?.addEventListener('change', checkUsername);
+
+  // Check again when the user leaves the username field.
+  input.addEventListener('blur', checkUsername);
 }
 
 
