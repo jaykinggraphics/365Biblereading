@@ -9,11 +9,7 @@
   <title>Attendance — Daily Word</title>
 
   <link rel="icon" href="../assets/Logo%20Extension.png">
-
-  <!-- Shared dashboard styling -->
   <link rel="stylesheet" href="../css/dashboard.css">
-
-  <!-- Attendance-specific styling -->
   <link rel="stylesheet" href="../css/attendance.css">
 </head>
 
@@ -21,10 +17,58 @@
 
   <div class="app-layout">
 
-    <!-- ATTENDANCE PAGE CONTENT -->
-    <div id="app"></div>
+    <main id="app" class="attendance-page">
 
-    <!-- MOBILE FOOTER: SAME AS DASHBOARD -->
+      <header class="attendance-header">
+        <div>
+          <p class="attendance-eyebrow">YOUR DAILY JOURNEY</p>
+          <h1>My Attendance</h1>
+          <p>Keep track of your consistency in God's Word.</p>
+        </div>
+
+        <button type="button" id="logoutButton">
+          Log out
+        </button>
+      </header>
+
+      <section class="attendance-overview">
+
+        <article class="attendance-stat-card">
+          <span>Total attendance</span>
+          <strong id="attendanceCount">0 / 365</strong>
+          <small>Days completed</small>
+        </article>
+
+        <article class="attendance-stat-card">
+          <span>Reading progress</span>
+          <strong id="attendanceRate">0%</strong>
+          <small>Annual progress</small>
+        </article>
+
+        <article class="attendance-stat-card">
+          <span>Current streak</span>
+          <strong id="attendanceStreak">0 days</strong>
+          <small>Consecutive days</small>
+        </article>
+
+      </section>
+
+      <section class="attendance-history-section">
+        <div class="attendance-section-heading">
+          <div>
+            <h2>Attendance history</h2>
+            <p>Your recorded daily Bible study attendance.</p>
+          </div>
+        </div>
+
+        <div id="attendanceHistory" class="attendance-history">
+          <p>Loading attendance history...</p>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- MOBILE FOOTER -->
     <nav class="bottom-nav" aria-label="Mobile navigation">
 
       <a class="bottom-nav-link" href="dashboard.html">
@@ -84,76 +128,40 @@
       aria-hidden="true">
 
       <div class="quick-actions-heading">
-        <div>
-          <h3>Quick actions</h3>
-        </div>
-
+        <div><h3>Quick actions</h3></div>
         <button type="button" id="quickActionsClose"
-          aria-label="Close quick actions">
-          &times;
-        </button>
+          aria-label="Close quick actions">&times;</button>
       </div>
 
       <a href="attendance.html" class="quick-action-item">
-        <span class="quick-action-icon">
-          <svg viewBox="0 0 24 24">
-            <path d="M8 4h11a2 2 0 0 1 2 2v15H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1"/>
-            <path d="M8 2h6v5H8z"/>
-            <path d="m7 13 2 2 4-4"/>
-          </svg>
-        </span>
-        <span>
-          <b>Attendance</b>
-          <small>Mark today's attendance</small>
-        </span>
+        <span class="quick-action-icon">✓</span>
+        <span><b>Attendance</b><small>View your attendance</small></span>
       </a>
 
       <a href="quiz.html" class="quick-action-item">
-        <span class="quick-action-icon">
-          <svg viewBox="0 0 24 24">
-            <path d="M6 3h12a2 2 0 0 1 2 2v16H4V5a2 2 0 0 1 2-2Z"/>
-            <path d="M9 8h6m-6 4h6m-6 4h3"/>
-          </svg>
-        </span>
-        <span>
-          <b>Daily quiz</b>
-          <small>Test your understanding</small>
-        </span>
+        <span class="quick-action-icon">?</span>
+        <span><b>Daily quiz</b><small>Test your understanding</small></span>
       </a>
 
       <a href="day.html" class="quick-action-item">
-        <span class="quick-action-icon">
-          <svg viewBox="0 0 24 24">
-            <rect x="4" y="3" width="16" height="18" rx="2"/>
-            <path d="M8 8h8m-8 4h8m-8 4h5"/>
-          </svg>
-        </span>
-        <span>
-          <b>Today's study</b>
-          <small>Continue your daily reading</small>
-        </span>
+        <span class="quick-action-icon">▤</span>
+        <span><b>Today's study</b><small>Continue your daily reading</small></span>
       </a>
 
       <a href="profile.html" class="quick-action-item">
-        <span class="quick-action-icon">
-          <svg viewBox="0 0 24 24">
-            <circle cx="12" cy="8" r="4"/>
-            <path d="M4 21a8 8 0 0 1 16 0"/>
-          </svg>
-        </span>
-        <span>
-          <b>My profile</b>
-          <small>View account settings</small>
-        </span>
+        <span class="quick-action-icon">●</span>
+        <span><b>My profile</b><small>View account settings</small></span>
       </a>
 
     </section>
 
   </div>
 
-  <!-- ATTENDANCE JAVASCRIPT -->
-  <script type="module"
-    src="../js/features/attendance.js"></script>
+  <!-- SUPABASE LIBRARY MUST LOAD FIRST -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- ATTENDANCE SCRIPT: REGULAR SCRIPT, NOT MODULE -->
+  <script src="../js/features/attendance.js"></script>
 
 </body>
 </html>
