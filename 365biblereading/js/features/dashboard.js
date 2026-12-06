@@ -1,129 +1,96 @@
-
 import { getSupabase } from '../supabase.js';
 import { toast, friendlyAuthError } from '../helpers.js';
-
 import {
   fetchChapterData,
   selectKeyVerse
 } from './daily-study.js';
-
-import {
-  todayPlanReference
-} from '../bible/reading-plan.js';
-
-
-/* =========================================
-   TIME ZONE
-========================================= */
+import { todayPlanReference } from '../bible/reading-plan.js';
 
 const TIME_ZONE = 'Africa/Lagos';
 
-
-function getLagosDate() {
-  return new Intl.DateTimeFormat('en-CA', {
+function getLagosDate(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: TIME_ZONE,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit'
-  }).format(new Date());
+  }).formatToParts(date);
+
+  const values = {};
+  parts.forEach(part => {
+    values[part.type] = part.value;
+  });
+
+  return `${values.year}-${values.month}-${values.day}`;
 }
 
+function dateFromString(value) {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year, month - 1, day, 12, 0, 0);
+}
 
 function formatLocalDate(date) {
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, '0'),
-    String(date.getDate()).padStart(2, '0')
-  ].join('-');
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+
+  return `${year}-${month}-${day}`;
 }
 
-
-/* =========================================
-   ATTENDANCE STREAK
-========================================= */
-
-function calculateStreak(dates) {
+export function calculateStreak(dates) {
   const completedDates = new Set(
-    (dates || []).filter(Boolean)
+    (dates || []).map(item =>
+      typeof item === 'string' ? item : item.study_date
+    ).filter(Boolean)
   );
 
   const today = getLagosDate();
 
-  let currentDate = new Date(`${today}T12:00:00`);
+  let currentDate = dateFromString(today);
 
+  // If today's attendance has not yet been marked,
+  // calculate the current streak from yesterday.
   if (!completedDates.has(today)) {
-    currentDate.setDate(
-      currentDate.getDate() - 1
-    );
+    currentDate.setDate(currentDate.getDate() - 1);
   }
 
   let streak = 0;
 
-  while (
-    completedDates.has(formatLocalDate(currentDate))
-  ) {
+  while (completedDates.has(formatLocalDate(currentDate))) {
     streak++;
-
-    currentDate.setDate(
-      currentDate.getDate() - 1
-    );
+    currentDate.setDate(currentDate.getDate() - 1);
   }
 
   return streak;
 }
 
-
-/* =========================================
-   DISPLAY HELPERS
-========================================= */
-
 function setText(id, value) {
   const element = document.getElementById(id);
-
-  if (element) {
-    element.textContent = value;
-  }
+  if (element) element.textContent = value;
 }
-
 
 function setHTML(id, value) {
   const element = document.getElementById(id);
-
-  if (element) {
-    element.innerHTML = value;
-  }
+  if (element) element.innerHTML = value;
 }
 
-
-/* =========================================
-   LOAD DASHBOARD STATISTICS
-========================================= */
-
 async function loadDashboardData() {
-  try {
-    const sb = await getSupabase();
+  const sb = await getSupabase();
 
-    const {
-      data: { user },
-      error: userError
-    } = await sb.auth.getUser();
+  const {
+    data: { user },
+    error: authError
+  } = await sb.auth.getUser();
 
-    if (userError) {
-      throw userError;
-    }
+  if (authError) throw authError;
 
-    if (!user) {
-      window.location.replace('../auth/login.html');
-      return;
-    }
+  if (!user) {
+    window.location.replace('../auth/login.html');
+    return;
+  }
 
-
-    const [
-      progressResult,
-      attendanceResult,
-      notesResult
-    ] = await Promise.all([
-
+  const [progressResult, attendanceResult, notesResult] =
+    await Promise.all([
       sb.from('reading_progress')
         .select('study_date')
         .eq('user_id', user.id)
@@ -136,206 +103,206 @@ async function loadDashboardData() {
       sb.from('notes')
         .select('id')
         .eq('user_id', user.id)
-
     ]);
 
+  if (progressResult.error) throw progressResult.error;
+  if (attendanceResult.error) throw attendanceResult.error;
+  if (notesResult.error) throw notesResult.error;
 
-    if (progressResult.error) {
-      throw progressResult.error;
-    }
+  const completed = progressResult.data || [];
+  const attendance = attendanceResult.data || [];
+  const notes = notesResult.data || [];
 
-    if (attendanceResult.error) {
-      throw attendanceResult.error;
-    }
+  const completedCount = completed.length;
+  const percentage = Math.min(
+    100,
+    Math.round((completedCount / 365) * 100)
+  );
 
-    if (notesResult.error) {
-      throw notesResult.error;
-    }
+  const streak = calculateStreak(attendance);
 
+  setHTML(
+    'dashboardCompleted',
+    `${completedCount} <em>/ 365</em>`
+  );
 
-    const completed =
-      progressResult.data?.length || 0;
+  setText('dashboardStreak', `${streak} days`);
+  setText('dashboardStreakLarge', `${streak} `);
+  setText('dashboardNotes', notes.length);
 
-    const attendanceDates =
-      (attendanceResult.data || []).map(
-        item => item.study_date
-      );
+  setText('dashboardPercent', `${percentage}%`);
 
-    const streak = calculateStreak(
-      attendanceDates
-    );
+  setText(
+    'dashboardProgressText',
+    `${completedCount} of 365 daily studies completed`
+  );
 
-    const noteCount =
-      notesResult.data?.length || 0;
+  const progressBar = document.getElementById('dashboardProgress');
 
-    const percent = Math.round(
-      completed / 365 * 100
-    );
+  if (progressBar) {
+    progressBar.style.width = `${percentage}%`;
+  }
 
+  const streakLarge = document.getElementById('dashboardStreakLarge');
 
-    /* COMPLETED STUDIES */
-
-    setHTML(
-      'dashboardCompleted',
-      `${completed} <em>/ 365</em>`
-    );
-
-
-    /* ATTENDANCE STREAK */
-
-    setText(
-      'dashboardStreak',
-      `${streak} days`
-    );
-
-    setHTML(
-      'dashboardStreakLarge',
-      `${streak} <small>day streak</small>`
-    );
-
-
-    /* REFLECTIONS / NOTES */
-
-    setText(
-      'dashboardNotes',
-      noteCount
-    );
-
-
-    /* PROGRESS PERCENTAGE */
-
-    setText(
-      'dashboardPercent',
-      `${percent}%`
-    );
-
-
-    /* PROGRESS BAR */
-
-    const progressBar = document.getElementById(
-      'dashboardProgress'
-    );
-
-    if (progressBar) {
-      progressBar.style.width = `${percent}%`;
-    }
-
-
-    /* PROGRESS DESCRIPTION */
-
-    setText(
-      'dashboardProgressText',
-      `${completed} of 365 daily studies completed`
-    );
-
-  } catch (error) {
-    console.error(
-      'Dashboard statistics error:',
-      error
-    );
-
-    toast(
-      friendlyAuthError(error)
-    );
+  if (streakLarge) {
+    streakLarge.innerHTML =
+      `${streak} <small>day streak</small>`;
   }
 }
 
-
-/* =========================================
-   VERSE OF THE DAY
-========================================= */
-
 async function loadHomepageVerse() {
-  const verseText = document.getElementById(
-    'dashboardVerseText'
-  );
-
+  const verseText = document.getElementById('dashboardVerseText');
   const verseReference = document.getElementById(
     'dashboardVerseReference'
   );
 
-  if (!verseText || !verseReference) {
-    return;
-  }
+  if (!verseText || !verseReference) return;
 
   try {
     const reference = todayPlanReference();
-
-    const passage = await fetchChapterData(
-      reference,
-      'NKJV'
-    );
-
-    const verse = selectKeyVerse(
-      passage.verses
-    );
+    const passage = await fetchChapterData(reference, 'NKJV');
+    const verse = selectKeyVerse(passage.verses);
 
     if (!verse) {
-      throw new Error(
-        'No verse was returned for today.'
-      );
+      throw new Error('No verse was returned for today.');
     }
 
-
-    const quote = `“${verse.text}”`;
-
-    const formattedReference =
-      `${passage.reference}:${verse.number} (NKJV)`;
-
-
-    verseText.textContent = quote;
+    verseText.textContent = `“${verse.text}”`;
 
     verseReference.textContent =
-      formattedReference;
+      `${passage.reference}:${verse.number} (NKJV)`;
 
   } catch (error) {
-    console.error(
-      'Verse of the Day error:',
-      error
-    );
-
     verseText.textContent =
-      error.message ||
-      'Unable to load today’s Scripture.';
+      error.message || 'Unable to load today’s Scripture.';
 
     verseReference.textContent = '';
+    console.error('Dashboard verse:', error);
   }
 }
 
+function setupQuickActions() {
+  const toggle = document.getElementById('quickActionsToggle');
+  const menu = document.getElementById('quickActionsMenu');
+  const backdrop = document.getElementById('quickActionsBackdrop');
+  const close = document.getElementById('quickActionsClose');
 
-/* =========================================
-   INITIALISE DASHBOARD
-========================================= */
+  if (!toggle || !menu || !backdrop || !close) return;
 
-async function initDashboard() {
-  if (
-    document.body.dataset.page !== 'dashboard'
-  ) {
-    return;
+  function openMenu() {
+    menu.classList.add('is-open');
+    backdrop.hidden = false;
+    toggle.classList.add('is-open');
+
+    toggle.setAttribute('aria-expanded', 'true');
+    menu.setAttribute('aria-hidden', 'false');
+
+    document.body.classList.add('quick-actions-open');
   }
 
-  await Promise.all([
-    loadDashboardData(),
-    loadHomepageVerse()
-  ]);
+  function closeMenu() {
+    menu.classList.remove('is-open');
+    backdrop.hidden = true;
+    toggle.classList.remove('is-open');
+
+    toggle.setAttribute('aria-expanded', 'false');
+    menu.setAttribute('aria-hidden', 'true');
+
+    document.body.classList.remove('quick-actions-open');
+  }
+
+  toggle.addEventListener('click', () => {
+    if (menu.classList.contains('is-open')) {
+      closeMenu();
+    } else {
+      openMenu();
+    }
+  });
+
+  close.addEventListener('click', closeMenu);
+  backdrop.addEventListener('click', closeMenu);
+
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') closeMenu();
+  });
+
+  menu.querySelectorAll('a').forEach(link => {
+    link.addEventListener('click', closeMenu);
+  });
 }
 
+function setupThemeToggle() {
+  const button = document.getElementById('themeToggle');
+  if (!button) return;
 
-/* =========================================
-   EXPORTS
-========================================= */
+  let theme = localStorage.getItem('dw-theme') || 'light';
 
-export {
-  initDashboard,
-  loadDashboardData,
-  loadHomepageVerse,
-  calculateStreak,
-  getLagosDate
-};
+  function applyTheme(value) {
+    theme = value;
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('dw-theme', theme);
 
+    const logo = theme === 'dark'
+      ? '../assets/logo1.png'
+      : '../assets/logo2.png';
 
-/* =========================================
-   START DASHBOARD
-========================================= */
+    document.querySelectorAll('[data-theme-logo]').forEach(image => {
+      image.src = logo;
+    });
 
-initDashboard();
+    button.setAttribute(
+      'aria-label',
+      theme === 'dark'
+        ? 'Switch to light mode'
+        : 'Switch to dark mode'
+    );
+  }
+
+  applyTheme(theme);
+
+  button.addEventListener('click', () => {
+    applyTheme(theme === 'dark' ? 'light' : 'dark');
+  });
+}
+
+async function setupLogout() {
+  const button = document.getElementById('topLogoutButton');
+  if (!button) return;
+
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    button.textContent = 'Logging out...';
+
+    try {
+      const sb = await getSupabase();
+      const { error } = await sb.auth.signOut();
+
+      if (error) throw error;
+
+      window.location.replace('../index.html');
+
+    } catch (error) {
+      toast(friendlyAuthError(error));
+      button.disabled = false;
+      button.textContent = 'Log out';
+    }
+  });
+}
+
+export async function initDashboard() {
+  setupQuickActions();
+  setupThemeToggle();
+  setupLogout();
+
+  try {
+    await loadDashboardData();
+  } catch (error) {
+    console.error('Dashboard data:', error);
+    toast(friendlyAuthError(error));
+  }
+
+  await loadHomepageVerse();
+}
+
+document.addEventListener('DOMContentLoaded', initDashboard);
