@@ -161,8 +161,6 @@ function createUsernameCandidates(firstName, lastName) {
     `${first}_${last}2027`
   ];
 
-  // Add numbered alternatives so that five suggestions
-  // can still be found when the common options are taken.
   for (let number = 1; number <= 30; number++) {
     candidates.push(`${base}${number}`);
   }
@@ -224,6 +222,7 @@ function renderUsernameSuggestions(usernames) {
       if (!input) return;
 
       input.value = username;
+
       input.dispatchEvent(
         new Event('input', { bubbles: true })
       );
@@ -306,6 +305,7 @@ async function generateUsernameSuggestions() {
 
 /* =========================================================
    PASSWORD VISIBILITY
+   Consistent eye icon for both password fields.
    ========================================================= */
 
 function initializePasswordToggle(buttonId, inputId, iconId) {
@@ -313,7 +313,12 @@ function initializePasswordToggle(buttonId, inputId, iconId) {
   const input = getElement(inputId);
   const icon = getElement(iconId);
 
-  if (!button || !input) return;
+  if (!button || !input || !icon) return;
+
+  // Keep the same icon in both visibility states.
+  // Only the password field visibility changes.
+  button.setAttribute('aria-label', 'Show password');
+  button.setAttribute('aria-pressed', 'false');
 
   button.addEventListener('click', () => {
     const showing = input.type === 'password';
@@ -330,9 +335,8 @@ function initializePasswordToggle(buttonId, inputId, iconId) {
       String(showing)
     );
 
-    if (icon) {
-      icon.textContent = showing ? '🙈' : '👁';
-    }
+    // Do not replace the login-style icon with emojis.
+    icon.textContent = '◉';
   });
 }
 
@@ -414,7 +418,6 @@ function initializeProfilePicture() {
 
 /* =========================================================
    PROFILE PICTURE DATA URL
-   Retains the optional image during email verification.
    ========================================================= */
 
 function fileToDataURL(file) {
@@ -467,7 +470,6 @@ async function uploadProfilePicture(sb, userId, file) {
 
 /* =========================================================
    SAVE PUBLIC PROFILE AND PRIVATE AGE
-   Age is NEVER saved in the public profiles table.
    ========================================================= */
 
 async function saveUserProfile(sb, user, profileData, pictureFile) {
@@ -516,8 +518,6 @@ async function saveUserProfile(sb, user, profileData, pictureFile) {
     );
   }
 
-  // Public profile: name, username and optional profile picture.
-  // Age is deliberately excluded.
   const publicProfile = {
     id: user.id,
     first_name: firstName,
@@ -541,7 +541,6 @@ async function saveUserProfile(sb, user, profileData, pictureFile) {
     throw profileError;
   }
 
-  // Private profile: only the account owner can access their age.
   const { error: privateProfileError } = await sb
     .from('private_profiles')
     .upsert(
@@ -666,9 +665,6 @@ export async function handleRegisterSubmit(event) {
   try {
     const sb = await getSupabase();
 
-    // Check username availability immediately before signup.
-    // The RPC checks case-insensitive uniqueness while preserving
-    // the capitalization selected by the user.
     const available = await isUsernameAvailable(
       sb,
       registration.username
@@ -680,7 +676,6 @@ export async function handleRegisterSubmit(event) {
       );
     }
 
-    // Retain the optional picture for the verification page.
     let pendingPicture = null;
 
     if (selectedProfilePicture) {
@@ -689,8 +684,6 @@ export async function handleRegisterSubmit(event) {
       );
     }
 
-    // Do not include age in auth metadata.
-    // Age is stored only in private_profiles.
     const metadata = {
       first_name: registration.first_name,
       last_name: registration.last_name,
@@ -725,7 +718,6 @@ export async function handleRegisterSubmit(event) {
       avatar_data: pendingPicture
     };
 
-    // Save registration details temporarily until verification.
     sessionStorage.setItem(
       'dw-pending-profile',
       JSON.stringify(pendingProfile)
@@ -736,7 +728,6 @@ export async function handleRegisterSubmit(event) {
       registration.email
     );
 
-    // If Supabase immediately creates a session, save the profile.
     if (data.session) {
       await saveUserProfile(
         sb,
@@ -765,7 +756,6 @@ export async function handleRegisterSubmit(event) {
       return;
     }
 
-    // Otherwise, proceed to email OTP verification.
     window.location.href =
       `verify.html?email=${encodeURIComponent(registration.email)}`;
 
