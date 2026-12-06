@@ -20,12 +20,21 @@ function getSupabase() {
   if (supabaseClient) return supabaseClient;
 
   if (!window.supabase?.createClient) {
-    throw new Error('Unable to load Supabase. Please refresh the page.');
+    throw new Error(
+      'Supabase library was not loaded. Please refresh the page.'
+    );
   }
 
   supabaseClient = window.supabase.createClient(
     SUPABASE_URL,
-    SUPABASE_KEY
+    SUPABASE_KEY,
+    {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true
+      }
+    }
   );
 
   return supabaseClient;
@@ -39,7 +48,6 @@ function getSupabase() {
 function getElement(id) {
   return document.getElementById(id);
 }
-
 
 function setText(id, value) {
   const element = getElement(id);
@@ -60,7 +68,6 @@ function getCurrentTheme() {
     'light';
 }
 
-
 function refreshThemeLogos() {
   const theme = getCurrentTheme();
 
@@ -70,7 +77,6 @@ function refreshThemeLogos() {
       : '../assets/logo2.png';
   });
 }
-
 
 function initializeTheme() {
   let currentTheme = getCurrentTheme();
@@ -119,7 +125,10 @@ function initializeTheme() {
 function showToast(message) {
   const container = getElement('toastContainer');
 
-  if (!container) return;
+  if (!container) {
+    console.warn(message);
+    return;
+  }
 
   const toast = document.createElement('div');
 
@@ -172,11 +181,6 @@ function calculateStreak(dates) {
 
   let dateKey = getLocalDateKey(currentDate);
 
-  /*
-    If the user has not attended today,
-    check whether they attended yesterday.
-  */
-
   if (!recordedDates.has(dateKey)) {
     currentDate.setDate(currentDate.getDate() - 1);
     dateKey = getLocalDateKey(currentDate);
@@ -222,7 +226,6 @@ function createAttendanceItem(record) {
   return item;
 }
 
-
 function displayAttendanceHistory(records) {
   const history = getElement('attendanceHistory');
 
@@ -256,10 +259,7 @@ async function loadAttendancePage() {
   try {
     const sb = getSupabase();
 
-    const {
-      data,
-      error
-    } = await sb
+    const { data, error } = await sb
       .from('attendance')
       .select('study_date, chapter_reference, created_at')
       .eq('user_id', currentUser.id)
@@ -272,7 +272,6 @@ async function loadAttendancePage() {
     const records = data || [];
 
     const count = records.length;
-
     const rate = Math.round((count / 365) * 100);
 
     const streak = calculateStreak(
@@ -292,6 +291,8 @@ async function loadAttendancePage() {
       history.textContent =
         error.message || 'Unable to load attendance history.';
     }
+
+    showToast('Unable to load your attendance history.');
   }
 }
 
@@ -338,16 +339,20 @@ async function checkAuthentication() {
   try {
     const sb = getSupabase();
 
-    const {
-      data,
-      error
-    } = await sb.auth.getSession();
+    const { data, error } = await sb.auth.getSession();
 
-    if (error) throw error;
+    if (error) {
+      throw error;
+    }
 
-    const session = data.session;
+    const session = data?.session;
 
-    if (!session) {
+    /*
+      Only redirect when Supabase confirms
+      that there is no active login session.
+    */
+
+    if (!session?.user) {
       window.location.replace('../auth/login.html');
       return;
     }
@@ -359,11 +364,14 @@ async function checkAuthentication() {
   } catch (error) {
     console.error('Authentication error:', error);
 
-    showToast('Unable to verify your session. Please log in again.');
+    /*
+      Do not redirect on temporary errors.
+      This prevents unnecessary login loops.
+    */
 
-    setTimeout(() => {
-      window.location.replace('../auth/login.html');
-    }, 1200);
+    showToast(
+      'Unable to verify your session. Please refresh the page.'
+    );
   }
 }
 
