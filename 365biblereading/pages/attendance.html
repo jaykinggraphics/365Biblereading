@@ -1,1 +1,184 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#542407"><title>Attendance — Daily Word</title><link rel="icon" href="../assets/Logo%20Extension.png"><link rel="stylesheet" href="../assets/styles.css"></head><body data-page="attendance"><div id="app"></div><script src="../assets/app.js"></script></body></html>
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#542407">
+  <title>Attendance — Daily Word</title>
+
+  <link rel="icon" href="../assets/Logo%20Extension.png">
+  <link rel="stylesheet" href="../css/attendance.css">
+</head>
+
+<body data-page="attendance">
+
+  <div class="app-layout">
+
+    <aside class="sidebar">
+      <a class="brand" href="../pages/dashboard.html">
+        <img data-theme-logo src="../assets/logo2.png" alt="Daily Word">
+      </a>
+
+      <div class="nav-caption">YOUR SPACE</div>
+
+      <nav class="sidebar-links">
+        <a class="nav-link" href="dashboard.html">
+          <span class="nav-icon">⌂</span>
+          <span>Home</span>
+        </a>
+
+        <a class="nav-link" href="study.html">
+          <span class="nav-icon">▤</span>
+          <span>Study</span>
+        </a>
+
+        <a class="nav-link" href="notes.html">
+          <span class="nav-icon">▧</span>
+          <span>Notes</span>
+        </a>
+
+        <a class="nav-link active" href="attendance.html">
+          <span class="nav-icon">✓</span>
+          <span>Attend</span>
+        </a>
+
+        <a class="nav-link" href="community.html">
+          <span class="nav-icon">♧</span>
+          <span>Community</span>
+        </a>
+      </nav>
+
+      <a class="profile-shortcut" href="profile.html">
+        <span class="avatar-placeholder">●</span>
+        <span>
+          <b>My profile</b>
+          <small>Account settings</small>
+        </span>
+      </a>
+    </aside>
+
+    <main class="main">
+
+      <header class="topbar">
+
+        <a class="top-brand-mobile" href="dashboard.html">
+          <img data-theme-logo src="../assets/logo2.png" alt="Daily Word">
+        </a>
+
+        <div class="top-title">Attendance</div>
+
+        <div class="top-actions">
+          <button
+            class="theme-toggle"
+            id="themeToggle"
+            type="button"
+            aria-label="Switch colour theme">
+            <span class="sun">☼</span>
+            <span class="moon">☾</span>
+          </button>
+
+          <a class="top-avatar" href="profile.html" aria-label="Open profile">
+            ●
+          </a>
+
+          <button class="secondary-btn top-logout" id="logoutButton" type="button">
+            Log out
+          </button>
+        </div>
+
+      </header>
+
+      <section class="content">
+
+        <div class="page-intro">
+          <div class="eyebrow">YOUR 2027 JOURNEY</div>
+          <h1>My Attendance</h1>
+          <p>Your study attendance history.</p>
+        </div>
+
+        <div class="stats">
+
+          <article class="card stat">
+            <span class="stat-symbol">✓</span>
+            <div>
+              <small>Days attended</small>
+              <strong id="attendanceCount">0 / 365</strong>
+            </div>
+          </article>
+
+          <article class="card stat">
+            <span class="stat-symbol">↗</span>
+            <div>
+              <small>Current streak</small>
+              <strong id="attendanceStreak">0 days</strong>
+            </div>
+          </article>
+
+          <article class="card stat">
+            <span class="stat-symbol">%</span>
+            <div>
+              <small>Attendance rate</small>
+              <strong id="attendanceRate">0%</strong>
+            </div>
+          </article>
+
+        </div>
+
+        <section class="card attendance-card">
+
+          <div class="section-heading">
+            <div>
+              <h2>Attendance history</h2>
+              <p>Keep track of the days you have spent in God's Word.</p>
+            </div>
+            <span class="attendance-tag">2027</span>
+          </div>
+
+          <div id="attendanceHistory" class="attendance-history">
+            <div class="attendance-loading">Loading attendance...</div>
+          </div>
+
+        </section>
+
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+
+      <a class="nav-link" href="dashboard.html">
+        <span class="nav-icon">⌂</span>
+        <span>Home</span>
+      </a>
+
+      <a class="nav-link" href="study.html">
+        <span class="nav-icon">▤</span>
+        <span>Study</span>
+      </a>
+
+      <a class="nav-link" href="notes.html">
+        <span class="nav-icon">▧</span>
+        <span>Notes</span>
+      </a>
+
+      <a class="nav-link active" href="attendance.html">
+        <span class="nav-icon">✓</span>
+        <span>Attend</span>
+      </a>
+
+      <a class="nav-link" href="community.html">
+        <span class="nav-icon">♧</span>
+        <span>Community</span>
+      </a>
+
+    </nav>
+
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/attendance.js"></script>
+
+</body>
+</html>
