@@ -1,458 +1,249 @@
 
-/* =========================================================
-   DAILY WORD — LOGIN MODULE
-   File: js/auth/login.js
-   ========================================================= */
-
 import { getSupabase } from '../supabase.js';
 import { friendlyAuthError } from '../helpers.js';
 
+const IDLE_KEY = 'dw-last-activity';
 
-/* =========================================================
-   CAPTCHA SETTINGS
-   ========================================================= */
-
+const CAPTCHA_CHARACTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CAPTCHA_LENGTH = 6;
 
-const CAPTCHA_CHARACTERS =
-  'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-
-let captchaAnswer = '';
-
-
-/* =========================================================
-   LOGIN MESSAGE
-   ========================================================= */
-
-function showLoginMessage(message, isError = true) {
-
-  const box = document.getElementById('authMessage');
-
-  if (!box) return;
-
-  box.hidden = false;
-  box.textContent = message;
-
-  box.classList.toggle('error', isError);
-  box.classList.toggle('success', !isError);
-
-}
-
-
-/* =========================================================
-   GENERATE CAPTCHA
-   ========================================================= */
+let captchaCode = '';
 
 function generateCaptcha() {
-
-  let code = '';
+  captchaCode = '';
 
   for (let i = 0; i < CAPTCHA_LENGTH; i++) {
-
     const randomIndex = Math.floor(
       Math.random() * CAPTCHA_CHARACTERS.length
     );
 
-    code += CAPTCHA_CHARACTERS[randomIndex];
-
+    captchaCode += CAPTCHA_CHARACTERS[randomIndex];
   }
-
-  captchaAnswer = code;
 
   const display = document.getElementById('captchaDisplay');
 
-  const input = document.getElementById('captchaInput');
-
   if (display) {
-    display.textContent = code;
+    display.textContent = captchaCode;
   }
+
+  const input = document.getElementById('captchaInput');
 
   if (input) {
     input.value = '';
   }
-
 }
 
+function showMessage(message, type = 'error') {
+  const messageElement = document.getElementById('authMessage');
 
-/* =========================================================
-   REFRESH CAPTCHA
-   ========================================================= */
+  if (!messageElement) return;
 
-function refreshCaptcha() {
+  messageElement.textContent = message;
+  messageElement.className = `auth-message ${type}`;
+}
+
+function clearMessage() {
+  const messageElement = document.getElementById('authMessage');
+
+  if (!messageElement) return;
+
+  messageElement.textContent = '';
+  messageElement.className = 'auth-message';
+}
+
+function initializePasswordToggle() {
+  const toggleButton = document.getElementById('togglePassword');
+  const passwordInput = document.getElementById('authPassword');
+  const eyeIcon = document.getElementById('passwordEye');
+
+  if (!toggleButton || !passwordInput) return;
+
+  toggleButton.addEventListener('click', () => {
+    const isPassword = passwordInput.type === 'password';
+
+    passwordInput.type = isPassword ? 'text' : 'password';
+
+    if (eyeIcon) {
+      eyeIcon.textContent = isPassword ? '🙈' : '👁';
+    }
+
+    toggleButton.setAttribute(
+      'aria-label',
+      isPassword ? 'Hide password' : 'Show password'
+    );
+  });
+}
+
+function initializeCaptcha() {
+  const refreshButton = document.getElementById('refreshCaptcha');
 
   generateCaptcha();
 
-}
-
-
-/* =========================================================
-   PASSWORD VISIBILITY
-   ========================================================= */
-
-function togglePasswordVisibility() {
-
-  const passwordInput =
-    document.getElementById('authPassword');
-
-  const toggleButton =
-    document.getElementById('togglePassword');
-
-  const eye =
-    document.getElementById('passwordEye');
-
-  if (!passwordInput || !toggleButton) return;
-
-
-  const isHidden = passwordInput.type === 'password';
-
-  passwordInput.type = isHidden
-    ? 'text'
-    : 'password';
-
-  toggleButton.setAttribute(
-    'aria-label',
-    isHidden ? 'Hide password' : 'Show password'
-  );
-
-  toggleButton.setAttribute(
-    'aria-pressed',
-    String(isHidden)
-  );
-
-  if (eye) {
-    eye.textContent = isHidden ? '◎' : '◉';
+  if (refreshButton) {
+    refreshButton.addEventListener('click', () => {
+      generateCaptcha();
+      clearMessage();
+    });
   }
-
 }
 
-
-/* =========================================================
-   BUTTON STATE
-   ========================================================= */
-
-function setButtonState(button, loading) {
-
-  if (!button) return;
-
-  button.disabled = loading;
-
-  button.textContent = loading
-    ? 'Logging in...'
-    : 'Log in';
-
-}
-
-
-/* =========================================================
-   IDENTIFY EMAIL ADDRESS
-   ========================================================= */
-
-function isEmailAddress(value) {
-
+function isEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-
 }
 
-
-/* =========================================================
-   EMAIL LOGIN
-   ========================================================= */
-
-async function loginWithEmail(sb, email, password) {
-
-  const { data, error } =
-    await sb.auth.signInWithPassword({
-
-      email,
+async function authenticateUser(identifier, password, sb) {
+  // EMAIL LOGIN
+  if (isEmail(identifier)) {
+    const { data, error } = await sb.auth.signInWithPassword({
+      email: identifier,
       password
-
     });
 
-  if (error) {
-    throw error;
-  }
+    if (error) throw error;
 
-  return data.session;
-
-}
-
-
-/* =========================================================
-   USERNAME LOGIN
-   Uses the username-login Supabase Edge Function.
-   ========================================================= */
-
-async function loginWithUsername(sb, username, password) {
-
-  const { data, error } = await sb.functions.invoke(
-    'username-login',
-    {
-      body: {
-        username: username.trim().toLowerCase(),
-        password
-      }
+    if (!data.session) {
+      throw new Error('Unable to establish your login session.');
     }
-  );
 
+    return data.session;
+  }
+
+  // USERNAME LOGIN
+  // IMPORTANT: Preserve the exact capitalization entered.
+  const { data, error } = await sb.functions.invoke('username-login', {
+    body: {
+      username: identifier.trim(),
+      password
+    }
+  });
 
   if (error) {
     throw error;
   }
 
-
-  if (!data) {
-
+  if (!data?.access_token || !data?.refresh_token) {
     throw new Error(
-      'Unable to complete username login. Please try again.'
+      data?.error || 'Invalid username or password.'
     );
-
   }
 
-
-  /*
-    The Edge Function returns:
-    access_token
-    refresh_token
-    expires_in
-    expires_at
-    token_type
-  */
-
-  const sessionData = data.session || data;
-
-
-  if (
-    !sessionData.access_token ||
-    !sessionData.refresh_token
-  ) {
-
-    throw new Error(
-      'The username login service returned an invalid session.'
-    );
-
-  }
-
-
-  /* Establish the Supabase browser session */
-
-  const { data: sessionResult, error: sessionError } =
+  // Establish a normal Supabase Auth session.
+  const { data: sessionData, error: sessionError } =
     await sb.auth.setSession({
-
-      access_token: sessionData.access_token,
-
-      refresh_token: sessionData.refresh_token
-
+      access_token: data.access_token,
+      refresh_token: data.refresh_token
     });
 
+  if (sessionError) throw sessionError;
 
-  if (sessionError) {
-    throw sessionError;
+  if (!sessionData.session) {
+    throw new Error('Unable to establish your login session.');
   }
 
-
-  return sessionResult.session;
-
+  return sessionData.session;
 }
 
-
-/* =========================================================
-   LOGIN SUBMISSION
-   ========================================================= */
-
-export async function handleLoginSubmit(event) {
-
+async function handleLoginSubmit(event) {
   event.preventDefault();
 
+  clearMessage();
 
   const form = event.currentTarget;
 
-  const button =
-    document.getElementById('authSubmit');
+  const identifierInput = document.getElementById('authIdentifier');
+  const passwordInput = document.getElementById('authPassword');
+  const captchaInput = document.getElementById('captchaInput');
+  const submitButton = document.getElementById('authSubmit');
 
-  const identifier =
-    String(
-      document.getElementById('authIdentifier')?.value || ''
-    ).trim();
+  if (
+    !identifierInput ||
+    !passwordInput ||
+    !captchaInput ||
+    !submitButton
+  ) {
+    return;
+  }
 
-  const password =
-    String(
-      document.getElementById('authPassword')?.value || ''
-    );
+  const identifier = identifierInput.value.trim();
+  const password = passwordInput.value;
+  const enteredCaptcha = captchaInput.value.trim().toUpperCase();
 
-  const captchaInput =
-    String(
-      document.getElementById('captchaInput')?.value || ''
-    ).trim().toUpperCase();
+  if (!identifier || !password) {
+    showMessage('Please enter your username or email and password.');
+    return;
+  }
 
+  // CAPTCHA VALIDATION
+  if (enteredCaptcha !== captchaCode) {
+    generateCaptcha();
 
-  /* Validate required fields */
-
-  if (!identifier || !password || !captchaInput) {
-
-    showLoginMessage(
-      'Please complete all the required fields.'
+    showMessage(
+      'Incorrect verification code. Please try again with the new code.'
     );
 
     return;
-
   }
 
-
-  /* Validate CAPTCHA */
-
-  if (captchaInput !== captchaAnswer) {
-
-    showLoginMessage(
-      'The security code is incorrect. Please try the new code.'
-    );
-
-    refreshCaptcha();
-
-    return;
-
-  }
-
-
-  setButtonState(button, true);
-
+  submitButton.disabled = true;
+  submitButton.textContent = 'Logging in...';
 
   try {
-
     const sb = await getSupabase();
 
-    let session = null;
+    const session = await authenticateUser(
+      identifier,
+      password,
+      sb
+    );
 
-
-    /* Choose the correct login method */
-
-    if (isEmailAddress(identifier)) {
-
-      session = await loginWithEmail(
-        sb,
-        identifier.toLowerCase(),
-        password
-      );
-
-    } else {
-
-      session = await loginWithUsername(
-        sb,
-        identifier,
-        password
-      );
-
+    if (!session?.user) {
+      throw new Error('Login could not be completed. Please try again.');
     }
 
+    // Reset idle timeout after successful login.
+    localStorage.setItem(IDLE_KEY, String(Date.now()));
 
-    /* Confirm successful authentication */
+    showMessage('Login successful! Redirecting...', 'success');
 
-    if (!session) {
+    // Prevent another submission while redirecting.
+    submitButton.textContent = 'Success!';
 
-      throw new Error(
-        'Login was successful, but no active session was created. Please try again.'
-      );
-
-    }
-
-
-    /* Reset the three-hour inactivity period */
-
-    localStorage.setItem(
-      'dw-last-activity',
-      String(Date.now())
-    );
-
-
-    showLoginMessage(
-      'Login successful. Redirecting to your dashboard...',
-      false
-    );
-
-
-    window.location.replace(
-      '../pages/dashboard.html'
-    );
-
+    window.location.replace('../pages/dashboard.html');
 
   } catch (error) {
-
     console.error('Login error:', error);
 
-    showLoginMessage(
-      friendlyAuthError(error)
-    );
+    const message =
+      error?.message === 'Invalid username or password.'
+        ? 'Incorrect username/email or password.'
+        : friendlyAuthError(error);
 
+    showMessage(message || 'Incorrect username/email or password.');
 
-    /* Give the user a fresh CAPTCHA after a failed attempt */
+    // Generate a fresh CAPTCHA after an unsuccessful login.
+    generateCaptcha();
 
-    refreshCaptcha();
-
-    setButtonState(button, false);
-
+    submitButton.disabled = false;
+    submitButton.textContent = 'Log In';
   }
-
 }
 
+function initializeLogin() {
+  const loginForm = document.getElementById('authForm');
 
-/* =========================================================
-   INITIALISE LOGIN PAGE
-   ========================================================= */
-
-export function initLogin() {
-
-  const form =
-    document.getElementById('authForm');
-
-  if (!form) return;
-
-
-  /* Generate the first CAPTCHA */
-
-  generateCaptcha();
-
-
-  /* CAPTCHA refresh button */
-
-  const refreshButton =
-    document.getElementById('refreshCaptcha');
-
-  if (refreshButton) {
-
-    refreshButton.addEventListener(
-      'click',
-      refreshCaptcha
-    );
-
+  if (!loginForm) {
+    console.error('Login form not found.');
+    return;
   }
 
+  initializePasswordToggle();
+  initializeCaptcha();
 
-  /* Password visibility button */
-
-  const passwordButton =
-    document.getElementById('togglePassword');
-
-  if (passwordButton) {
-
-    passwordButton.addEventListener(
-      'click',
-      togglePasswordVisibility
-    );
-
-  }
-
-
-  /* Login form submission */
-
-  form.addEventListener(
-    'submit',
-    handleLoginSubmit
-  );
-
+  loginForm.addEventListener('submit', handleLoginSubmit);
 }
 
-
-/* =========================================================
-   START LOGIN MODULE
-   ========================================================= */
-
-initLogin();
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initializeLogin);
+} else {
+  initializeLogin();
+}
