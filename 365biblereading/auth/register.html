@@ -1,300 +1,350 @@
 
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#542407">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#542407">
 
-  <title>Create account — 365 Bible Reading</title>
+<title>Create Account — 365 Bible Reading</title>
 
-  <link rel="icon" href="../assets/Logo%20Extension.png">
-  <link rel="stylesheet" href="../assets/styles.css">
+<link rel="icon" href="../assets/Logo%20Extension.png">
+<link rel="stylesheet" href="../assets/styles.css">
 </head>
 
 <body data-page="register">
 
-  <main class="auth-wrap">
+<main class="auth-wrap">
 
-    <a class="brand" href="../index.html">
-      <img
-        data-theme-logo
-        src="../assets/logo2.png"
-        alt="365 Bible Reading">
-    </a>
+  <!-- BRAND LOGO -->
 
-    <button
-      class="theme-toggle auth-theme-toggle"
-      id="themeToggle"
-      type="button"
-      aria-label="Switch colour theme">
-      <span class="sun">☼</span>
-      <span class="moon">☾</span>
-    </button>
-
-    <section class="auth-card">
-
-      <h1>Create your account</h1>
-
-      <p>
-        Create your profile and join us on this 365-day
-        Bible reading journey.
-      </p>
-
-      <form id="authForm" enctype="multipart/form-data">
-
-        <!-- FIRST NAME -->
-
-        <label class="form-label" for="authFirstName">
-          First name
-        </label>
-
-        <input
-          class="field"
-          type="text"
-          name="first_name"
-          id="authFirstName"
-          placeholder="Your first name"
-          autocomplete="given-name"
-          required>
+  <a class="brand" href="../index.html">
+    <img
+      data-theme-logo
+      src="../assets/logo2.png"
+      alt="365 Bible Reading"
+    >
+  </a>
 
 
-        <!-- LAST NAME -->
+  <!-- PAGE HEADING -->
 
-        <label class="form-label" for="authLastName">
-          Last name
-        </label>
+  <header class="register-heading" style="text-align:center; margin:28px 0 24px;">
 
-        <input
-          class="field"
-          type="text"
-          name="last_name"
-          id="authLastName"
-          placeholder="Your last name"
-          autocomplete="family-name"
-          required>
+    <h1 style="margin-bottom:8px;">
+      Welcome to 365 Daily Bible Reading
+    </h1>
 
+    <p style="margin:0;">
+      Create your profile and join us on this 365-day Bible reading journey.
+    </p>
 
-        <!-- USERNAME -->
-
-        <label class="form-label" for="authUsername">
-          Username
-        </label>
-
-        <input
-          class="field"
-          type="text"
-          name="username"
-          id="authUsername"
-          placeholder="Choose your username"
-          autocomplete="username"
-          minlength="3"
-          maxlength="30"
-          pattern="[A-Za-z0-9._@-]{3,30}"
-          title="Use 3–30 characters: letters, numbers, periods, underscores, @ or hyphens."
-          autocapitalize="off"
-          spellcheck="false"
-          required>
-
-        <small class="field-hint">
-          Choose one of the suggestions below or type your own.
-          You can use letters, numbers, periods, underscores,
-          @ and hyphens.
-        </small>
-
-        <div
-          id="usernameSuggestions"
-          class="username-suggestions"
-          aria-live="polite"
-          hidden>
-
-          <p class="field-hint">
-            Suggested usernames:
-          </p>
-
-          <div id="usernameSuggestionList"></div>
-
-          <small
-            id="usernameSuggestionStatus"
-            class="field-hint">
-          </small>
-
-        </div>
+  </header>
 
 
-        <!-- PROFILE PICTURE -->
+  <!-- THEME TOGGLE -->
 
-        <label class="form-label" for="authProfilePicture">
-          Profile picture
-          <span class="field-hint">(Optional)</span>
-        </label>
-
-        <div class="profile-picture-upload">
-
-          <div
-            id="profilePicturePreview"
-            class="profile-picture-preview"
-            hidden>
-
-            <img
-              id="profilePictureImage"
-              src=""
-              alt="Profile picture preview">
-
-          </div>
-
-          <input
-            class="field"
-            type="file"
-            name="profile_picture"
-            id="authProfilePicture"
-            accept="image/png,image/jpeg,image/webp">
-
-          <small class="field-hint">
-            Upload a picture for your profile. You can skip this
-            if you prefer to use the default profile picture.
-          </small>
-
-        </div>
+  <button
+    class="theme-toggle auth-theme-toggle"
+    id="themeToggle"
+    type="button"
+    aria-label="Switch colour theme"
+  >
+    <span class="sun">☼</span>
+    <span class="moon">☾</span>
+  </button>
 
 
-        <!-- EMAIL -->
+  <!-- REGISTRATION CARD -->
 
-        <label class="form-label" for="authEmail">
-          Email address
-        </label>
+  <section class="auth-card">
 
-        <input
-          class="field"
-          type="email"
-          name="email"
-          id="authEmail"
-          placeholder="you@example.com"
-          autocomplete="email"
-          required>
+    <h2>Create your account</h2>
 
+    <form id="authForm">
 
-        <!-- AGE -->
+      <!-- FIRST NAME -->
 
-        <label class="form-label" for="authAge">
-          Age
-        </label>
+      <label class="form-label" for="authFirstName">
+        First name
+      </label>
 
-        <input
-          class="field"
-          type="number"
-          name="age"
-          id="authAge"
-          placeholder="Enter your age"
-          min="1"
-          max="120"
-          inputmode="numeric"
-          required>
-
-        <small class="field-hint">
-          Your age is private. It will only be visible to you
-          in your personal profile and will not be displayed
-          to other community members.
-        </small>
+      <input
+        class="field"
+        id="authFirstName"
+        name="first_name"
+        type="text"
+        required
+        autocomplete="given-name"
+        placeholder="Enter your first name"
+      >
 
 
-        <!-- PASSWORD -->
+      <!-- LAST NAME -->
 
-        <label class="form-label" for="authPassword">
-          Password
-        </label>
+      <label class="form-label" for="authLastName">
+        Last name
+      </label>
 
-        <div class="password-field-wrap">
-
-          <input
-            class="field"
-            type="password"
-            name="password"
-            id="authPassword"
-            placeholder="Create a password"
-            autocomplete="new-password"
-            minlength="6"
-            required>
-
-          <button
-            class="password-toggle"
-            id="togglePassword"
-            type="button"
-            aria-label="Show password"
-            aria-pressed="false">
-
-            <span id="passwordEye" aria-hidden="true">👁</span>
-
-          </button>
-
-        </div>
+      <input
+        class="field"
+        id="authLastName"
+        name="last_name"
+        type="text"
+        required
+        autocomplete="family-name"
+        placeholder="Enter your last name"
+      >
 
 
-        <!-- CONFIRM PASSWORD -->
+      <!-- USERNAME -->
 
-        <label class="form-label" for="authConfirmPassword">
-          Confirm password
-        </label>
+      <label class="form-label" for="authUsername">
+        Username
+      </label>
 
-        <div class="password-field-wrap">
+      <input
+        class="field"
+        id="authUsername"
+        name="username"
+        type="text"
+        required
+        minlength="3"
+        maxlength="30"
+        pattern="[A-Za-z0-9._@-]{3,30}"
+        autocomplete="username"
+        autocapitalize="off"
+        spellcheck="false"
+        placeholder="Choose a username"
+      >
 
-          <input
-            class="field"
-            type="password"
-            name="confirm_password"
-            id="authConfirmPassword"
-            placeholder="Enter your password again"
-            autocomplete="new-password"
-            minlength="6"
-            required>
+      <div
+        id="usernameSuggestions"
+        hidden
+        style="margin-top:10px;"
+      >
 
-          <button
-            class="password-toggle"
-            id="toggleConfirmPassword"
-            type="button"
-            aria-label="Show confirm password"
-            aria-pressed="false">
-
-            <span id="confirmPasswordEye" aria-hidden="true">👁</span>
-
-          </button>
-
-        </div>
-
-
-        <!-- MESSAGE -->
-
-        <p
-          id="authMessage"
-          class="auth-message"
-          role="alert"
-          aria-live="polite"
-          hidden>
+        <p style="font-size:13px; margin:0 0 9px;">
+          Available username suggestions:
         </p>
 
+        <div
+          id="usernameSuggestionList"
+          style="
+            display:flex;
+            flex-wrap:wrap;
+            gap:8px;
+          "
+        ></div>
 
-        <!-- SUBMIT -->
+        <p
+          id="usernameSuggestionStatus"
+          style="font-size:12px; margin:8px 0 0;"
+          aria-live="polite"
+        ></p>
 
-        <button
-          class="primary-btn full-btn"
-          id="authSubmit"
-          type="submit">
-          Create account
-        </button>
-
-      </form>
-
-
-      <div class="auth-switch">
-        Already have an account?
-        <a href="login.html">Log in</a>
       </div>
 
-    </section>
 
-  </main>
+      <!-- PROFILE PICTURE -->
 
-  <script type="module" src="../js/auth/register.js"></script>
+      <label class="form-label" for="authProfilePicture">
+        Profile picture <span style="font-weight:400;">(Optional)</span>
+      </label>
+
+      <input
+        class="field"
+        id="authProfilePicture"
+        name="profile_picture"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+      >
+
+      <div
+        id="profilePicturePreview"
+        hidden
+        style="margin-top:12px;"
+      >
+
+        <img
+          id="profilePictureImage"
+          src=""
+          alt="Profile picture preview"
+          style="
+            width:85px;
+            height:85px;
+            object-fit:cover;
+            border-radius:50%;
+            border:2px solid var(--blue, #71340f);
+          "
+        >
+
+      </div>
+
+
+      <!-- EMAIL -->
+
+      <label class="form-label" for="authEmail">
+        Email address
+      </label>
+
+      <input
+        class="field"
+        id="authEmail"
+        name="email"
+        type="email"
+        required
+        autocomplete="email"
+        placeholder="Enter your email address"
+      >
+
+
+      <!-- AGE -->
+
+      <label class="form-label" for="authAge">
+        Age
+      </label>
+
+      <input
+        class="field"
+        id="authAge"
+        name="age"
+        type="number"
+        required
+        min="1"
+        max="120"
+        placeholder="Enter your age"
+      >
+
+      <p style="font-size:12px; margin:6px 0 0;">
+        Your age is private and will not be displayed on your public profile.
+      </p>
+
+
+      <!-- PASSWORD -->
+
+      <label class="form-label" for="authPassword">
+        Password
+      </label>
+
+      <div style="position:relative;">
+
+        <input
+          class="field"
+          id="authPassword"
+          name="password"
+          type="password"
+          required
+          minlength="6"
+          autocomplete="new-password"
+          placeholder="Create a password"
+          style="padding-right:55px;"
+        >
+
+        <button
+          type="button"
+          id="togglePassword"
+          aria-label="Show password"
+          aria-pressed="false"
+          style="
+            position:absolute;
+            right:12px;
+            top:50%;
+            transform:translateY(-50%);
+            border:0;
+            background:transparent;
+            cursor:pointer;
+            font-size:19px;
+            padding:5px;
+          "
+        >
+          <span id="passwordEye">◉</span>
+        </button>
+
+      </div>
+
+
+      <!-- CONFIRM PASSWORD -->
+
+      <label class="form-label" for="authConfirmPassword">
+        Confirm password
+      </label>
+
+      <div style="position:relative;">
+
+        <input
+          class="field"
+          id="authConfirmPassword"
+          name="confirm_password"
+          type="password"
+          required
+          minlength="6"
+          autocomplete="new-password"
+          placeholder="Enter your password again"
+          style="padding-right:55px;"
+        >
+
+        <button
+          type="button"
+          id="toggleConfirmPassword"
+          aria-label="Show password"
+          aria-pressed="false"
+          style="
+            position:absolute;
+            right:12px;
+            top:50%;
+            transform:translateY(-50%);
+            border:0;
+            background:transparent;
+            cursor:pointer;
+            font-size:19px;
+            padding:5px;
+          "
+        >
+          <span id="confirmPasswordEye">◉</span>
+        </button>
+
+      </div>
+
+
+      <!-- REGISTRATION MESSAGE -->
+
+      <p
+        id="authMessage"
+        class="auth-message"
+        role="alert"
+        aria-live="polite"
+        hidden
+      ></p>
+
+
+      <!-- CREATE ACCOUNT BUTTON -->
+
+      <button
+        class="primary-btn full-btn"
+        id="authSubmit"
+        type="submit"
+      >
+        Create account
+      </button>
+
+    </form>
+
+
+    <!-- LOGIN LINK -->
+
+    <div class="auth-switch">
+      Already have an account?
+      <a href="login.html">Log in</a>
+    </div>
+
+  </section>
+
+</main>
+
+
+<script type="module" src="../js/auth/register.js"></script>
 
 </body>
 </html>
