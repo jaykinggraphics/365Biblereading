@@ -1,16 +1,143 @@
 
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#542407">
-<title>Create account — 365 Bible Reading</title>
-<link rel="icon" href="../assets/Logo%20Extension.png">
-<link rel="stylesheet" href="../assets/styles.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#542407">
+
+  <title>Create account — 365 Bible Reading</title>
+
+  <link rel="icon" href="../assets/Logo%20Extension.png">
+  <link rel="stylesheet" href="../assets/styles.css">
 </head>
+
 <body data-page="register">
-<div id="app"></div>
-<script src="../assets/app.js"></script>
+
+  <main class="auth-wrap">
+
+    <a class="brand" href="../index.html">
+      <img
+        data-theme-logo
+        src="../assets/logo2.png"
+        alt="365 Bible Reading">
+    </a>
+
+    <button
+      class="theme-toggle auth-theme-toggle"
+      id="themeToggle"
+      type="button"
+      aria-label="Switch colour theme">
+      <span class="sun">☼</span>
+      <span class="moon">☾</span>
+    </button>
+
+    <section class="auth-card">
+
+      <h1>Create your account</h1>
+
+      <p>
+        Create an account to access daily studies, notes,
+        attendance and the community.
+      </p>
+
+      <form id="authForm">
+
+        <label class="form-label" for="authFullName">
+          Full name
+        </label>
+
+        <input
+          class="field"
+          type="text"
+          name="full_name"
+          id="authFullName"
+          placeholder="Your full name"
+          autocomplete="name"
+          required>
+
+
+        <label class="form-label" for="authUsername">
+          Username
+        </label>
+
+        <input
+          class="field"
+          type="text"
+          name="username"
+          id="authUsername"
+          placeholder="Choose a username"
+          autocomplete="username"
+          minlength="3"
+          maxlength="30"
+          pattern="[A-Za-z0-9._@-]{3,30}"
+          title="Use 3–30 characters: letters, numbers, periods, underscores, @ or hyphens."
+          required>
+
+        <small class="field-hint">
+          You can use letters, numbers, periods, underscores,
+          @ and hyphens.
+        </small>
+
+
+        <label class="form-label" for="authEmail">
+          Email address
+        </label>
+
+        <input
+          class="field"
+          type="email"
+          name="email"
+          id="authEmail"
+          placeholder="you@example.com"
+          autocomplete="email"
+          required>
+
+
+        <label class="form-label" for="authPassword">
+          Password
+        </label>
+
+        <input
+          class="field"
+          type="password"
+          name="password"
+          id="authPassword"
+          placeholder="Create a password"
+          autocomplete="new-password"
+          minlength="6"
+          required>
+
+
+        <p
+          id="authMessage"
+          class="auth-message"
+          role="alert"
+          aria-live="polite"
+          hidden>
+        </p>
+
+
+        <button
+          class="primary-btn full-btn"
+          id="authSubmit"
+          type="submit">
+          Create account
+        </button>
+
+      </form>
+
+
+      <div class="auth-switch">
+        Already have an account?
+        <a href="login.html">Log in</a>
+      </div>
+
+    </section>
+
+  </main>
+
+  <script type="module" src="../js/auth/register.js"></script>
+
 </body>
 </html>
