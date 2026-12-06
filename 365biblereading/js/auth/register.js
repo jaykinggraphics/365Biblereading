@@ -115,7 +115,10 @@ async function isUsernameAvailable(sb, username) {
 
   if (error) {
     console.error('Username availability error:', error);
-    throw new Error('Unable to check username availability. Please try again.');
+
+    throw new Error(
+      'Unable to check username availability. Please try again.'
+    );
   }
 
   return data === true;
@@ -129,7 +132,7 @@ async function isUsernameAvailable(sb, username) {
 function cleanUsernamePart(value) {
   return String(value || '')
     .trim()
-    .replace(/[^A-Za-z0-9._@-]/g, '');
+    .replace(/[^A-Za-z0-9]/g, '');
 }
 
 function createUsernameCandidates(firstName, lastName) {
@@ -139,21 +142,55 @@ function createUsernameCandidates(firstName, lastName) {
   if (!first || !last) return [];
 
   const base = `${first}${last}`;
+  const firstInitial = first.charAt(0);
+  const lastInitial = last.charAt(0);
 
   const candidates = [
     `${first}.${last}`,
     `${first}${last}`,
     `${first}_${last}`,
+    `${first}-${last}`,
+    `${firstInitial}${last}`,
+    `${first}${lastInitial}`,
+    `${first}.${last}01`,
+    `${first}_${last}01`,
     `${base}01`,
-    `${base}2027`
+    `${base}2027`,
+    `${first}${last}365`,
+    `${first}.${last}2027`,
+    `${first}_${last}2027`
   ];
 
-  return [...new Set(
-    candidates
-      .map(value => value.slice(0, 30))
-      .filter(value => value.length >= 3)
-  )];
+  // Add numbered alternatives so that five suggestions
+  // can still be found when the common options are taken.
+  for (let number = 1; number <= 30; number++) {
+    candidates.push(`${base}${number}`);
+  }
+
+  const uniqueCandidates = [];
+  const seen = new Set();
+
+  for (const candidate of candidates) {
+    const shortened = candidate.slice(0, 30);
+
+    if (
+      shortened.length < 3 ||
+      !/^[A-Za-z0-9._@-]+$/.test(shortened)
+    ) {
+      continue;
+    }
+
+    const comparison = shortened.toLowerCase();
+
+    if (seen.has(comparison)) continue;
+
+    seen.add(comparison);
+    uniqueCandidates.push(shortened);
+  }
+
+  return uniqueCandidates;
 }
+
 
 function renderUsernameSuggestions(usernames) {
   const wrapper = getElement('usernameSuggestions');
@@ -170,6 +207,7 @@ function renderUsernameSuggestions(usernames) {
       status.textContent =
         'No available suggestions were found. You can enter your own username.';
     }
+
     return;
   }
 
@@ -186,7 +224,9 @@ function renderUsernameSuggestions(usernames) {
       if (!input) return;
 
       input.value = username;
-      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(
+        new Event('input', { bubbles: true })
+      );
 
       clearRegisterMessage();
     });
@@ -200,19 +240,23 @@ function renderUsernameSuggestions(usernames) {
   }
 }
 
+
 async function generateUsernameSuggestions() {
-  const firstName = getElement('authFirstName')?.value.trim();
-  const lastName = getElement('authLastName')?.value.trim();
+  const firstName =
+    getElement('authFirstName')?.value.trim() || '';
+
+  const lastName =
+    getElement('authLastName')?.value.trim() || '';
 
   const wrapper = getElement('usernameSuggestions');
   const status = getElement('usernameSuggestionStatus');
+
+  const requestId = ++suggestionRequest;
 
   if (!firstName || !lastName) {
     if (wrapper) wrapper.hidden = true;
     return;
   }
-
-  const requestId = ++suggestionRequest;
 
   if (wrapper) wrapper.hidden = false;
 
@@ -233,12 +277,12 @@ async function generateUsernameSuggestions() {
     for (const candidate of candidates) {
       if (requestId !== suggestionRequest) return;
 
-      const availableUsername = await isUsernameAvailable(
+      const isAvailable = await isUsernameAvailable(
         sb,
         candidate
       );
 
-      if (availableUsername) {
+      if (isAvailable) {
         available.push(candidate);
       }
 
@@ -250,7 +294,7 @@ async function generateUsernameSuggestions() {
     renderUsernameSuggestions(available);
 
   } catch (error) {
-    console.error(error);
+    console.error('Username suggestions error:', error);
 
     if (requestId === suggestionRequest && status) {
       status.textContent =
@@ -322,6 +366,7 @@ function initializeProfilePicture() {
 
     if (!allowedTypes.includes(file.type)) {
       input.value = '';
+
       if (preview) preview.hidden = true;
 
       showRegisterMessage(
@@ -333,6 +378,7 @@ function initializeProfilePicture() {
 
     if (file.size > MAX_IMAGE_SIZE) {
       input.value = '';
+
       if (preview) preview.hidden = true;
 
       showRegisterMessage(
@@ -352,6 +398,12 @@ function initializeProfilePicture() {
         preview.hidden = false;
       };
 
+      reader.onerror = () => {
+        showRegisterMessage(
+          'Unable to preview your profile picture.'
+        );
+      };
+
       reader.readAsDataURL(file);
     }
 
@@ -362,7 +414,7 @@ function initializeProfilePicture() {
 
 /* =========================================================
    PROFILE PICTURE DATA URL
-   Used to retain the optional picture during email verification.
+   Retains the optional image during email verification.
    ========================================================= */
 
 function fileToDataURL(file) {
@@ -370,6 +422,7 @@ function fileToDataURL(file) {
     const reader = new FileReader();
 
     reader.onload = () => resolve(reader.result);
+
     reader.onerror = () => reject(
       new Error('Unable to process your profile picture.')
     );
@@ -386,7 +439,8 @@ function fileToDataURL(file) {
 async function uploadProfilePicture(sb, userId, file) {
   if (!file) return null;
 
-  const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+  const extension =
+    file.name.split('.').pop()?.toLowerCase() || 'jpg';
 
   const filePath =
     `${userId}/profile-${Date.now()}.${extension}`;
@@ -412,10 +466,46 @@ async function uploadProfilePicture(sb, userId, file) {
 
 
 /* =========================================================
-   SAVE PROFILE INFORMATION
+   SAVE PUBLIC PROFILE AND PRIVATE AGE
+   Age is NEVER saved in the public profiles table.
    ========================================================= */
 
 async function saveUserProfile(sb, user, profileData, pictureFile) {
+  if (!user?.id) {
+    throw new Error('Unable to identify your account.');
+  }
+
+  const firstName =
+    profileData.first_name ||
+    user.user_metadata?.first_name ||
+    '';
+
+  const lastName =
+    profileData.last_name ||
+    user.user_metadata?.last_name ||
+    '';
+
+  const username =
+    profileData.username ||
+    user.user_metadata?.username ||
+    '';
+
+  const fullName =
+    profileData.full_name ||
+    `${firstName} ${lastName}`.trim();
+
+  const age = Number(profileData.age);
+
+  if (!firstName || !lastName || !username) {
+    throw new Error(
+      'Some registration details are missing. Please try again.'
+    );
+  }
+
+  if (!Number.isInteger(age) || age < 1 || age > 120) {
+    throw new Error('Your age information is invalid.');
+  }
+
   let avatarUrl = null;
 
   if (pictureFile) {
@@ -426,27 +516,48 @@ async function saveUserProfile(sb, user, profileData, pictureFile) {
     );
   }
 
-  const profile = {
+  // Public profile: name, username and optional profile picture.
+  // Age is deliberately excluded.
+  const publicProfile = {
     id: user.id,
-    first_name: profileData.first_name,
-    last_name: profileData.last_name,
-    full_name: `${profileData.first_name} ${profileData.last_name}`,
-    username: profileData.username,
-    age: profileData.age,
+    first_name: firstName,
+    last_name: lastName,
+    full_name: fullName,
+    username,
     updated_at: new Date().toISOString()
   };
 
   if (avatarUrl) {
-    profile.avatar_url = avatarUrl;
+    publicProfile.avatar_url = avatarUrl;
   }
 
-  const { error } = await sb
+  const { error: profileError } = await sb
     .from('profiles')
-    .upsert(profile, {
+    .upsert(publicProfile, {
       onConflict: 'id'
     });
 
-  if (error) throw error;
+  if (profileError) {
+    throw profileError;
+  }
+
+  // Private profile: only the account owner can access their age.
+  const { error: privateProfileError } = await sb
+    .from('private_profiles')
+    .upsert(
+      {
+        id: user.id,
+        age,
+        updated_at: new Date().toISOString()
+      },
+      {
+        onConflict: 'id'
+      }
+    );
+
+  if (privateProfileError) {
+    throw privateProfileError;
+  }
 }
 
 
@@ -455,12 +566,24 @@ async function saveUserProfile(sb, user, profileData, pictureFile) {
    ========================================================= */
 
 function collectRegistrationData() {
-  const firstName = getElement('authFirstName')?.value.trim() || '';
-  const lastName = getElement('authLastName')?.value.trim() || '';
-  const username = getElement('authUsername')?.value.trim() || '';
-  const email = getElement('authEmail')?.value.trim().toLowerCase() || '';
-  const ageValue = getElement('authAge')?.value.trim() || '';
-  const password = getElement('authPassword')?.value || '';
+  const firstName =
+    getElement('authFirstName')?.value.trim() || '';
+
+  const lastName =
+    getElement('authLastName')?.value.trim() || '';
+
+  const username =
+    getElement('authUsername')?.value.trim() || '';
+
+  const email =
+    getElement('authEmail')?.value.trim().toLowerCase() || '';
+
+  const ageValue =
+    getElement('authAge')?.value.trim() || '';
+
+  const password =
+    getElement('authPassword')?.value || '';
+
   const confirmPassword =
     getElement('authConfirmPassword')?.value || '';
 
@@ -473,7 +596,9 @@ function collectRegistrationData() {
     !password ||
     !confirmPassword
   ) {
-    throw new Error('Please complete all the required fields.');
+    throw new Error(
+      'Please complete all the required fields.'
+    );
   }
 
   const usernameResult = validateUsername(username);
@@ -482,14 +607,24 @@ function collectRegistrationData() {
     throw new Error(usernameResult.message);
   }
 
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  if (!emailPattern.test(email)) {
+    throw new Error('Please enter a valid email address.');
+  }
+
   const age = Number(ageValue);
 
   if (!Number.isInteger(age) || age < 1 || age > 120) {
-    throw new Error('Please enter a valid age between 1 and 120.');
+    throw new Error(
+      'Please enter a valid age between 1 and 120.'
+    );
   }
 
   if (password.length < 6) {
-    throw new Error('Your password must contain at least 6 characters.');
+    throw new Error(
+      'Your password must contain at least 6 characters.'
+    );
   }
 
   if (password !== confirmPassword) {
@@ -531,7 +666,9 @@ export async function handleRegisterSubmit(event) {
   try {
     const sb = await getSupabase();
 
-    // Check availability again immediately before registration.
+    // Check username availability immediately before signup.
+    // The RPC checks case-insensitive uniqueness while preserving
+    // the capitalization selected by the user.
     const available = await isUsernameAvailable(
       sb,
       registration.username
@@ -543,7 +680,7 @@ export async function handleRegisterSubmit(event) {
       );
     }
 
-    // Retain the optional image for the verification stage.
+    // Retain the optional picture for the verification page.
     let pendingPicture = null;
 
     if (selectedProfilePicture) {
@@ -552,12 +689,13 @@ export async function handleRegisterSubmit(event) {
       );
     }
 
+    // Do not include age in auth metadata.
+    // Age is stored only in private_profiles.
     const metadata = {
       first_name: registration.first_name,
       last_name: registration.last_name,
       full_name: registration.full_name,
-      username: registration.username,
-      age: registration.age
+      username: registration.username
     };
 
     const { data, error } = await sb.auth.signUp({
@@ -571,7 +709,9 @@ export async function handleRegisterSubmit(event) {
     if (error) throw error;
 
     if (!data.user) {
-      throw new Error('Account creation could not be completed.');
+      throw new Error(
+        'Account creation could not be completed.'
+      );
     }
 
     const pendingProfile = {
@@ -580,11 +720,12 @@ export async function handleRegisterSubmit(event) {
       last_name: registration.last_name,
       full_name: registration.full_name,
       username: registration.username,
+      email: registration.email,
       age: registration.age,
       avatar_data: pendingPicture
     };
 
-    // Keep profile information available while the user verifies email.
+    // Save registration details temporarily until verification.
     sessionStorage.setItem(
       'dw-pending-profile',
       JSON.stringify(pendingProfile)
@@ -595,7 +736,7 @@ export async function handleRegisterSubmit(event) {
       registration.email
     );
 
-    // If Supabase immediately creates a session, save the profile now.
+    // If Supabase immediately creates a session, save the profile.
     if (data.session) {
       await saveUserProfile(
         sb,
@@ -617,11 +758,14 @@ export async function handleRegisterSubmit(event) {
         false
       );
 
-      window.location.replace('../pages/dashboard.html');
+      window.location.replace(
+        '../pages/dashboard.html'
+      );
+
       return;
     }
 
-    // Otherwise, continue to email verification.
+    // Otherwise, proceed to email OTP verification.
     window.location.href =
       `verify.html?email=${encodeURIComponent(registration.email)}`;
 
@@ -629,7 +773,8 @@ export async function handleRegisterSubmit(event) {
     console.error('Registration error:', error);
 
     showRegisterMessage(
-      friendlyAuthError(error) || error.message ||
+      friendlyAuthError(error) ||
+      error.message ||
       'Unable to create your account. Please try again.'
     );
 
@@ -724,7 +869,10 @@ export function initRegister() {
    ========================================================= */
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initRegister);
+  document.addEventListener(
+    'DOMContentLoaded',
+    initRegister
+  );
 } else {
   initRegister();
 }
