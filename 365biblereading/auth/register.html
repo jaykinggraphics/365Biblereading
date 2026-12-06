@@ -37,25 +37,45 @@
       <h1>Create your account</h1>
 
       <p>
-        Create an account to access daily studies, notes,
-        attendance and the community.
+        Create your profile and join us on this 365-day
+        Bible reading journey.
       </p>
 
-      <form id="authForm">
+      <form id="authForm" enctype="multipart/form-data">
 
-        <label class="form-label" for="authFullName">
-          Full name
+        <!-- FIRST NAME -->
+
+        <label class="form-label" for="authFirstName">
+          First name
         </label>
 
         <input
           class="field"
           type="text"
-          name="full_name"
-          id="authFullName"
-          placeholder="Your full name"
-          autocomplete="name"
+          name="first_name"
+          id="authFirstName"
+          placeholder="Your first name"
+          autocomplete="given-name"
           required>
 
+
+        <!-- LAST NAME -->
+
+        <label class="form-label" for="authLastName">
+          Last name
+        </label>
+
+        <input
+          class="field"
+          type="text"
+          name="last_name"
+          id="authLastName"
+          placeholder="Your last name"
+          autocomplete="family-name"
+          required>
+
+
+        <!-- USERNAME -->
 
         <label class="form-label" for="authUsername">
           Username
@@ -66,19 +86,79 @@
           type="text"
           name="username"
           id="authUsername"
-          placeholder="Choose a username"
+          placeholder="Choose your username"
           autocomplete="username"
           minlength="3"
           maxlength="30"
           pattern="[A-Za-z0-9._@-]{3,30}"
           title="Use 3–30 characters: letters, numbers, periods, underscores, @ or hyphens."
+          autocapitalize="off"
+          spellcheck="false"
           required>
 
         <small class="field-hint">
+          Choose one of the suggestions below or type your own.
           You can use letters, numbers, periods, underscores,
           @ and hyphens.
         </small>
 
+        <div
+          id="usernameSuggestions"
+          class="username-suggestions"
+          aria-live="polite"
+          hidden>
+
+          <p class="field-hint">
+            Suggested usernames:
+          </p>
+
+          <div id="usernameSuggestionList"></div>
+
+          <small
+            id="usernameSuggestionStatus"
+            class="field-hint">
+          </small>
+
+        </div>
+
+
+        <!-- PROFILE PICTURE -->
+
+        <label class="form-label" for="authProfilePicture">
+          Profile picture
+          <span class="field-hint">(Optional)</span>
+        </label>
+
+        <div class="profile-picture-upload">
+
+          <div
+            id="profilePicturePreview"
+            class="profile-picture-preview"
+            hidden>
+
+            <img
+              id="profilePictureImage"
+              src=""
+              alt="Profile picture preview">
+
+          </div>
+
+          <input
+            class="field"
+            type="file"
+            name="profile_picture"
+            id="authProfilePicture"
+            accept="image/png,image/jpeg,image/webp">
+
+          <small class="field-hint">
+            Upload a picture for your profile. You can skip this
+            if you prefer to use the default profile picture.
+          </small>
+
+        </div>
+
+
+        <!-- EMAIL -->
 
         <label class="form-label" for="authEmail">
           Email address
@@ -94,20 +174,95 @@
           required>
 
 
-        <label class="form-label" for="authPassword">
-          Password
+        <!-- AGE -->
+
+        <label class="form-label" for="authAge">
+          Age
         </label>
 
         <input
           class="field"
-          type="password"
-          name="password"
-          id="authPassword"
-          placeholder="Create a password"
-          autocomplete="new-password"
-          minlength="6"
+          type="number"
+          name="age"
+          id="authAge"
+          placeholder="Enter your age"
+          min="1"
+          max="120"
+          inputmode="numeric"
           required>
 
+        <small class="field-hint">
+          Your age is private. It will only be visible to you
+          in your personal profile and will not be displayed
+          to other community members.
+        </small>
+
+
+        <!-- PASSWORD -->
+
+        <label class="form-label" for="authPassword">
+          Password
+        </label>
+
+        <div class="password-field-wrap">
+
+          <input
+            class="field"
+            type="password"
+            name="password"
+            id="authPassword"
+            placeholder="Create a password"
+            autocomplete="new-password"
+            minlength="6"
+            required>
+
+          <button
+            class="password-toggle"
+            id="togglePassword"
+            type="button"
+            aria-label="Show password"
+            aria-pressed="false">
+
+            <span id="passwordEye" aria-hidden="true">👁</span>
+
+          </button>
+
+        </div>
+
+
+        <!-- CONFIRM PASSWORD -->
+
+        <label class="form-label" for="authConfirmPassword">
+          Confirm password
+        </label>
+
+        <div class="password-field-wrap">
+
+          <input
+            class="field"
+            type="password"
+            name="confirm_password"
+            id="authConfirmPassword"
+            placeholder="Enter your password again"
+            autocomplete="new-password"
+            minlength="6"
+            required>
+
+          <button
+            class="password-toggle"
+            id="toggleConfirmPassword"
+            type="button"
+            aria-label="Show confirm password"
+            aria-pressed="false">
+
+            <span id="confirmPasswordEye" aria-hidden="true">👁</span>
+
+          </button>
+
+        </div>
+
+
+        <!-- MESSAGE -->
 
         <p
           id="authMessage"
@@ -117,6 +272,8 @@
           hidden>
         </p>
 
+
+        <!-- SUBMIT -->
 
         <button
           class="primary-btn full-btn"
