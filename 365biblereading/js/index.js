@@ -896,10 +896,24 @@ function ensureDailyPosterStyles() {
             color:#fff4e8;
         }
 
-        .daily-verse-social button { box-shadow:none !important; outline-offset:3px; -webkit-tap-highlight-color:transparent; }
-        .daily-verse-social button:active { transform:none !important; background:transparent !important; }
-        .daily-verse-social button:focus:not(:focus-visible) { outline:none !important; }
-        .daily-verse-social button span { font-variant-numeric:tabular-nums; }
+        /* Verse actions: icon above count/label, with no circular hover or tap surface. */
+        .daily-verse-social { display:flex !important; align-items:flex-start !important; justify-content:center !important; gap:clamp(22px,5vw,42px) !important; padding:14px 8px 5px !important; }
+        .daily-verse-action { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:5px; min-width:44px; position:relative; }
+        .daily-verse-social .daily-verse-action > button { appearance:none !important; -webkit-appearance:none !important; display:flex !important; align-items:center !important; justify-content:center !important; width:34px !important; height:34px !important; min-width:34px !important; min-height:34px !important; padding:0 !important; margin:0 !important; border:0 !important; border-radius:0 !important; outline:none; background:transparent !important; box-shadow:none !important; color:var(--ink,#26170f) !important; cursor:pointer; -webkit-tap-highlight-color:transparent !important; transition:none !important; }
+        .daily-verse-social .daily-verse-action > button:hover,
+        .daily-verse-social .daily-verse-action > button:active,
+        .daily-verse-social .daily-verse-action > button:focus,
+        .daily-verse-social .daily-verse-action > button:focus-visible { background:transparent !important; box-shadow:none !important; outline:none !important; transform:none !important; }
+        .daily-verse-social .daily-verse-action > button svg { display:block; width:23px !important; height:23px !important; stroke:currentColor !important; fill:none !important; stroke-width:1.9 !important; }
+        .daily-verse-social .daily-verse-action > button.active { color:var(--blue,#78370f) !important; }
+        .daily-verse-social .daily-verse-action > button.active svg { fill:currentColor !important; }
+        .daily-verse-action-count, .daily-verse-action-label { display:block; min-height:15px; color:var(--muted,#74675b); font-size:11px; line-height:1.2; font-weight:600; text-align:center; font-variant-numeric:tabular-nums; }
+        .daily-verse-action-label { font-weight:500; }
+        html[data-theme="dark"] .daily-verse-social .daily-verse-action > button { color:#e7c49f !important; }
+        html[data-theme="dark"] .daily-verse-social .daily-verse-action > button.active { color:#e7a96c !important; }
+        html[data-theme="dark"] .daily-verse-action-count, html[data-theme="dark"] .daily-verse-action-label { color:#c7b7a5; }
+        .daily-verse-more { position:relative; }
+        .daily-verse-more-menu { bottom:58px !important; }
         .daily-comments-layout { display:flex; flex-direction:column; min-height:0; height:min(62vh,620px); }
         .daily-comments-layout .daily-comments-list { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:0 4px 12px 0; }
         .daily-comments-layout .daily-comment-form { flex:0 0 auto; position:sticky; bottom:0; margin:10px 0 0; padding:12px 0 0; border-top:1px solid var(--line,#e8ddd0); background:var(--surface,#fffdfa); }
@@ -1270,9 +1284,9 @@ async function shareDailyPoster() {
 function dailyVerseIcon(name) {
     const icons = {
         like: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.6c0 5.4-8.8 11-8.8 11s-8.8-5.6-8.8-11A4.6 4.6 0 0 1 12 6.5a4.6 4.6 0 0 1 8.8 2.1Z"/></svg>',
-        comment: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-8.8 8.4 9.2 9.2 0 0 1-4-.9L3 21l1.7-4.5a8.1 8.1 0 0 1-1.5-5A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5Z"/></svg>',
-        share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5"/><path d="M5 13v7h14v-7"/></svg>',
-        more: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>'
+        comment: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5a8.2 8.2 0 0 1-8.5 8.2 9.1 9.1 0 0 1-4-.9L3 20l1.4-4.5a8 8 0 0 1-1.4-4A8.2 8.2 0 0 1 11.5 3h.5a8.2 8.2 0 0 1 8.5 8.5Z"/></svg>',
+        share: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"/></svg>',
+        more: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>'
     };
 
     return icons[name] || '';
@@ -1285,25 +1299,25 @@ function renderDailyVerseActions(card) {
         actions = document.createElement('div');
         actions.className = 'daily-verse-social';
         actions.innerHTML = `
-            <button type="button" data-daily-action="like" aria-label="Like this verse" title="Like">
-                ${dailyVerseIcon('like')}
-                <span id="dailyVerseLikeCount">0</span>
-            </button>
-
-            <button type="button" data-daily-action="comment" aria-label="Comment on this verse" title="Comment">
-                ${dailyVerseIcon('comment')}
-                <span id="dailyVerseCommentCount" aria-label="Comments">0</span>
-            </button>
-
-            <button type="button" data-daily-action="share" aria-label="Share this verse" title="Share">
-                ${dailyVerseIcon('share')}
-            </button>
-
-            <div class="daily-verse-more">
-                <button type="button" data-daily-action="more" aria-label="More verse options" title="More">
-                    ${dailyVerseIcon('more')}
-                </button>
-
+            <div class="daily-verse-action">
+                <button type="button" data-daily-action="like" aria-label="Like this verse" title="Like">${dailyVerseIcon('like')}</button>
+                <span class="daily-verse-action-count" id="dailyVerseLikeCount">0</span>
+                <span class="daily-verse-action-label">Like</span>
+            </div>
+            <div class="daily-verse-action">
+                <button type="button" data-daily-action="comment" aria-label="Comment on this verse" title="Comment">${dailyVerseIcon('comment')}</button>
+                <span class="daily-verse-action-count" id="dailyVerseCommentCount">0</span>
+                <span class="daily-verse-action-label">Comment</span>
+            </div>
+            <div class="daily-verse-action">
+                <button type="button" data-daily-action="share" aria-label="Share this verse" title="Share">${dailyVerseIcon('share')}</button>
+                <span class="daily-verse-action-count" id="dailyVerseShareCount">0</span>
+                <span class="daily-verse-action-label">Share</span>
+            </div>
+            <div class="daily-verse-action daily-verse-more">
+                <button type="button" data-daily-action="more" aria-label="More verse options" title="More">${dailyVerseIcon('more')}</button>
+                <span class="daily-verse-action-count" aria-hidden="true">&nbsp;</span>
+                <span class="daily-verse-action-label">More</span>
                 <div class="daily-verse-more-menu" id="dailyVerseMoreMenu">
                     <button type="button" data-daily-more="chapter">Read full chapter</button>
                     <button type="button" data-daily-more="compare">Compare versions</button>
@@ -1316,6 +1330,39 @@ function renderDailyVerseActions(card) {
 
     loadDailyVerseLikeState();
     loadDailyVerseCommentCount();
+    loadDailyVerseShareCount();
+}
+
+async function loadDailyVerseShareCount() {
+    const countElement = document.getElementById('dailyVerseShareCount');
+    if (!countElement || !currentDailyPoster) return;
+    try {
+        const sb = await getSupabase();
+        const { count, error } = await sb.from('daily_verse_shares')
+            .select('id', { count: 'exact', head: true })
+            .eq('verse_date', dailyVerseDateKey())
+            .eq('verse_reference', currentDailyPoster.reference);
+        if (error) throw error;
+        countElement.textContent = count || 0;
+    } catch (error) {
+        console.warn('Daily verse share count:', error.message);
+    }
+}
+
+async function recordDailyVerseShare() {
+    if (!currentDailyPoster) return;
+    try {
+        const sb = await getSupabase();
+        const { data: sessionData } = await sb.auth.getSession();
+        await sb.from('daily_verse_shares').insert({
+            verse_date: dailyVerseDateKey(),
+            verse_reference: currentDailyPoster.reference,
+            user_id: sessionData.session?.user?.id || null
+        });
+        await loadDailyVerseShareCount();
+    } catch (error) {
+        console.warn('Unable to record verse share:', error.message);
+    }
 }
 
 function dailyVerseIdentity() {
@@ -1758,8 +1805,10 @@ async function shareDailyVerse() {
                 title: 'Daily Word — Bible Verse of the Day',
                 text
             });
+            await recordDailyVerseShare();
         } else {
             await navigator.clipboard.writeText(text);
+            await recordDailyVerseShare();
             showToast('Verse copied. You can now share it.');
         }
     } catch (error) {
