@@ -4,7 +4,7 @@
 
 /* =========================================
    365 BIBLE READING — HOMEPAGE JAVASCRIPT
-   This file works independently of app.js.
+   Independent of app.js
 ========================================= */
 
 /* 1. SUPABASE CONNECTION */
@@ -495,7 +495,17 @@ async function fetchChapterData(reference, translationKey = 'NKJV') {
 }
 
 
-/* 6. SELECT THE VERSE OF THE DAY */
+/* =========================================
+   6. DAILY VERSE POSTER GENERATOR
+========================================= */
+
+const DAILY_POSTER_BACKGROUND =
+    'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1600&auto=format&fit=crop&q=90';
+
+let currentDailyPoster = null;
+
+
+/* AUTOMATIC VERSE SELECTION */
 
 function selectKeyVerse(verses) {
     const preferred =
@@ -510,6 +520,595 @@ function selectKeyVerse(verses) {
     })[0] || verses[0];
 }
 
+
+/* POSTER STYLES */
+
+function ensureDailyPosterStyles() {
+    if (document.getElementById('dailyPosterStyles')) return;
+
+    const style = document.createElement('style');
+    style.id = 'dailyPosterStyles';
+
+    style.textContent = `
+        .daily-verse-preview {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            width: 100%;
+            min-height: 285px;
+            padding: 25px;
+            overflow: hidden;
+            border: 0;
+            border-radius: 15px;
+            text-align: left;
+            color: white;
+            cursor: pointer;
+            background:
+                linear-gradient(
+                    90deg,
+                    rgba(15,10,7,.76),
+                    rgba(15,10,7,.35)
+                ),
+                linear-gradient(
+                    0deg,
+                    rgba(15,10,7,.65),
+                    transparent 60%
+                ),
+                url("${DAILY_POSTER_BACKGROUND}") center/cover;
+            box-shadow: 0 8px 25px rgba(0,0,0,.16);
+        }
+
+        .daily-poster-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .daily-poster-brand img {
+            width: 105px;
+            height: 43px;
+            object-fit: contain;
+            object-position: left center;
+        }
+
+        .daily-poster-label {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.8px;
+            text-transform: uppercase;
+            color: rgba(255,255,255,.9);
+        }
+
+        .daily-poster-reference {
+            display: block;
+            margin-top: 8px;
+            font-size: 14px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .daily-poster-quote {
+            display: block;
+            max-width: 850px;
+            margin: 20px 0;
+            font-family: Georgia, serif !important;
+            font-size: clamp(22px, 3vw, 34px);
+            font-weight: 400;
+            line-height: 1.4;
+            color: #fff;
+            overflow-wrap: anywhere;
+        }
+
+        .daily-poster-open-hint {
+            display: block;
+            margin-top: 12px;
+            font-size: 11px;
+            color: rgba(255,255,255,.85);
+        }
+
+        .daily-poster-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .daily-poster-actions button {
+            flex: 1;
+            min-width: 110px;
+        }
+
+        .daily-poster-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 100000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            background: rgba(0,0,0,.88);
+        }
+
+        .daily-poster-modal.show {
+            display: flex;
+        }
+
+        .daily-poster-modal-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 460px;
+            max-height: 94vh;
+        }
+
+        .daily-poster-full {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            width: 100%;
+            aspect-ratio: 9 / 16;
+            max-height: 78vh;
+            padding: 30px 25px;
+            overflow: hidden;
+            border-radius: 15px;
+            color: white;
+            background:
+                linear-gradient(
+                    90deg,
+                    rgba(12,9,7,.72),
+                    rgba(12,9,7,.25)
+                ),
+                linear-gradient(
+                    0deg,
+                    rgba(12,9,7,.72),
+                    transparent 75%
+                ),
+                url("${DAILY_POSTER_BACKGROUND}") center/cover;
+        }
+
+        .daily-poster-full .daily-poster-brand img {
+            width: 125px;
+            height: 48px;
+        }
+
+        .daily-poster-full .daily-poster-quote {
+            font-size: clamp(22px, 5vw, 32px);
+            line-height: 1.48;
+            margin: 24px 0;
+        }
+
+        .daily-poster-full .daily-poster-reference {
+            font-size: 15px;
+        }
+
+        .daily-poster-close {
+            position: absolute;
+            top: 10px;
+            right: 12px;
+            z-index: 2;
+            width: 38px;
+            height: 38px;
+            border: 1px solid rgba(255,255,255,.4);
+            border-radius: 50%;
+            color: white;
+            background: rgba(0,0,0,.35);
+            font-size: 23px;
+            cursor: pointer;
+        }
+
+        .daily-poster-modal-actions {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+            margin-top: 13px;
+        }
+
+        .daily-poster-modal-actions button {
+            flex: 1;
+        }
+
+        @media(max-width:520px) {
+            .daily-verse-preview {
+                min-height: 245px;
+                padding: 19px;
+            }
+
+            .daily-poster-quote {
+                font-size: 23px;
+            }
+
+            .daily-poster-full {
+                padding: 25px 19px;
+                max-height: 76vh;
+            }
+
+            .daily-poster-full .daily-poster-quote {
+                font-size: 22px;
+            }
+        }
+    `;
+
+    document.head.appendChild(style);
+}
+
+
+/* CREATE POSTER MARKUP */
+
+function buildDailyPosterMarkup(verse, reference, full = false) {
+    const wrapper = document.createElement('div');
+
+    wrapper.className = full
+        ? 'daily-poster-full'
+        : 'daily-verse-preview';
+
+    const brand = document.createElement('div');
+    brand.className = 'daily-poster-brand';
+
+    const logo = document.createElement('img');
+    logo.src = currentLogoPath();
+    logo.alt = 'Daily Word';
+
+    const brandLabel = document.createElement('span');
+    brandLabel.className = 'daily-poster-label';
+    brandLabel.textContent = 'Verse of the Day';
+
+    brand.append(logo, brandLabel);
+
+    const verseArea = document.createElement('div');
+
+    const referenceText = document.createElement('span');
+    referenceText.className = 'daily-poster-reference';
+    referenceText.textContent = reference;
+
+    const quote = document.createElement('span');
+    quote.className = 'daily-poster-quote';
+    quote.textContent = `“${verse}”`;
+
+    verseArea.append(referenceText, quote);
+
+    wrapper.append(brand, verseArea);
+
+    if (!full) {
+        const hint = document.createElement('span');
+        hint.className = 'daily-poster-open-hint';
+        hint.textContent = 'Tap to view the full verse design';
+        wrapper.appendChild(hint);
+    }
+
+    return wrapper;
+}
+
+
+/* FULL POSTER MODAL */
+
+function ensureDailyPosterModal() {
+    let modal = document.getElementById('dailyPosterModal');
+
+    if (modal) return modal;
+
+    modal = document.createElement('div');
+    modal.id = 'dailyPosterModal';
+    modal.className = 'daily-poster-modal';
+
+    modal.innerHTML = `
+        <div class="daily-poster-modal-content">
+
+            <button
+                class="daily-poster-close"
+                type="button"
+                aria-label="Close poster"
+            >×</button>
+
+            <div id="dailyPosterFullContent"></div>
+
+            <div class="daily-poster-modal-actions">
+
+                <button
+                    class="secondary-btn"
+                    type="button"
+                    id="dailyPosterShare"
+                >Share</button>
+
+                <button
+                    class="primary-btn"
+                    type="button"
+                    id="dailyPosterDownload"
+                >Download design</button>
+
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    modal.querySelector('.daily-poster-close').onclick =
+        closeDailyPoster;
+
+    modal.addEventListener('click', event => {
+        if (event.target === modal) closeDailyPoster();
+    });
+
+    modal.querySelector('#dailyPosterShare').onclick =
+        shareDailyPoster;
+
+    modal.querySelector('#dailyPosterDownload').onclick =
+        downloadDailyPoster;
+
+    return modal;
+}
+
+function openDailyPoster() {
+    if (!currentDailyPoster) return;
+
+    const modal = ensureDailyPosterModal();
+
+    const content = modal.querySelector('#dailyPosterFullContent');
+
+    content.replaceChildren(
+        buildDailyPosterMarkup(
+            currentDailyPoster.verse,
+            currentDailyPoster.reference,
+            true
+        )
+    );
+
+    modal.classList.add('show');
+
+    document.documentElement.classList.add('modal-open');
+    document.body.classList.add('modal-open');
+}
+
+function closeDailyPoster() {
+    const modal = document.getElementById('dailyPosterModal');
+
+    if (modal) modal.classList.remove('show');
+
+    document.documentElement.classList.remove('modal-open');
+    document.body.classList.remove('modal-open');
+}
+
+
+/* CANVAS POSTER GENERATION */
+
+function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+    const words = String(text).split(/\s+/);
+    let line = '';
+    let lines = 0;
+
+    for (const word of words) {
+        const testLine = line ? `${line} ${word}` : word;
+
+        if (
+            ctx.measureText(testLine).width > maxWidth &&
+            line
+        ) {
+            ctx.fillText(line, x, y);
+            line = word;
+            y += lineHeight;
+            lines++;
+        } else {
+            line = testLine;
+        }
+    }
+
+    if (line) {
+        ctx.fillText(line, x, y);
+        lines++;
+    }
+
+    return lines;
+}
+
+function createDailyPosterCanvas() {
+    return new Promise((resolve, reject) => {
+        if (!currentDailyPoster) {
+            reject(new Error('No daily poster is available.'));
+            return;
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = 1080;
+        canvas.height = 1920;
+
+        const ctx = canvas.getContext('2d');
+
+        if (!ctx) {
+            reject(new Error('Your browser cannot create the poster.'));
+            return;
+        }
+
+        const drawPoster = background => {
+            const width = canvas.width;
+            const height = canvas.height;
+            const padding = 90;
+
+            ctx.fillStyle = '#30251e';
+            ctx.fillRect(0, 0, width, height);
+
+            if (background?.naturalWidth) {
+                const scale = Math.max(
+                    width / background.width,
+                    height / background.height
+                );
+
+                const imageWidth = background.width * scale;
+                const imageHeight = background.height * scale;
+
+                ctx.drawImage(
+                    background,
+                    (width - imageWidth) / 2,
+                    (height - imageHeight) / 2,
+                    imageWidth,
+                    imageHeight
+                );
+            }
+
+            const overlay = ctx.createLinearGradient(
+                0, 0, 0, height
+            );
+
+            overlay.addColorStop(0, 'rgba(0,0,0,.38)');
+            overlay.addColorStop(.35, 'rgba(0,0,0,.28)');
+            overlay.addColorStop(1, 'rgba(0,0,0,.82)');
+
+            ctx.fillStyle = overlay;
+            ctx.fillRect(0, 0, width, height);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 32px Arial';
+            ctx.fillText('VERSE OF THE DAY', padding, 175);
+
+            ctx.font = 'bold 43px Arial';
+
+            wrapCanvasText(
+                ctx,
+                currentDailyPoster.reference,
+                padding,
+                255,
+                width - padding * 2,
+                58
+            );
+
+            ctx.font = '58px Georgia';
+            ctx.fillStyle = '#ffffff';
+
+            const verseLines = wrapCanvasText(
+                ctx,
+                `“${currentDailyPoster.verse}”`,
+                padding,
+                470,
+                width - padding * 2,
+                86
+            );
+
+            const bottomY = Math.min(
+                1580,
+                470 + verseLines * 86 + 100
+            );
+
+            ctx.fillStyle = 'rgba(255,255,255,.9)';
+            ctx.font = 'bold 29px Arial';
+            ctx.fillText('DAILY WORD', padding, bottomY);
+
+            const logo = new Image();
+            logo.crossOrigin = 'anonymous';
+
+            logo.onload = () => {
+                try {
+                    ctx.drawImage(logo, padding, 65, 220, 85);
+                } catch {}
+
+                resolve(canvas);
+            };
+
+            logo.onerror = () => resolve(canvas);
+
+            logo.src = currentLogoPath();
+        };
+
+        const background = new Image();
+        background.crossOrigin = 'anonymous';
+
+        background.onload = () => drawPoster(background);
+        background.onerror = () => drawPoster(null);
+
+        background.src = DAILY_POSTER_BACKGROUND;
+    });
+}
+
+
+/* DOWNLOAD POSTER */
+
+async function downloadDailyPoster() {
+    try {
+        showToast('Preparing your poster...');
+
+        const canvas = await createDailyPosterCanvas();
+
+        canvas.toBlob(blob => {
+            if (!blob) {
+                showToast('Unable to create the poster image.');
+                return;
+            }
+
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+
+            link.href = url;
+            link.download = 'Daily-Word-Verse-of-the-Day.png';
+
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+            showToast('Poster downloaded.');
+
+        }, 'image/png');
+
+    } catch (error) {
+        console.error('Poster download:', error);
+        showToast('Unable to download the poster.');
+    }
+}
+
+
+/* SHARE POSTER */
+
+async function shareDailyPoster() {
+    try {
+        const canvas = await createDailyPosterCanvas();
+
+        const blob = await new Promise(resolve =>
+            canvas.toBlob(resolve, 'image/png')
+        );
+
+        if (!blob) {
+            throw new Error('Poster image could not be created.');
+        }
+
+        const file = new File(
+            [blob],
+            'Daily-Word-Verse.png',
+            { type: 'image/png' }
+        );
+
+        if (
+            navigator.share &&
+            navigator.canShare?.({ files: [file] })
+        ) {
+            await navigator.share({
+                title: 'Daily Word — Verse of the Day',
+                text: currentDailyPoster.reference,
+                files: [file]
+            });
+
+            return;
+        }
+
+        const shareText =
+            `${currentDailyPoster.verse}\n\n${currentDailyPoster.reference}`;
+
+        await navigator.clipboard.writeText(shareText);
+
+        showToast('Verse copied. You can now share it.');
+
+    } catch (error) {
+        if (error.name !== 'AbortError') {
+            console.error('Poster sharing:', error);
+            showToast('Sharing is unavailable on this browser.');
+        }
+    }
+}
+
+
+/* LOAD THE HOMEPAGE VERSE */
+
 async function loadHomepageVerse() {
     const homeText = document.getElementById('homeVerseText');
 
@@ -518,10 +1117,16 @@ async function loadHomepageVerse() {
     const homeReference =
         document.getElementById('homeVerseReference');
 
+    const verseCard = homeText.closest('.public-verse-card');
+
     try {
+        ensureDailyPosterStyles();
+
         homeText.textContent = 'Loading today’s Scripture...';
 
-        if (homeReference) homeReference.textContent = 'Loading...';
+        if (homeReference) {
+            homeReference.textContent = 'Loading...';
+        }
 
         const passage = await fetchChapterData(
             todayPlanReference(),
@@ -534,19 +1139,105 @@ async function loadHomepageVerse() {
             throw new Error('No verse was returned.');
         }
 
-        const quote = `“${verse.text}”`;
+        const quote = verse.text;
 
         const reference =
             `${passage.reference}:${verse.number} (NKJV)`;
 
-        homeText.textContent = quote;
+        currentDailyPoster = {
+            verse: quote,
+            reference
+        };
+
+        homeText.textContent = `“${quote}”`;
 
         if (homeReference) {
             homeReference.textContent = reference;
         }
 
         const shareText =
-            `Bible Verse of the Day\n\n${quote}\n\n${reference}\n\n${location.origin}`;
+            `Bible Verse of the Day\n\n“${quote}”\n\n${reference}\n\n${location.origin}`;
+
+        if (verseCard) {
+            const heading = verseCard.querySelector(
+                '.section-heading'
+            );
+
+            const preview = buildDailyPosterMarkup(
+                quote,
+                reference
+            );
+
+            preview.setAttribute(
+                'role',
+                'button'
+            );
+
+            preview.setAttribute(
+                'tabindex',
+                '0'
+            );
+
+            preview.setAttribute(
+                'aria-label',
+                'Open the full Bible verse poster'
+            );
+
+            preview.addEventListener('click', openDailyPoster);
+
+            preview.addEventListener('keydown', event => {
+                if (
+                    event.key === 'Enter' ||
+                    event.key === ' '
+                ) {
+                    event.preventDefault();
+                    openDailyPoster();
+                }
+            });
+
+            const oldPreview = verseCard.querySelector(
+                '.daily-verse-preview'
+            );
+
+            if (oldPreview) oldPreview.remove();
+
+            if (heading) {
+                heading.insertAdjacentElement(
+                    'afterend',
+                    preview
+                );
+            } else {
+                verseCard.prepend(preview);
+            }
+
+            homeText.hidden = true;
+
+            if (homeReference) {
+                homeReference.hidden = true;
+            }
+
+            const oldActions = verseCard.querySelector(
+                ':scope > .hero-actions'
+            );
+
+            if (oldActions) {
+                oldActions.classList.add('daily-poster-actions');
+
+                oldActions.innerHTML = `
+                    <button
+                        class="secondary-btn"
+                        type="button"
+                        id="copyHomeVerse"
+                    >Copy verse</button>
+
+                    <button
+                        class="secondary-btn"
+                        type="button"
+                        id="shareHomeVerse"
+                    >Share verse</button>
+                `;
+            }
+        }
 
         const copyButton =
             document.getElementById('copyHomeVerse');
@@ -586,6 +1277,7 @@ async function loadHomepageVerse() {
         }
 
     } catch (error) {
+        homeText.hidden = false;
         homeText.textContent =
             error.message || 'Unable to load today’s verse.';
 
@@ -1528,10 +2220,11 @@ async function startHomepage() {
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape') {
             closeCommunityReflection();
+            closeDailyPoster();
         }
     });
 
-    /* Load the daily verse. */
+    /* Load the daily verse and its poster. */
     loadHomepageVerse();
 
     /* Check login status and load community. */
