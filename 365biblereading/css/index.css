@@ -44,3 +44,40 @@
 :root[data-theme="dark"] .daily-verse-action-count,:root[data-theme="dark"] .daily-verse-action-label{color:#c7b7a5}
 .daily-verse-more{position:relative}
 .daily-verse-more-menu{bottom:58px!important}
+/* FIX: DARK MODE — VERSE MENU AND MODAL CLOSE BUTTONS */
+
+:root[data-theme="dark"] .daily-verse-more-menu {
+    background: #2b1b12 !important;
+    border-color: #6b4b35 !important;
+}
+
+:root[data-theme="dark"] .daily-verse-more-menu button {
+    color: #fff5e8 !important;
+    background: transparent !important;
+}
+
+:root[data-theme="dark"] .daily-verse-more-menu button:hover {
+    color: #ffffff !important;
+    background: #49301f !important;
+}
+
+:root[data-theme="dark"] .daily-feature-close {
+    background: #49301f !important;
+    color: #fff5e8 !important;
+    border: 1px solid #806044 !important;
+}
+
+:root[data-theme="dark"] .daily-feature-close:hover {
+    background: #60432d !important;
+    color: #ffffff !important;
+}
+
+/* Ensure modal text remains readable */
+:root[data-theme="dark"] .daily-feature-panel,
+:root[data-theme="dark"] .daily-feature-panel button {
+    color: #fff5e8;
+}
+
+:root[data-theme="dark"] .daily-feature-panel button {
+    border-color: #6b4b35;
+}
