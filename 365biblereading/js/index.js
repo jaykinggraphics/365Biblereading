@@ -1350,18 +1350,21 @@ async function loadDailyVerseShareCount() {
 }
 
 async function recordDailyVerseShare() {
-    if (!currentDailyPoster) return;
+    if (!currentDailyPoster) return false;
     try {
         const sb = await getSupabase();
         const { data: sessionData } = await sb.auth.getSession();
-        await sb.from('daily_verse_shares').insert({
+        const { error } = await sb.from('daily_verse_shares').insert({
             verse_date: dailyVerseDateKey(),
             verse_reference: currentDailyPoster.reference,
             user_id: sessionData.session?.user?.id || null
         });
+        if (error) throw error;
         await loadDailyVerseShareCount();
+        return true;
     } catch (error) {
         console.warn('Unable to record verse share:', error.message);
+        return false;
     }
 }
 
@@ -1808,7 +1811,6 @@ async function shareDailyVerse() {
             await recordDailyVerseShare();
         } else {
             await navigator.clipboard.writeText(text);
-            await recordDailyVerseShare();
             showToast('Verse copied. You can now share it.');
         }
     } catch (error) {
