@@ -1197,7 +1197,19 @@ function createDailyPosterCanvas() {
 
             logo.onload = () => {
                 try {
-                    ctx.drawImage(logo, (width - 220) / 2, 45, 220, 85);
+                    /* Preserve the logo's original aspect ratio when exporting. */
+                    const maxLogoWidth = 260;
+                    const maxLogoHeight = 105;
+                    const logoScale = Math.min(
+                        maxLogoWidth / logo.naturalWidth,
+                        maxLogoHeight / logo.naturalHeight
+                    );
+                    const logoWidth = logo.naturalWidth * logoScale;
+                    const logoHeight = logo.naturalHeight * logoScale;
+                    const logoX = (width - logoWidth) / 2;
+                    const logoY = 45 + (maxLogoHeight - logoHeight) / 2;
+
+                    ctx.drawImage(logo, logoX, logoY, logoWidth, logoHeight);
                 } catch {}
                 resolve(canvas);
             };
