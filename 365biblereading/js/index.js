@@ -1000,7 +1000,8 @@ function buildDailyPosterMarkup(verse, reference, full = false) {
     quote.className = 'daily-poster-quote';
     quote.textContent = `“${verse}”`;
 
-    verseArea.append(referenceText, quote);
+    /* Keep the logo clear at the top; place the Scripture reference below the verse. */
+    verseArea.append(quote, referenceText);
 
     const bottom = document.createElement('div');
     bottom.className = 'daily-poster-bottom';
@@ -1164,26 +1165,32 @@ function createDailyPosterCanvas() {
             ctx.textAlign = 'center';
             ctx.fillStyle = '#ffffff';
 
+            /* Leave the upper section open for the logo. The Scripture starts below it. */
+            ctx.font = '500 58px Ranade, sans-serif';
+            ctx.fillStyle = '#ffffff';
+
+            const verseStartY = 365;
+            const verseLineHeight = 76;
+            const verseLines = wrapCanvasText(
+                ctx,
+                `“${currentDailyPoster.verse}”`,
+                width / 2,
+                verseStartY,
+                width - padding * 2,
+                verseLineHeight
+            );
+
+            /* Put the Bible reference immediately beneath the Scripture text. */
             ctx.font = 'bold 43px Arial';
+            ctx.fillStyle = '#ffffff';
+            const referenceY = verseStartY + verseLines * verseLineHeight + 48;
             wrapCanvasText(
                 ctx,
                 currentDailyPoster.reference,
                 width / 2,
-                190,
+                referenceY,
                 width - padding * 2,
                 52
-            );
-
-            ctx.font = '500 58px Ranade, sans-serif';
-            ctx.fillStyle = '#ffffff';
-
-            wrapCanvasText(
-                ctx,
-                `“${currentDailyPoster.verse}”`,
-                width / 2,
-                355,
-                width - padding * 2,
-                76
             );
 
             /* The label belongs at the bottom centre, matching the on-page poster. */
