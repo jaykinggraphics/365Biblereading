@@ -825,7 +825,7 @@ function ensureDailyPosterStyles() {
             flex-direction:column;
             justify-content:space-between;
             width:100%;
-            aspect-ratio:9/16;
+            aspect-ratio:4/5;
             max-height:78vh;
             padding:30px 25px;
             overflow:hidden;
@@ -1115,7 +1115,7 @@ function createDailyPosterCanvas() {
 
         const canvas = document.createElement('canvas');
         canvas.width = 1080;
-        canvas.height = 1920;
+        canvas.height = 1350;
 
         const ctx = canvas.getContext('2d');
 
@@ -1169,9 +1169,9 @@ function createDailyPosterCanvas() {
                 ctx,
                 currentDailyPoster.reference,
                 width / 2,
-                255,
+                190,
                 width - padding * 2,
-                58
+                52
             );
 
             ctx.font = '500 58px Ranade, sans-serif';
@@ -1181,15 +1181,15 @@ function createDailyPosterCanvas() {
                 ctx,
                 `“${currentDailyPoster.verse}”`,
                 width / 2,
-                470,
+                355,
                 width - padding * 2,
-                86
+                76
             );
 
             /* The label belongs at the bottom centre, matching the on-page poster. */
             ctx.fillStyle = 'rgba(255,255,255,.96)';
             ctx.font = 'bold 32px Arial';
-            ctx.fillText('VERSE OF THE DAY', width / 2, height - 105);
+            ctx.fillText('VERSE OF THE DAY', width / 2, height - 75);
 
             /* Keep the Daily Word logo centred at the top of the design. */
             const logo = new Image();
@@ -1197,7 +1197,7 @@ function createDailyPosterCanvas() {
 
             logo.onload = () => {
                 try {
-                    ctx.drawImage(logo, (width - 220) / 2, 65, 220, 85);
+                    ctx.drawImage(logo, (width - 220) / 2, 45, 220, 85);
                 } catch {}
                 resolve(canvas);
             };
