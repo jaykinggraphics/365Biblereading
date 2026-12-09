@@ -325,7 +325,7 @@ svg {
 }
 
 .verse-card blockquote {
-  font: 600 18px/1.7 Georgia;
+  font: 600 15px/1.7 Georgia;
   color: var(--ink);
   margin: 12px 0;
 }
