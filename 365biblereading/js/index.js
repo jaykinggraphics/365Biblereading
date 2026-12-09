@@ -1079,10 +1079,17 @@ function createDailyPosterCanvas() {
             return;
         }
 
-        const drawPoster = background => {
+        const drawPoster = async background => {
             const width = canvas.width;
             const height = canvas.height;
             const padding = 90;
+
+            /* Use Ranade in the exported image whenever the font is available. */
+            try {
+                if (document.fonts?.load) {
+                    await document.fonts.load('500 58px Ranade');
+                }
+            } catch {}
 
             ctx.fillStyle = '#30251e';
             ctx.fillRect(0, 0, width, height);
@@ -1111,8 +1118,6 @@ function createDailyPosterCanvas() {
 
             ctx.textAlign = 'center';
             ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 32px Arial';
-            ctx.fillText('VERSE OF THE DAY', width / 2, 175);
 
             ctx.font = 'bold 43px Arial';
             wrapCanvasText(
@@ -1127,7 +1132,7 @@ function createDailyPosterCanvas() {
             ctx.font = '500 58px Ranade, Arial, sans-serif';
             ctx.fillStyle = '#ffffff';
 
-            const verseLines = wrapCanvasText(
+            wrapCanvasText(
                 ctx,
                 `“${currentDailyPoster.verse}”`,
                 width / 2,
@@ -1136,12 +1141,12 @@ function createDailyPosterCanvas() {
                 86
             );
 
-            const bottomY = Math.min(1580, 470 + verseLines * 86 + 100);
+            /* The label belongs at the bottom centre, matching the on-page poster. */
+            ctx.fillStyle = 'rgba(255,255,255,.96)';
+            ctx.font = 'bold 32px Arial';
+            ctx.fillText('VERSE OF THE DAY', width / 2, height - 105);
 
-            ctx.fillStyle = 'rgba(255,255,255,.9)';
-            ctx.font = 'bold 29px Arial';
-            ctx.fillText('DAILY WORD', width / 2, bottomY);
-
+            /* Keep the Daily Word logo centred at the top of the design. */
             const logo = new Image();
             logo.crossOrigin = 'anonymous';
 
