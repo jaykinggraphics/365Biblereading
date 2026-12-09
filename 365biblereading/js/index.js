@@ -1873,121 +1873,133 @@ document.addEventListener('click', event => {
 });
 
 
-/* LOAD THE HOMEPAGE VERSE */
+/* LOAD THE HOMEPAGE VERSE — INSTANT CACHED POSTER */
 
+const DAILY_VERSE_CACHE_KEY = 'dailyWord.homeVersePoster.v1';
 
-async function loadHomepageVerse() {
+function getCachedDailyVerse(dateKey, chapterReference) {
+    try {
+        const cached = JSON.parse(localStorage.getItem(DAILY_VERSE_CACHE_KEY) || 'null');
+        if (!cached || cached.dateKey !== dateKey ||
+            cached.chapterReference !== chapterReference ||
+            typeof cached.verse !== 'string' || !cached.verse.trim() ||
+            typeof cached.reference !== 'string' || !cached.reference.trim() ||
+            !Number.isFinite(Number(cached.verseNumber))) {
+            return null;
+        }
+        return {
+            verse: cached.verse,
+            reference: cached.reference,
+            chapterReference: cached.chapterReference,
+            verseNumber: Number(cached.verseNumber)
+        };
+    } catch (error) {
+        return null;
+    }
+}
+
+function saveCachedDailyVerse(poster, dateKey) {
+    try {
+        localStorage.setItem(DAILY_VERSE_CACHE_KEY, JSON.stringify({
+            ...poster,
+            dateKey
+        }));
+    } catch (error) {
+        // Private browsing or storage limits must not prevent the verse loading.
+    }
+}
+
+function displayHomepageDailyPoster(poster) {
     const homeText = document.getElementById('homeVerseText');
     if (!homeText) return;
 
     const homeReference = document.getElementById('homeVerseReference');
     const verseCard = homeText.closest('.public-verse-card');
+    if (!verseCard) return;
+
+    currentDailyPoster = poster;
+    homeText.textContent = `“${poster.verse}”`;
+    homeText.hidden = true;
+    if (homeReference) {
+        homeReference.textContent = poster.reference;
+        homeReference.hidden = true;
+    }
+
+    const heading = verseCard.querySelector('.section-heading');
+    const preview = buildDailyPosterMarkup(poster.verse, poster.reference);
+    preview.setAttribute('role', 'button');
+    preview.setAttribute('tabindex', '0');
+    preview.setAttribute('aria-label', 'Open the full Bible verse poster');
+    preview.addEventListener('click', openDailyPoster);
+    preview.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            openDailyPoster();
+        }
+    });
+
+    verseCard.querySelector('.daily-verse-preview')?.remove();
+    if (heading) heading.insertAdjacentElement('afterend', preview);
+    else verseCard.prepend(preview);
+
+    const oldActions = verseCard.querySelector(':scope > .hero-actions');
+    if (oldActions) oldActions.remove();
+    renderDailyVerseActions(verseCard);
+
+    verseCard.dataset.verseLoading = 'false';
+    verseCard.setAttribute('aria-busy', 'false');
+}
+
+async function loadHomepageVerse() {
+    const homeText = document.getElementById('homeVerseText');
+    if (!homeText) return;
+
+    const verseCard = homeText.closest('.public-verse-card');
+    const dateKey = dailyVerseDateKey();
+    const chapterReference = todayPlanReference();
+    let cachedVerse = null;
 
     try {
         ensureDailyPosterStyles();
 
-        homeText.textContent = 'Loading today’s Scripture...';
+        // Show today's saved poster immediately, before contacting the Bible API.
+        cachedVerse = getCachedDailyVerse(dateKey, chapterReference);
+        if (cachedVerse) displayHomepageDailyPoster(cachedVerse);
 
-        if (homeReference) {
-            homeReference.textContent = 'Loading...';
-        }
-
-        const chapterReference = todayPlanReference();
-
+        // Refresh in the background so the cache stays aligned with the source.
         const passage = await fetchChapterData(chapterReference, 'NKJV');
-        const verse = selectKeyVerse(passage.verses);
+        const verse = selectKeyVerse(passage.verses || []);
+        if (!verse || !verse.text) throw new Error('No verse was returned.');
 
-        if (!verse) {
-            throw new Error('No verse was returned.');
-        }
-
-        const quote = verse.text;
-        const reference = `${passage.reference}:${verse.number} (NKJV)`;
-
-        currentDailyPoster = {
-            verse: quote,
-            reference,
+        const freshPoster = {
+            verse: verse.text,
+            reference: `${passage.reference}:${verse.number} (NKJV)`,
             chapterReference,
-            verseNumber: verse.number
+            verseNumber: Number(verse.number)
         };
 
-        homeText.textContent = `“${quote}”`;
+        saveCachedDailyVerse(freshPoster, dateKey);
 
-        if (homeReference) {
-            homeReference.textContent = reference;
+        // Avoid rebuilding the poster (and resetting its interactions) if unchanged.
+        if (!cachedVerse || cachedVerse.verse !== freshPoster.verse ||
+            cachedVerse.reference !== freshPoster.reference) {
+            displayHomepageDailyPoster(freshPoster);
+        } else {
+            currentDailyPoster = freshPoster;
         }
-
-        if (verseCard) {
-            const heading = verseCard.querySelector('.section-heading');
-            const preview = buildDailyPosterMarkup(quote, reference);
-
-            preview.setAttribute('role', 'button');
-            preview.setAttribute('tabindex', '0');
-            preview.setAttribute(
-                'aria-label',
-                'Open the full Bible verse poster'
-            );
-
-            preview.addEventListener('click', openDailyPoster);
-
-            preview.addEventListener('keydown', event => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    openDailyPoster();
-                }
-            });
-
-            verseCard.querySelector('.daily-verse-preview')?.remove();
-
-            if (heading) {
-                heading.insertAdjacentElement('afterend', preview);
-            } else {
-                verseCard.prepend(preview);
-            }
-
-            homeText.hidden = true;
-
-            if (homeReference) {
-                homeReference.hidden = true;
-            }
-
-            // Remove the old Copy Verse and Share Verse buttons.
-            const oldActions = verseCard.querySelector(
-                ':scope > .hero-actions'
-            );
-
-            if (oldActions) {
-                oldActions.remove();
-            }
-
-            // Add the new icon-only interaction row.
-            renderDailyVerseActions(verseCard);
-
-            // IMPORTANT: Reveal the new poster after it has been inserted.
-            verseCard.dataset.verseLoading = 'false';
-            verseCard.setAttribute('aria-busy', 'false');
-        }
-
     } catch (error) {
+        // Keep a previously displayed poster visible if background refresh fails.
+        if (!cachedVerse) {
+            homeText.hidden = false;
+            homeText.textContent = error.message || 'Unable to load today’s verse.';
+            if (verseCard) {
+                verseCard.dataset.verseLoading = 'false';
+                verseCard.setAttribute('aria-busy', 'false');
+            }
+        }
         console.error('Verse of the Day:', error);
-
-        if (verseCard) {
-            verseCard.dataset.verseLoading = 'false';
-            verseCard.setAttribute('aria-busy', 'false');
-        }
-
-        // Show an error only if the Scripture could not be loaded.
-        homeText.hidden = false;
-        homeText.textContent =
-            error.message || 'Unable to load today’s verse.';
-
-        if (homeReference) {
-            homeReference.hidden = true;
-        }
     }
 }
-
-
 
 /* 7. PUBLIC HOMEPAGE LOGIN STATUS */
 
