@@ -129,7 +129,9 @@ function refreshThemeLogos() {
     });
 
     document.querySelectorAll('.daily-poster-brand img').forEach(img => {
-        img.src = 'assets/logo1.png';
+        const poster = img.closest('.daily-poster-light, .daily-poster-dark');
+        const appearance = poster?.classList.contains('daily-poster-light') ? 'light' : 'dark';
+        img.src = getDailyPosterLogo(appearance);
     });
 }
 
@@ -476,6 +478,44 @@ const DAILY_POSTER_BACKGROUND =
     'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1600&auto=format&fit=crop&q=90';
 
 let currentDailyPoster = null;
+
+const DAILY_POSTER_APPEARANCE_KEY = 'dailyWord.posterAppearance';
+
+function getDailyPosterAppearance() {
+    return localStorage.getItem(DAILY_POSTER_APPEARANCE_KEY) === 'light'
+        ? 'light'
+        : 'dark';
+}
+
+function getDailyPosterLogo(appearance = getDailyPosterAppearance()) {
+    return appearance === 'light' ? 'assets/logo2.png' : 'assets/logo1.png';
+}
+
+function applyDailyPosterAppearance(appearance, poster = null) {
+    const selected = appearance === 'light' ? 'light' : 'dark';
+    localStorage.setItem(DAILY_POSTER_APPEARANCE_KEY, selected);
+
+    const targets = poster
+        ? [poster]
+        : Array.from(document.querySelectorAll('.daily-poster-full, .daily-verse-preview'));
+
+    targets.forEach(element => {
+        element.classList.toggle('daily-poster-light', selected === 'light');
+        element.classList.toggle('daily-poster-dark', selected === 'dark');
+
+        const logo = element.querySelector('.daily-poster-brand img');
+        if (logo) logo.src = getDailyPosterLogo(selected);
+    });
+
+    const modal = document.getElementById('dailyPosterModal');
+    if (modal) {
+        modal.querySelectorAll('[data-poster-appearance]').forEach(button => {
+            const active = button.dataset.posterAppearance === selected;
+            button.classList.toggle('active', active);
+            button.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+    }
+}
 
 function selectKeyVerse(verses) {
     const preferred =
@@ -837,6 +877,36 @@ function ensureDailyPosterStyles() {
                 url("${DAILY_POSTER_BACKGROUND}") center/cover;
         }
 
+        /* Dark appearance: retain the photograph with a warm chocolate-brown treatment. */
+        .daily-poster-dark {
+            color:#fff8ef !important;
+            background:
+                linear-gradient(90deg,rgba(48,25,12,.70),rgba(55,31,17,.38)),
+                linear-gradient(0deg,rgba(39,19,9,.78),rgba(56,31,17,.10) 78%),
+                url("${DAILY_POSTER_BACKGROUND}") center/cover !important;
+        }
+
+        .daily-poster-dark .daily-poster-quote,
+        .daily-poster-dark .daily-poster-reference,
+        .daily-poster-dark .daily-poster-label {
+            color:#fff8ef !important;
+        }
+
+        /* Light appearance: the same photograph is softened with a warm cream overlay. */
+        .daily-poster-light {
+            color:#452817 !important;
+            background:
+                linear-gradient(90deg,rgba(248,237,219,.76),rgba(244,226,199,.58)),
+                linear-gradient(0deg,rgba(248,235,214,.82),rgba(248,235,214,.38) 78%),
+                url("${DAILY_POSTER_BACKGROUND}") center/cover !important;
+        }
+
+        .daily-poster-light .daily-poster-quote,
+        .daily-poster-light .daily-poster-reference,
+        .daily-poster-light .daily-poster-label {
+            color:#452817 !important;
+        }
+
         .daily-poster-full .daily-poster-brand img {
             width:145px;
             height:55px;
@@ -874,8 +944,43 @@ function ensureDailyPosterStyles() {
             margin-top:13px;
         }
 
-        .daily-poster-modal-actions button {
+        .daily-poster-modal-actions > button {
             flex:1;
+            min-width:0;
+        }
+
+        .daily-poster-appearance-control {
+            display:flex;
+            flex:1.15;
+            min-width:0;
+            overflow:hidden;
+            border:1px solid rgba(255,255,255,.22);
+            border-radius:10px;
+            background:#eee4d8;
+        }
+
+        .daily-poster-appearance-control button {
+            flex:1;
+            min-width:0;
+            padding:9px 5px;
+            border:0;
+            border-radius:0;
+            background:transparent;
+            color:#55331f;
+            font-size:13px;
+            font-weight:600;
+            cursor:pointer;
+        }
+
+        .daily-poster-appearance-control button.active {
+            background:#56321d;
+            color:#fff8ef;
+        }
+
+        @media (max-width:390px) {
+            .daily-poster-modal-actions { gap:6px; }
+            .daily-poster-modal-actions > button { padding-left:7px; padding-right:7px; font-size:12px; }
+            .daily-poster-appearance-control button { font-size:12px; }
         }
 
         html[data-theme="dark"] .daily-verse-social button {
@@ -979,13 +1084,13 @@ function ensureDailyPosterStyles() {
 function buildDailyPosterMarkup(verse, reference, full = false) {
     const wrapper = document.createElement('div');
 
-    wrapper.className = full ? 'daily-poster-full' : 'daily-verse-preview';
+    wrapper.className = `${full ? 'daily-poster-full' : 'daily-verse-preview'} daily-poster-${getDailyPosterAppearance()}`;
 
     const brand = document.createElement('div');
     brand.className = 'daily-poster-brand';
 
     const logo = document.createElement('img');
-    logo.src = 'assets/logo1.png';
+    logo.src = getDailyPosterLogo();
     logo.alt = 'Daily Word';
 
     brand.appendChild(logo);
@@ -1033,7 +1138,11 @@ function ensureDailyPosterModal() {
             <div id="dailyPosterFullContent"></div>
             <div class="daily-poster-modal-actions">
                 <button class="secondary-btn" type="button" id="dailyPosterShare">Share</button>
-                <button class="primary-btn" type="button" id="dailyPosterDownload">Download design</button>
+                <button class="primary-btn" type="button" id="dailyPosterDownload">Download</button>
+                <div class="daily-poster-appearance-control" role="group" aria-label="Poster background appearance">
+                    <button type="button" data-poster-appearance="light" aria-label="Use light background">Light</button>
+                    <button type="button" data-poster-appearance="dark" aria-label="Use dark background">Dark</button>
+                </div>
             </div>
         </div>
     `;
@@ -1047,6 +1156,12 @@ function ensureDailyPosterModal() {
 
     modal.querySelector('#dailyPosterShare').onclick = shareDailyPoster;
     modal.querySelector('#dailyPosterDownload').onclick = downloadDailyPoster;
+
+    modal.querySelectorAll('[data-poster-appearance]').forEach(button => {
+        button.onclick = () => {
+            applyDailyPosterAppearance(button.dataset.posterAppearance);
+        };
+    });
 
     return modal;
 }
@@ -1065,6 +1180,7 @@ function openDailyPoster() {
         )
     );
 
+    applyDailyPosterAppearance(getDailyPosterAppearance(), content.querySelector('.daily-poster-full'));
     modal.classList.add('show');
     document.documentElement.classList.add('modal-open');
     document.body.classList.add('modal-open');
@@ -1129,6 +1245,9 @@ function createDailyPosterCanvas() {
             const width = canvas.width;
             const height = canvas.height;
             const padding = 90;
+            const appearance = getDailyPosterAppearance();
+            const isLight = appearance === 'light';
+            const textColor = isLight ? '#452817' : '#fff8ef';
 
             /* Use Ranade in the exported image whenever the font is available. */
             try {
@@ -1155,19 +1274,25 @@ function createDailyPosterCanvas() {
             }
 
             const overlay = ctx.createLinearGradient(0, 0, 0, height);
-            overlay.addColorStop(0, 'rgba(0,0,0,.38)');
-            overlay.addColorStop(.35, 'rgba(0,0,0,.28)');
-            overlay.addColorStop(1, 'rgba(0,0,0,.82)');
+            if (isLight) {
+                overlay.addColorStop(0, 'rgba(248,237,219,.72)');
+                overlay.addColorStop(.45, 'rgba(244,226,199,.58)');
+                overlay.addColorStop(1, 'rgba(248,235,214,.84)');
+            } else {
+                overlay.addColorStop(0, 'rgba(48,25,12,.70)');
+                overlay.addColorStop(.35, 'rgba(55,31,17,.42)');
+                overlay.addColorStop(1, 'rgba(39,19,9,.82)');
+            }
 
             ctx.fillStyle = overlay;
             ctx.fillRect(0, 0, width, height);
 
             ctx.textAlign = 'center';
-            ctx.fillStyle = '#ffffff';
+            ctx.fillStyle = textColor;
 
             /* Leave the upper section open for the logo. The Scripture starts below it. */
             ctx.font = '500 58px Ranade, sans-serif';
-            ctx.fillStyle = '#ffffff';
+            ctx.fillStyle = textColor;
 
             const verseStartY = 365;
             const verseLineHeight = 76;
@@ -1182,7 +1307,7 @@ function createDailyPosterCanvas() {
 
             /* Put the Bible reference immediately beneath the Scripture text. */
             ctx.font = 'bold 43px Arial';
-            ctx.fillStyle = '#ffffff';
+            ctx.fillStyle = textColor;
             const referenceY = verseStartY + verseLines * verseLineHeight + 48;
             wrapCanvasText(
                 ctx,
@@ -1194,7 +1319,7 @@ function createDailyPosterCanvas() {
             );
 
             /* The label belongs at the bottom centre, matching the on-page poster. */
-            ctx.fillStyle = 'rgba(255,255,255,.96)';
+            ctx.fillStyle = isLight ? 'rgba(69,40,23,.96)' : 'rgba(255,248,239,.96)';
             ctx.font = 'bold 32px Arial';
             ctx.fillText('VERSE OF THE DAY', width / 2, height - 75);
 
@@ -1222,7 +1347,7 @@ function createDailyPosterCanvas() {
             };
 
             logo.onerror = () => resolve(canvas);
-            logo.src = 'assets/logo1.png';
+            logo.src = getDailyPosterLogo(appearance);
         };
 
         const background = new Image();
