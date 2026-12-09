@@ -285,6 +285,7 @@ svg {
   margin-top: 28px;
   color: var(--muted);
   font-size: 12px;
+  font-weight: 700;
 }
 
 /* HERO IMAGE */
