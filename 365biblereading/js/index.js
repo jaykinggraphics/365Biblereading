@@ -129,7 +129,7 @@ function refreshThemeLogos() {
     });
 
     document.querySelectorAll('.daily-poster-brand img').forEach(img => {
-        img.src = source;
+        img.src = 'assets/logo1.png';
     });
 }
 
@@ -612,7 +612,7 @@ function ensureDailyPosterStyles() {
         }
 
         .daily-verse-social button.active {
-            color:#a33b32;
+            color:var(--blue,#78370f);
         }
 
         .daily-verse-social button svg {
@@ -896,6 +896,37 @@ function ensureDailyPosterStyles() {
             color:#fff4e8;
         }
 
+        .daily-verse-social button { box-shadow:none !important; outline-offset:3px; -webkit-tap-highlight-color:transparent; }
+        .daily-verse-social button:active { transform:none !important; background:transparent !important; }
+        .daily-verse-social button:focus:not(:focus-visible) { outline:none !important; }
+        .daily-verse-social button span { font-variant-numeric:tabular-nums; }
+        .daily-comments-layout { display:flex; flex-direction:column; min-height:0; height:min(62vh,620px); }
+        .daily-comments-layout .daily-comments-list { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:0 4px 12px 0; }
+        .daily-comments-layout .daily-comment-form { flex:0 0 auto; position:sticky; bottom:0; margin:10px 0 0; padding:12px 0 0; border-top:1px solid var(--line,#e8ddd0); background:var(--surface,#fffdfa); }
+        .daily-comment-emoji-row { position:relative; display:flex; align-items:center; }
+        .daily-emoji-toggle { width:38px; height:36px; border:1px solid var(--line,#e8ddd0); border-radius:9px; background:var(--bg,#faf6ee); color:var(--ink,#26170f); font-size:21px; }
+        .daily-emoji-tray { position:absolute; left:0; bottom:43px; z-index:5; display:flex; flex-wrap:wrap; gap:5px; width:min(310px,90vw); padding:9px; border:1px solid var(--line,#e8ddd0); border-radius:12px; background:var(--surface,#fffdfa); box-shadow:0 8px 24px rgba(0,0,0,.16); }
+        .daily-emoji-tray[hidden] { display:none; }
+        .daily-emoji-tray button { border:0; background:transparent; border-radius:7px; padding:5px; font-size:21px; }
+        .daily-comment-composer-row { display:flex; align-items:flex-end; gap:9px; }
+        .daily-comment-composer-row textarea { flex:1; min-width:0; min-height:48px; max-height:120px; resize:vertical; }
+        .daily-comment-composer-row .primary-btn { min-height:46px; padding:10px 16px; }
+        .daily-comment-header { display:flex; align-items:center; gap:10px; }
+        .daily-comment-avatar { flex:none; display:grid; place-items:center; width:38px; height:38px; overflow:hidden; border-radius:50%; background:var(--blue-pale,#f2e6d6); color:var(--blue,#78370f); font-weight:700; }
+        .daily-comment-avatar img { width:100%; height:100%; object-fit:cover; }
+        .daily-comment-details { display:flex; flex-direction:column; gap:2px; }
+        .daily-comment-date { margin:0; }
+        .daily-comment-like { display:inline-flex; align-items:center; gap:5px; margin-top:8px; padding:5px 8px; border:0; border-radius:8px; background:transparent; color:var(--muted,#74675b); font:inherit; font-size:12px; cursor:pointer; }
+        .daily-comment-like.active { color:var(--blue,#78370f); font-weight:700; }
+        .daily-comment-like:focus-visible, .daily-emoji-tray button:focus-visible { outline:2px solid var(--blue,#78370f); }
+        #dailyFeatureTitle { color:var(--ink,#26170f); }
+        #dailyFeatureSubtitle { color:var(--muted,#74675b); }
+        html[data-theme="dark"] .daily-comments-layout .daily-comment-form { background:#2b1b12; border-color:#4a3425; }
+        html[data-theme="dark"] .daily-comment-composer-row textarea { background:#1b100b; color:#fff5e8; border-color:#4a3425; }
+        html[data-theme="dark"] .daily-emoji-toggle, html[data-theme="dark"] .daily-emoji-tray { background:#2b1b12; color:#fff5e8; border-color:#4a3425; }
+        html[data-theme="dark"] .daily-comment-author, html[data-theme="dark"] .daily-comment-text { color:#fff5e8; }
+        html[data-theme="dark"] .daily-comment-like { color:#c7b7a5; }
+        html[data-theme="dark"] .daily-comment-like.active { color:#f2d9b7; }
         @media(max-width:520px) {
             .daily-verse-preview {
                 min-height:245px;
@@ -940,7 +971,7 @@ function buildDailyPosterMarkup(verse, reference, full = false) {
     brand.className = 'daily-poster-brand';
 
     const logo = document.createElement('img');
-    logo.src = currentLogoPath();
+    logo.src = 'assets/logo1.png';
     logo.alt = 'Daily Word';
 
     brand.appendChild(logo);
@@ -1129,7 +1160,7 @@ function createDailyPosterCanvas() {
                 58
             );
 
-            ctx.font = '500 58px Ranade, Arial, sans-serif';
+            ctx.font = '500 58px Ranade, sans-serif';
             ctx.fillStyle = '#ffffff';
 
             wrapCanvasText(
@@ -1158,7 +1189,7 @@ function createDailyPosterCanvas() {
             };
 
             logo.onerror = () => resolve(canvas);
-            logo.src = currentLogoPath();
+            logo.src = 'assets/logo1.png';
         };
 
         const background = new Image();
@@ -1261,6 +1292,7 @@ function renderDailyVerseActions(card) {
 
             <button type="button" data-daily-action="comment" aria-label="Comment on this verse" title="Comment">
                 ${dailyVerseIcon('comment')}
+                <span id="dailyVerseCommentCount" aria-label="Comments">0</span>
             </button>
 
             <button type="button" data-daily-action="share" aria-label="Share this verse" title="Share">
@@ -1283,6 +1315,7 @@ function renderDailyVerseActions(card) {
     }
 
     loadDailyVerseLikeState();
+    loadDailyVerseCommentCount();
 }
 
 function dailyVerseIdentity() {
@@ -1544,144 +1577,170 @@ async function compareDailyVerseVersions() {
 
 /* DAILY VERSE COMMENTS */
 
+const DAILY_COMMENT_EMOJIS = ['🔥','🎉','👍','👏','😂','😭','❤️','😍','🙏','🥰','🤩','😮','💯','🙌','😊'];
+
+async function loadDailyVerseCommentCount() {
+    const el = document.getElementById('dailyVerseCommentCount');
+    if (!el || !currentDailyPoster) return;
+    try {
+        const sb = await getSupabase();
+        const { count, error } = await sb.from('daily_verse_comments')
+            .select('id', { count: 'exact', head: true })
+            .eq('verse_date', dailyVerseDateKey())
+            .eq('verse_reference', currentDailyPoster.reference);
+        if (error) throw error;
+        el.textContent = count || 0;
+    } catch (error) { console.warn('Comment count:', error.message); }
+}
+
+function makeCommentAvatar(profile) {
+    const avatar = document.createElement('div');
+    avatar.className = 'daily-comment-avatar';
+    if (profile?.avatar_url) {
+        const img = document.createElement('img');
+        img.src = profile.avatar_url; img.alt = ''; img.loading = 'lazy';
+        img.onerror = () => { avatar.textContent = (profile.username || 'R').charAt(0).toUpperCase(); };
+        avatar.appendChild(img);
+    } else avatar.textContent = (profile?.username || 'R').charAt(0).toUpperCase();
+    return avatar;
+}
+
+async function toggleDailyCommentLike(commentId, button) {
+    try {
+        const sb = await getSupabase();
+        const { data: sessionData } = await sb.auth.getSession();
+        const user = sessionData.session?.user;
+        if (!user) { showToast('Please log in to like a comment.'); return; }
+        const { data: existing, error: findError } = await sb.from('daily_verse_comment_likes')
+            .select('id').eq('comment_id', commentId).eq('user_id', user.id).maybeSingle();
+        if (findError) throw findError;
+        if (existing) {
+            const { error } = await sb.from('daily_verse_comment_likes').delete().eq('id', existing.id);
+            if (error) throw error;
+        } else {
+            const { error } = await sb.from('daily_verse_comment_likes').insert({ comment_id: commentId, user_id: user.id });
+            if (error) throw error;
+        }
+        const { count, error } = await sb.from('daily_verse_comment_likes')
+            .select('id', { count: 'exact', head: true }).eq('comment_id', commentId);
+        if (error) throw error;
+        button.classList.toggle('active', !existing);
+        button.querySelector('[data-comment-like-count]').textContent = count || 0;
+    } catch (error) { console.error('Comment like:', error); showToast(friendlyAuthError(error)); }
+}
+
 async function openDailyVerseComments() {
     if (!currentDailyPoster) return;
-
     const identity = dailyVerseIdentity();
-
-    const content = openDailyFeatureModal(
-        'Comments',
-        `Share your thoughts on ${identity.reference}`
-    );
-
-    const form = document.createElement('form');
-    form.className = 'daily-comment-form';
-
-    const textarea = document.createElement('textarea');
-    textarea.maxLength = 2000;
-    textarea.placeholder = 'Write your comment...';
-    textarea.required = true;
-
-    const submit = document.createElement('button');
-    submit.type = 'submit';
-    submit.className = 'primary-btn';
-    submit.textContent = 'Post comment';
-
-    form.append(textarea, submit);
+    const content = openDailyFeatureModal('Comments (0)', `Join the conversation about ${identity.reference}`);
+    content.classList.add('daily-comments-layout');
 
     const comments = document.createElement('div');
     comments.id = 'dailyVerseCommentsList';
+    comments.className = 'daily-comments-list';
     comments.textContent = 'Loading comments...';
 
-    content.append(form, comments);
+    const form = document.createElement('form');
+    form.className = 'daily-comment-form';
+    const emojiRow = document.createElement('div');
+    emojiRow.className = 'daily-comment-emoji-row';
+    const emojiToggle = document.createElement('button');
+    emojiToggle.type = 'button'; emojiToggle.className = 'daily-emoji-toggle';
+    emojiToggle.textContent = '☺'; emojiToggle.setAttribute('aria-label', 'Choose emoji');
+    const emojiTray = document.createElement('div');
+    emojiTray.className = 'daily-emoji-tray'; emojiTray.hidden = true;
+    const textarea = document.createElement('textarea');
+    textarea.maxLength = 2000; textarea.required = true;
+    textarea.placeholder = 'Write a comment...'; textarea.setAttribute('aria-label', 'Write your comment');
+    DAILY_COMMENT_EMOJIS.forEach(emoji => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = emoji;
+        b.setAttribute('aria-label', `Insert ${emoji}`);
+        b.addEventListener('click', () => {
+            textarea.setRangeText(emoji, textarea.selectionStart, textarea.selectionEnd, 'end');
+            textarea.focus(); emojiTray.hidden = true;
+        });
+        emojiTray.appendChild(b);
+    });
+    emojiToggle.addEventListener('click', () => { emojiTray.hidden = !emojiTray.hidden; });
+    emojiRow.append(emojiToggle, emojiTray);
+    const composer = document.createElement('div'); composer.className = 'daily-comment-composer-row';
+    const submit = document.createElement('button'); submit.type = 'submit';
+    submit.className = 'primary-btn'; submit.textContent = 'Post';
+    composer.append(textarea, submit); form.append(emojiRow, composer);
+    content.append(comments, form);
 
     form.addEventListener('submit', async event => {
         event.preventDefault();
-
-        const text = textarea.value.trim();
-        if (!text) return;
-
+        const text = textarea.value.trim(); if (!text) return;
         try {
             const sb = await getSupabase();
             const { data: sessionData } = await sb.auth.getSession();
             const user = sessionData.session?.user;
-
-            if (!user) {
-                showToast('Please log in to comment on the daily verse.');
-                return;
-            }
-
-            submit.disabled = true;
-            submit.textContent = 'Posting...';
-
-            const { error } = await sb
-                .from('daily_verse_comments')
-                .insert({
-                    verse_date: dailyVerseDateKey(),
-                    verse_reference: identity.reference,
-                    user_id: user.id,
-                    content: text
-                });
-
+            if (!user) { showToast('Please log in to comment on the daily verse.'); return; }
+            submit.disabled = true; submit.textContent = 'Posting...';
+            const { error } = await sb.from('daily_verse_comments').insert({
+                verse_date: dailyVerseDateKey(), verse_reference: identity.reference,
+                user_id: user.id, content: text
+            });
             if (error) throw error;
-
-            textarea.value = '';
+            textarea.value = ''; emojiTray.hidden = true;
             showToast('Your comment has been posted.');
-
-            await loadDailyVerseComments(comments);
-
-        } catch (error) {
-            console.error('Daily verse comment:', error);
-            showToast(friendlyAuthError(error));
-        } finally {
-            submit.disabled = false;
-            submit.textContent = 'Post comment';
-        }
+            await loadDailyVerseComments(comments); await loadDailyVerseCommentCount();
+        } catch (error) { console.error('Daily verse comment:', error); showToast(friendlyAuthError(error)); }
+        finally { submit.disabled = false; submit.textContent = 'Post'; }
     });
-
     await loadDailyVerseComments(comments);
 }
 
 async function loadDailyVerseComments(container) {
     if (!currentDailyPoster) return;
-
     try {
         const sb = await getSupabase();
-
-        const { data: comments, error } = await sb
-            .from('daily_verse_comments')
+        const { data: comments, error } = await sb.from('daily_verse_comments')
             .select('id,user_id,content,created_at')
-            .eq('verse_date', dailyVerseDateKey())
-            .eq('verse_reference', currentDailyPoster.reference)
-            .order('created_at', { ascending: false })
-            .limit(100);
-
+            .eq('verse_date', dailyVerseDateKey()).eq('verse_reference', currentDailyPoster.reference)
+            .order('created_at', { ascending: false }).limit(100);
         if (error) throw error;
-
+        const title = document.getElementById('dailyFeatureTitle');
+        const { count: totalComments, error: totalError } = await sb.from('daily_verse_comments')
+            .select('id', { count: 'exact', head: true })
+            .eq('verse_date', dailyVerseDateKey())
+            .eq('verse_reference', currentDailyPoster.reference);
+        if (totalError) throw totalError;
+        if (title) title.textContent = `Comments (${totalComments || 0})`;
         if (!comments?.length) {
             container.textContent = 'No comments yet. Be the first to share your thoughts.';
-            return;
+            await loadDailyVerseCommentCount(); return;
         }
-
-        const userIds = [...new Set(comments.map(item => item.user_id))];
-
-        const { data: profiles, error: profileError } = await sb
-            .from('profiles')
-            .select('id,username')
-            .in('id', userIds);
-
-        if (profileError) throw profileError;
-
-        const names = new Map(
-            (profiles || []).map(profile => [profile.id, profile.username || 'Reader'])
-        );
-
+        const ids = [...new Set(comments.map(c => c.user_id))];
+        const [{ data: profiles, error: profileError }, { data: likes, error: likesError }] = await Promise.all([
+            sb.from('profiles').select('id,username,avatar_url').in('id', ids),
+            sb.from('daily_verse_comment_likes').select('id,comment_id,user_id').in('comment_id', comments.map(c => c.id))
+        ]);
+        if (profileError) throw profileError; if (likesError) throw likesError;
+        const profileMap = new Map((profiles || []).map(p => [p.id, p]));
+        const counts = new Map(), liked = new Set();
+        const { data: sessionData } = await sb.auth.getSession(); const myId = sessionData.session?.user?.id;
+        (likes || []).forEach(l => { counts.set(l.comment_id, (counts.get(l.comment_id) || 0) + 1); if (myId && l.user_id === myId) liked.add(l.comment_id); });
         container.replaceChildren();
-
         comments.forEach(comment => {
-            const item = document.createElement('article');
-            item.className = 'daily-comment';
-
-            const author = document.createElement('span');
-            author.className = 'daily-comment-author';
-            author.textContent = names.get(comment.user_id) || 'Reader';
-
-            const date = document.createElement('span');
-            date.className = 'daily-comment-date';
-            date.textContent = new Date(comment.created_at).toLocaleDateString();
-
-            const text = document.createElement('p');
-            text.className = 'daily-comment-text';
-            text.textContent = comment.content;
-
-            item.append(author, date, text);
-            container.appendChild(item);
+            const profile = profileMap.get(comment.user_id) || { username: 'Reader' };
+            const item = document.createElement('article'); item.className = 'daily-comment';
+            const header = document.createElement('div'); header.className = 'daily-comment-header';
+            header.appendChild(makeCommentAvatar(profile));
+            const details = document.createElement('div'); details.className = 'daily-comment-details';
+            const author = document.createElement('span'); author.className = 'daily-comment-author'; author.textContent = profile.username || 'Reader';
+            const date = document.createElement('span'); date.className = 'daily-comment-date'; date.textContent = new Date(comment.created_at).toLocaleDateString();
+            details.append(author, date); header.appendChild(details);
+            const text = document.createElement('p'); text.className = 'daily-comment-text'; text.textContent = comment.content;
+            const like = document.createElement('button'); like.type = 'button';
+            like.className = `daily-comment-like${liked.has(comment.id) ? ' active' : ''}`;
+            like.innerHTML = `<span aria-hidden="true">♡</span> Like <span data-comment-like-count>${counts.get(comment.id) || 0}</span>`;
+            like.addEventListener('click', () => toggleDailyCommentLike(comment.id, like));
+            item.append(header, text, like); container.appendChild(item);
         });
-
-    } catch (error) {
-        console.error('Daily verse comments:', error);
-        container.textContent = 'Unable to load comments at this time.';
-    }
+        await loadDailyVerseCommentCount();
+    } catch (error) { console.error('Daily verse comments:', error); container.textContent = 'Unable to load comments at this time.'; }
 }
 
 
