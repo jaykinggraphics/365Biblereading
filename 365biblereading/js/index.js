@@ -474,10 +474,109 @@ async function fetchChapterData(reference, translationKey = 'NKJV') {
    6. DAILY VERSE POSTER AND INTERACTIONS
 ========================================= */
 
-const DAILY_POSTER_BACKGROUND =
-    'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1600&auto=format&fit=crop&q=90';
+/*
+ * Daily photographic backgrounds.
+ * A stable date + reading-chapter lock gives each reading day its own
+ * repeatable photograph instead of reusing one fixed image all year.
+ */
+const DAILY_POSTER_THEME_TAGS = {
+    genesis: 'nature,landscape,garden,stars,river',
+    exodus: 'desert,mountain,wilderness,rocky-landscape',
+    leviticus: 'ancient-architecture,desert,stone-temple',
+    numbers: 'desert,wilderness,mountain,landscape',
+    deuteronomy: 'mountain,river,wide-landscape,sunrise',
+    joshua: 'mountain,valley,ancient-landscape',
+    judges: 'ancient-landscape,forest,mountain',
+    ruth: 'wheat-field,harvest,countryside,sunrise',
+    samuel: 'ancient-city,mountain,olive-grove,landscape',
+    kings: 'ancient-city,palace,desert,mountain',
+    chronicles: 'ancient-architecture,stone-city,mountain',
+    ezra: 'ancient-ruins,stone-architecture,desert',
+    nehemiah: 'ancient-city,stone-wall,desert-landscape',
+    esther: 'ancient-palace,Persian-architecture,garden',
+    job: 'stormy-sky,mountain,desert,dramatic-landscape',
+    psalms: 'mountain,sea,sunrise,starry-sky,river',
+    proverbs: 'forest,pathway,olive-tree,sunrise',
+    ecclesiastes: 'sunrise,old-tree,wide-landscape,sea',
+    song: 'flower-garden,rose,greenery,sunlight',
+    isaiah: 'mountain,desert,sunrise,dramatic-sky',
+    jeremiah: 'ancient-city,stormy-sky,desert-landscape',
+    lamentations: 'ancient-ruins,stormy-sky,stone-city',
+    ezekiel: 'dramatic-sky,desert,mountain,ancient-ruins',
+    daniel: 'starry-sky,mountain,ancient-city,desert',
+    hosea: 'olive-grove,desert,sunrise,countryside',
+    joel: 'storm-clouds,field,sunrise,landscape',
+    amos: 'countryside,field,mountain,sunrise',
+    obadiah: 'mountain,rocky-landscape,desert',
+    jonah: 'ocean,sea,waves,coastline',
+    micah: 'mountain,village,countryside,landscape',
+    nahum: 'stormy-sky,mountain,ancient-ruins',
+    habakkuk: 'mountain,sunrise,dramatic-sky,landscape',
+    zephaniah: 'stormy-sky,ancient-city,mountain',
+    haggai: 'ancient-architecture,stone-city,mountain',
+    zechariah: 'ancient-city,olive-grove,desert',
+    malachi: 'sunrise,ancient-architecture,landscape',
+    matthew: 'galilee,olive-grove,ancient-stone-village,sea',
+    mark: 'galilee,sea,rocky-shore,olive-grove',
+    luke: 'ancient-village,olive-grove,landscape,sunrise',
+    john: 'galilee,sea,olive-grove,starry-sky',
+    acts: 'ancient-city,stone-street,mediterranean-sea',
+    romans: 'mountain-path,sunrise,ancient-city',
+    corinthians: 'mediterranean-sea,ancient-city,sunrise',
+    galatians: 'mountain-path,green-hills,landscape',
+    ephesians: 'ancient-city,stone-architecture,sunrise',
+    philippians: 'mountain-path,green-hills,sunrise',
+    colossians: 'mountain,forest,wide-landscape',
+    thessalonians: 'sunrise,coastline,mountain-landscape',
+    timothy: 'open-bible,wooden-table,sunlight',
+    titus: 'mediterranean-coast,ancient-village,landscape',
+    philemon: 'ancient-home,stone-architecture,sunlight',
+    hebrews: 'mountain,ancient-temple,dramatic-sky',
+    james: 'mountain-path,river,green-landscape',
+    peter: 'sea,rocky-shore,mountain,sunrise',
+    jude: 'desert,mountain,dramatic-sky',
+    revelation: 'starry-sky,dramatic-clouds,ocean,night-sky'
+};
 
 let currentDailyPoster = null;
+
+function getDailyPosterThemeTags(chapterReference = '') {
+    const book = String(chapterReference).trim().toLowerCase()
+        .replace(/^[123]\s+/, '')
+        .replace(/\s+\d+$/, '');
+    const normalized = book.replace(/[^a-z]/g, '');
+
+    for (const [key, tags] of Object.entries(DAILY_POSTER_THEME_TAGS)) {
+        if (normalized === key || normalized.startsWith(key)) return tags;
+    }
+
+    return 'nature,landscape,mountain,sunrise';
+}
+
+function getDailyPosterBackgroundSeed(poster = currentDailyPoster) {
+    const dateKey = poster?.dateKey || dailyVerseDateKey();
+    const chapterReference = poster?.chapterReference || todayPlanReference();
+    const identity = `${dateKey}|${chapterReference}`;
+
+    /* A positive deterministic seed keeps the same image for the same reading day. */
+    let seed = 2166136261;
+    for (let i = 0; i < identity.length; i++) {
+        seed ^= identity.charCodeAt(i);
+        seed = Math.imul(seed, 16777619);
+    }
+    return (seed >>> 0) || 1;
+}
+
+function getDailyPosterBackgroundUrl(poster = currentDailyPoster) {
+    const chapterReference = poster?.chapterReference || todayPlanReference();
+    const tags = getDailyPosterThemeTags(chapterReference);
+    return `https://loremflickr.com/1600/2000/${tags}?lock=${getDailyPosterBackgroundSeed(poster)}`;
+}
+
+function getDailyPosterFallbackUrl(poster = currentDailyPoster) {
+    /* Even the emergency fallback is date-seeded, never one fixed photograph. */
+    return `https://picsum.photos/seed/dailyword-${getDailyPosterBackgroundSeed(poster)}/1600/2000`;
+}
 
 const DAILY_POSTER_APPEARANCE_KEY = 'dailyWord.posterAppearance';
 
@@ -557,7 +656,7 @@ function ensureDailyPosterStyles() {
             background:
                 linear-gradient(90deg,rgba(15,10,7,.76),rgba(15,10,7,.35)),
                 linear-gradient(0deg,rgba(15,10,7,.65),transparent 60%),
-                url("${DAILY_POSTER_BACKGROUND}") center/cover;
+                var(--daily-poster-background) center/cover;
             box-shadow:0 8px 25px rgba(0,0,0,.16);
         }
 
@@ -874,7 +973,7 @@ function ensureDailyPosterStyles() {
             background:
                 linear-gradient(90deg,rgba(12,9,7,.72),rgba(12,9,7,.25)),
                 linear-gradient(0deg,rgba(12,9,7,.72),transparent 75%),
-                url("${DAILY_POSTER_BACKGROUND}") center/cover;
+                var(--daily-poster-background) center/cover;
         }
 
         /* Dark appearance: retain the photograph with a warm chocolate-brown treatment. */
@@ -883,7 +982,7 @@ function ensureDailyPosterStyles() {
             background:
                 linear-gradient(90deg,rgba(48,25,12,.70),rgba(55,31,17,.38)),
                 linear-gradient(0deg,rgba(39,19,9,.78),rgba(56,31,17,.10) 78%),
-                url("${DAILY_POSTER_BACKGROUND}") center/cover !important;
+                var(--daily-poster-background) center/cover !important;
         }
 
         .daily-poster-dark .daily-poster-quote,
@@ -898,7 +997,7 @@ function ensureDailyPosterStyles() {
             background:
                 linear-gradient(90deg,rgba(248,237,219,.76),rgba(244,226,199,.58)),
                 linear-gradient(0deg,rgba(248,235,214,.82),rgba(248,235,214,.38) 78%),
-                url("${DAILY_POSTER_BACKGROUND}") center/cover !important;
+                var(--daily-poster-background) center/cover !important;
         }
 
         .daily-poster-light .daily-poster-quote,
@@ -1085,6 +1184,10 @@ function buildDailyPosterMarkup(verse, reference, full = false) {
     const wrapper = document.createElement('div');
 
     wrapper.className = `${full ? 'daily-poster-full' : 'daily-verse-preview'} daily-poster-${getDailyPosterAppearance()}`;
+    wrapper.style.setProperty(
+        '--daily-poster-background',
+        `url("${getDailyPosterBackgroundUrl(currentDailyPoster)}")`
+    );
 
     const brand = document.createElement('div');
     brand.className = 'daily-poster-brand';
@@ -1353,8 +1456,15 @@ function createDailyPosterCanvas() {
         const background = new Image();
         background.crossOrigin = 'anonymous';
         background.onload = () => drawPoster(background);
-        background.onerror = () => drawPoster(null);
-        background.src = DAILY_POSTER_BACKGROUND;
+        background.onerror = () => {
+            /* Keep the poster usable if the daily photo provider is unavailable. */
+            const fallback = new Image();
+            fallback.crossOrigin = 'anonymous';
+            fallback.onload = () => drawPoster(fallback);
+            fallback.onerror = () => drawPoster(null);
+            fallback.src = getDailyPosterFallbackUrl(currentDailyPoster);
+        };
+        background.src = getDailyPosterBackgroundUrl(currentDailyPoster);
     });
 }
 
@@ -2035,7 +2145,8 @@ function getCachedDailyVerse(dateKey, chapterReference) {
             verse: cached.verse,
             reference: cached.reference,
             chapterReference: cached.chapterReference,
-            verseNumber: Number(cached.verseNumber)
+            verseNumber: Number(cached.verseNumber),
+            dateKey: cached.dateKey || dateKey
         };
     } catch (error) {
         return null;
@@ -2061,7 +2172,8 @@ function displayHomepageDailyPoster(poster) {
     const verseCard = homeText.closest('.public-verse-card');
     if (!verseCard) return;
 
-    currentDailyPoster = poster;
+    currentDailyPoster = { ...poster, dateKey: poster.dateKey || dailyVerseDateKey() };
+    poster = currentDailyPoster;
     homeText.textContent = `“${poster.verse}”`;
     homeText.hidden = true;
     if (homeReference) {
@@ -2119,7 +2231,8 @@ async function loadHomepageVerse() {
             verse: verse.text,
             reference: `${passage.reference}:${verse.number} (NKJV)`,
             chapterReference,
-            verseNumber: Number(verse.number)
+            verseNumber: Number(verse.number),
+            dateKey
         };
 
         saveCachedDailyVerse(freshPoster, dateKey);
