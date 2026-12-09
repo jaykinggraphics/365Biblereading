@@ -19,17 +19,13 @@ async function loadSupabaseLibrary() {
     if (window.supabase?.createClient) return;
 
     return new Promise((resolve, reject) => {
-        const existing = document.querySelector(
-            'script[data-supabase-library]'
-        );
+        const existing = document.querySelector('script[data-supabase-library]');
 
         if (existing) {
+            if (window.supabase?.createClient) return resolve();
+
             existing.addEventListener('load', resolve, { once: true });
-            existing.addEventListener(
-                'error',
-                () => reject(new Error('Unable to load Supabase.')),
-                { once: true }
-            );
+            existing.addEventListener('error', () => reject(new Error('Unable to load Supabase.')), { once: true });
             return;
         }
 
@@ -37,10 +33,7 @@ async function loadSupabaseLibrary() {
         script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
         script.dataset.supabaseLibrary = 'true';
         script.onload = resolve;
-        script.onerror = () => reject(
-            new Error('Unable to load Supabase. Check your internet connection.')
-        );
-
+        script.onerror = () => reject(new Error('Unable to load Supabase. Check your internet connection.'));
         document.head.appendChild(script);
     });
 }
@@ -50,11 +43,7 @@ async function getSupabase() {
 
     await loadSupabaseLibrary();
 
-    supabaseClient = window.supabase.createClient(
-        SUPABASE_URL,
-        SUPABASE_KEY
-    );
-
+    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     return supabaseClient;
 }
 
@@ -105,7 +94,6 @@ function showToast(message) {
     toast.hidden = false;
 
     clearTimeout(toast.hideTimer);
-
     toast.hideTimer = setTimeout(() => {
         toast.hidden = true;
     }, 3000);
@@ -139,6 +127,10 @@ function refreshThemeLogos() {
     document.querySelectorAll('[data-theme-logo]').forEach(img => {
         img.src = source;
     });
+
+    document.querySelectorAll('.daily-poster-brand img').forEach(img => {
+        img.src = source;
+    });
 }
 
 function setupTheme() {
@@ -148,21 +140,15 @@ function setupTheme() {
     refreshThemeLogos();
 
     const button = document.getElementById('themeToggle');
-
     if (!button) return;
 
     function updateButton() {
         button.setAttribute(
             'aria-label',
-            theme === 'dark'
-                ? 'Switch to light mode'
-                : 'Switch to dark mode'
+            theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
         );
 
-        button.setAttribute(
-            'aria-pressed',
-            theme === 'dark' ? 'true' : 'false'
-        );
+        button.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
     }
 
     updateButton();
@@ -174,7 +160,6 @@ function setupTheme() {
                 : 'dark';
 
         document.documentElement.dataset.theme = theme;
-
         localStorage.setItem('dw-theme', theme);
 
         refreshThemeLogos();
@@ -215,17 +200,12 @@ function chapterAt(number) {
     let remaining = number;
 
     for (const [book, count] of books) {
-        if (remaining <= count) {
-            return `${book} ${remaining}`;
-        }
-
+        if (remaining <= count) return `${book} ${remaining}`;
         remaining -= count;
     }
 
     return 'End of reading plan';
 }
-
-/* Use Africa/Lagos to determine the daily reading. */
 
 function getLagosDate() {
     const parts = new Intl.DateTimeFormat('en-GB', {
@@ -236,10 +216,7 @@ function getLagosDate() {
     }).formatToParts(new Date());
 
     const values = {};
-
-    parts.forEach(part => {
-        values[part.type] = Number(part.value);
-    });
+    parts.forEach(part => values[part.type] = Number(part.value));
 
     return {
         year: values.year,
@@ -266,28 +243,53 @@ function todayPlanReference() {
 }
 
 
-/* 5. BIBLE API */
+/* 5. BIBLE API AND TRANSLATIONS */
 
 const BIBLE_TRANSLATIONS = {
+    KJV: {
+        name: 'King James Version',
+        id: 'de4e12af7f28f599-02'
+    },
     NKJV: {
         name: 'New King James Version',
         id: '63097d2a0a2f7db3-01'
+    },
+    NIV: {
+        name: 'New International Version',
+        id: '78a9f6124f344018-01'
+    },
+    CEV: {
+        name: 'Contemporary English Version',
+        id: '555fef9a6cb31151-01'
+    },
+    WEB: {
+        name: 'World English Bible',
+        id: '9879dbb7cfe39e4d-04'
+    },
+    YORUBA: {
+        name: 'Yoruba Bible',
+        id: 'b8d1feac6e94bd74-01'
+    },
+    IGBO: {
+        name: 'Igbo Bible',
+        id: 'a36fc06b086699f1-02'
+    },
+    HAUSA: {
+        name: 'Hausa Bible',
+        id: '0ab0c764d56a715d-02'
     }
 };
 
 async function bibleRequest(payload) {
-    const response = await fetch(
-        `${SUPABASE_URL}/functions/v1/bible`,
-        {
-            method: 'POST',
-            headers: {
-                'apikey': SUPABASE_KEY,
-                'Authorization': `Bearer ${SUPABASE_KEY}`,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(payload)
-        }
-    );
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/bible`, {
+        method: 'POST',
+        headers: {
+            'apikey': SUPABASE_KEY,
+            'Authorization': `Bearer ${SUPABASE_KEY}`,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+    });
 
     let result;
 
@@ -310,17 +312,9 @@ async function bibleRequest(payload) {
 
 function responseArray(result) {
     if (Array.isArray(result?.data)) return result.data;
-
-    if (Array.isArray(result?.data?.books)) {
-        return result.data.books;
-    }
-
-    if (Array.isArray(result?.data?.chapters)) {
-        return result.data.chapters;
-    }
-
+    if (Array.isArray(result?.data?.books)) return result.data.books;
+    if (Array.isArray(result?.data?.chapters)) return result.data.chapters;
     if (Array.isArray(result?.books)) return result.books;
-
     return [];
 }
 
@@ -331,24 +325,18 @@ function responseObject(result) {
 }
 
 function normalizeBookName(value) {
-    return String(value || '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, '');
+    return String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
 function getChapterNumber(chapter) {
     if (!chapter) return null;
 
-    if (
-        chapter.number &&
-        String(chapter.number).toLowerCase() !== 'intro'
-    ) {
+    if (chapter.number && String(chapter.number).toLowerCase() !== 'intro') {
         return String(chapter.number);
     }
 
     const id = String(chapter.id || '');
     const match = id.match(/\.(\d+)$/);
-
     if (match) return match[1];
 
     const reference = String(chapter.reference || '');
@@ -360,7 +348,6 @@ function getChapterNumber(chapter) {
 function getReadableChapters(chapters) {
     return chapters.filter(chapter => {
         const number = getChapterNumber(chapter);
-
         return number !== null && number !== '0';
     });
 }
@@ -368,9 +355,7 @@ function getReadableChapters(chapters) {
 async function fetchChapterData(reference, translationKey = 'NKJV') {
     const match = String(reference || '').match(/^(.+?)\s+(\d+)$/);
 
-    if (!match) {
-        throw new Error('The assigned Bible reference is invalid.');
-    }
+    if (!match) throw new Error('The assigned Bible reference is invalid.');
 
     const translation =
         BIBLE_TRANSLATIONS[translationKey] ||
@@ -391,9 +376,7 @@ async function fetchChapterData(reference, translationKey = 'NKJV') {
         throw new Error(`Could not find ${match[1]} in the selected Bible.`);
     }
 
-    let chapters = Array.isArray(book.chapters)
-        ? book.chapters
-        : [];
+    let chapters = Array.isArray(book.chapters) ? book.chapters : [];
 
     if (!chapters.length) {
         const chapterResult = await bibleRequest({
@@ -409,9 +392,7 @@ async function fetchChapterData(reference, translationKey = 'NKJV') {
         String(getChapterNumber(item)) === String(match[2])
     );
 
-    if (!selected) {
-        throw new Error(`Could not find ${reference}.`);
-    }
+    if (!selected) throw new Error(`Could not find ${reference}.`);
 
     const contentResult = await bibleRequest({
         action: 'chapter',
@@ -431,9 +412,7 @@ async function fetchChapterData(reference, translationKey = 'NKJV') {
     );
 
     const verses = [];
-    const markerSelector =
-        'span.v,span.verse-number,sup.verse-number';
-
+    const markerSelector = 'span.v,span.verse-number,sup.verse-number';
     const markers = [...doc.querySelectorAll(markerSelector)];
 
     markers.forEach((marker, index) => {
@@ -470,19 +449,13 @@ async function fetchChapterData(reference, translationKey = 'NKJV') {
 
         text = String(text).replace(/\s+/g, ' ').trim();
 
-        if (
-            text &&
-            !verses.some(verse => verse.number === number)
-        ) {
+        if (text && !verses.some(verse => verse.number === number)) {
             verses.push({ number, text });
         }
     });
 
     if (!verses.length) {
-        const plain = doc.body.textContent
-            .replace(/\s+/g, ' ')
-            .trim();
-
+        const plain = doc.body.textContent.replace(/\s+/g, ' ').trim();
         if (plain) verses.push({ number: 1, text: plain });
     }
 
@@ -496,16 +469,13 @@ async function fetchChapterData(reference, translationKey = 'NKJV') {
 
 
 /* =========================================
-   6. DAILY VERSE POSTER GENERATOR
+   6. DAILY VERSE POSTER AND INTERACTIONS
 ========================================= */
 
 const DAILY_POSTER_BACKGROUND =
     'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1600&auto=format&fit=crop&q=90';
 
 let currentDailyPoster = null;
-
-
-/* AUTOMATIC VERSE SELECTION */
 
 function selectKeyVerse(verses) {
     const preferred =
@@ -521,7 +491,7 @@ function selectKeyVerse(verses) {
 }
 
 
-/* POSTER STYLES */
+/* POSTER AND INTERACTION STYLES */
 
 function ensureDailyPosterStyles() {
     if (document.getElementById('dailyPosterStyles')) return;
@@ -531,203 +501,426 @@ function ensureDailyPosterStyles() {
 
     style.textContent = `
         .daily-verse-preview {
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            width: 100%;
-            min-height: 285px;
-            padding: 25px;
-            overflow: hidden;
-            border: 0;
-            border-radius: 15px;
-            text-align: left;
-            color: white;
-            cursor: pointer;
+            position:relative;
+            display:flex;
+            flex-direction:column;
+            justify-content:space-between;
+            width:100%;
+            min-height:285px;
+            padding:25px;
+            overflow:hidden;
+            border:0;
+            border-radius:15px;
+            text-align:center;
+            color:white;
+            cursor:pointer;
             background:
-                linear-gradient(
-                    90deg,
-                    rgba(15,10,7,.76),
-                    rgba(15,10,7,.35)
-                ),
-                linear-gradient(
-                    0deg,
-                    rgba(15,10,7,.65),
-                    transparent 60%
-                ),
+                linear-gradient(90deg,rgba(15,10,7,.76),rgba(15,10,7,.35)),
+                linear-gradient(0deg,rgba(15,10,7,.65),transparent 60%),
                 url("${DAILY_POSTER_BACKGROUND}") center/cover;
-            box-shadow: 0 8px 25px rgba(0,0,0,.16);
+            box-shadow:0 8px 25px rgba(0,0,0,.16);
         }
 
         .daily-poster-brand {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 20px;
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            width:100%;
+            margin:0 auto;
         }
 
         .daily-poster-brand img {
-            width: 105px;
-            height: 43px;
-            object-fit: contain;
-            object-position: left center;
+            display:block;
+            width:130px;
+            height:52px;
+            object-fit:contain;
+            object-position:center;
+            margin:auto;
         }
 
         .daily-poster-label {
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 1.8px;
-            text-transform: uppercase;
-            color: rgba(255,255,255,.9);
+            display:block;
+            margin-top:20px;
+            text-align:center;
+            font-size:11px;
+            font-weight:700;
+            letter-spacing:2px;
+            text-transform:uppercase;
+            color:rgba(255,255,255,.95);
         }
 
         .daily-poster-reference {
-            display: block;
-            margin-top: 8px;
-            font-size: 14px;
-            font-weight: 700;
-            color: #fff;
+            display:block;
+            margin-top:8px;
+            font-size:14px;
+            font-weight:700;
+            color:#fff;
+            text-align:center;
         }
 
         .daily-poster-quote {
-            display: block;
-            max-width: 850px;
-            margin: 20px 0;
-            font-family: Georgia, serif !important;
-            font-size: clamp(22px, 3vw, 34px);
-            font-weight: 400;
-            line-height: 1.4;
-            color: #fff;
-            overflow-wrap: anywhere;
+            display:block;
+            max-width:850px;
+            margin:20px auto;
+            font-family:'Ranade',sans-serif !important;
+            font-size:clamp(22px,3vw,34px);
+            font-weight:500;
+            line-height:1.5;
+            color:#fff;
+            text-align:center;
+            overflow-wrap:anywhere;
+        }
+
+        .daily-poster-bottom {
+            margin-top:auto;
+            padding-top:20px;
         }
 
         .daily-poster-open-hint {
-            display: block;
-            margin-top: 12px;
-            font-size: 11px;
-            color: rgba(255,255,255,.85);
+            display:none !important;
         }
 
-        .daily-poster-actions {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin-top: 16px;
+        .daily-verse-social {
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            gap:25px;
+            padding:14px 8px 4px;
+            margin:0 auto;
         }
 
-        .daily-poster-actions button {
-            flex: 1;
-            min-width: 110px;
+        .daily-verse-social button {
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            gap:6px;
+            width:40px;
+            height:40px;
+            padding:0;
+            border:0;
+            border-radius:50%;
+            background:transparent;
+            color:var(--ink,#26170f);
+            cursor:pointer;
+            font-size:21px;
+            transition:background .2s,transform .2s;
+        }
+
+        .daily-verse-social button:hover {
+            background:var(--soft,#f2e6d6);
+            transform:translateY(-2px);
+        }
+
+        .daily-verse-social button.active {
+            color:#a33b32;
+        }
+
+        .daily-verse-social button svg {
+            width:21px;
+            height:21px;
+            stroke:currentColor;
+            fill:none;
+            stroke-width:1.8;
+            stroke-linecap:round;
+            stroke-linejoin:round;
+        }
+
+        .daily-verse-social button span {
+            font-size:12px;
+        }
+
+        .daily-verse-more {
+            position:relative;
+        }
+
+        .daily-verse-more-menu {
+            position:absolute;
+            right:0;
+            bottom:48px;
+            z-index:20;
+            display:none;
+            min-width:190px;
+            padding:7px;
+            border:1px solid var(--border,#eadfd2);
+            border-radius:12px;
+            background:var(--card,#fff);
+            box-shadow:0 8px 25px rgba(0,0,0,.14);
+        }
+
+        .daily-verse-more-menu.show {
+            display:block;
+        }
+
+        .daily-verse-more-menu button {
+            display:block;
+            width:100%;
+            height:auto;
+            padding:11px 12px;
+            border:0;
+            border-radius:8px;
+            text-align:left;
+            font-size:13px;
+            color:var(--ink,#26170f);
+            background:transparent;
+        }
+
+        .daily-verse-more-menu button:hover {
+            background:var(--soft,#f2e6d6);
+        }
+
+        .daily-feature-modal {
+            position:fixed;
+            inset:0;
+            z-index:100002;
+            display:none;
+            align-items:center;
+            justify-content:center;
+            padding:16px;
+            background:rgba(0,0,0,.68);
+        }
+
+        .daily-feature-modal.show {
+            display:flex;
+        }
+
+        .daily-feature-panel {
+            position:relative;
+            width:min(700px,100%);
+            max-height:88vh;
+            overflow:auto;
+            padding:24px;
+            border-radius:18px;
+            background:var(--card,#fff);
+            color:var(--ink,#26170f);
+        }
+
+        .daily-feature-panel h2 {
+            margin:0 40px 8px 0;
+            font-size:21px;
+        }
+
+        .daily-feature-close {
+            position:absolute;
+            top:12px;
+            right:14px;
+            width:36px;
+            height:36px;
+            border:0;
+            border-radius:50%;
+            background:var(--soft,#f2e6d6);
+            color:inherit;
+            font-size:23px;
+            cursor:pointer;
+        }
+
+        .daily-feature-subtitle {
+            margin:0 0 18px;
+            color:var(--muted,#806f60);
+            font-size:13px;
+        }
+
+        .daily-feature-content {
+            line-height:1.8;
+            white-space:pre-wrap;
+        }
+
+        .daily-compare-item {
+            padding:15px 0;
+            border-bottom:1px solid var(--border,#eadfd2);
+        }
+
+        .daily-compare-item:last-child {
+            border-bottom:0;
+        }
+
+        .daily-compare-version {
+            display:block;
+            margin-bottom:7px;
+            font-size:12px;
+            font-weight:700;
+            color:var(--muted,#806f60);
+            text-transform:uppercase;
+            letter-spacing:.6px;
+        }
+
+        .daily-comment-form {
+            display:flex;
+            flex-direction:column;
+            gap:10px;
+            margin:16px 0;
+        }
+
+        .daily-comment-form textarea {
+            width:100%;
+            min-height:95px;
+            padding:12px;
+            border:1px solid var(--border,#eadfd2);
+            border-radius:10px;
+            background:var(--bg,#faf6ee);
+            color:var(--ink,#26170f);
+            font:inherit;
+            resize:vertical;
+        }
+
+        .daily-comment {
+            padding:13px 0;
+            border-bottom:1px solid var(--border,#eadfd2);
+        }
+
+        .daily-comment-author {
+            font-weight:700;
+            font-size:13px;
+        }
+
+        .daily-comment-date {
+            margin-left:8px;
+            color:var(--muted,#806f60);
+            font-size:11px;
+        }
+
+        .daily-comment-text {
+            margin:7px 0 0;
+            white-space:pre-wrap;
+            line-height:1.6;
+            font-size:14px;
+        }
+
+        .daily-chapter-verse {
+            margin:0 0 12px;
+            line-height:1.8;
+        }
+
+        .daily-chapter-verse strong {
+            margin-right:5px;
+            color:var(--muted,#806f60);
         }
 
         .daily-poster-modal {
-            position: fixed;
-            inset: 0;
-            z-index: 100000;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 18px;
-            background: rgba(0,0,0,.88);
+            position:fixed;
+            inset:0;
+            z-index:100000;
+            display:none;
+            align-items:center;
+            justify-content:center;
+            padding:18px;
+            background:rgba(0,0,0,.88);
         }
 
         .daily-poster-modal.show {
-            display: flex;
+            display:flex;
         }
 
         .daily-poster-modal-content {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            width: 100%;
-            max-width: 460px;
-            max-height: 94vh;
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            width:100%;
+            max-width:460px;
+            max-height:94vh;
         }
 
         .daily-poster-full {
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            width: 100%;
-            aspect-ratio: 9 / 16;
-            max-height: 78vh;
-            padding: 30px 25px;
-            overflow: hidden;
-            border-radius: 15px;
-            color: white;
+            position:relative;
+            display:flex;
+            flex-direction:column;
+            justify-content:space-between;
+            width:100%;
+            aspect-ratio:9/16;
+            max-height:78vh;
+            padding:30px 25px;
+            overflow:hidden;
+            border-radius:15px;
+            color:white;
             background:
-                linear-gradient(
-                    90deg,
-                    rgba(12,9,7,.72),
-                    rgba(12,9,7,.25)
-                ),
-                linear-gradient(
-                    0deg,
-                    rgba(12,9,7,.72),
-                    transparent 75%
-                ),
+                linear-gradient(90deg,rgba(12,9,7,.72),rgba(12,9,7,.25)),
+                linear-gradient(0deg,rgba(12,9,7,.72),transparent 75%),
                 url("${DAILY_POSTER_BACKGROUND}") center/cover;
         }
 
         .daily-poster-full .daily-poster-brand img {
-            width: 125px;
-            height: 48px;
+            width:145px;
+            height:55px;
         }
 
         .daily-poster-full .daily-poster-quote {
-            font-size: clamp(22px, 5vw, 32px);
-            line-height: 1.48;
-            margin: 24px 0;
+            font-size:clamp(22px,5vw,32px);
+            line-height:1.5;
+            margin:24px auto;
         }
 
         .daily-poster-full .daily-poster-reference {
-            font-size: 15px;
+            font-size:15px;
         }
 
         .daily-poster-close {
-            position: absolute;
-            top: 10px;
-            right: 12px;
-            z-index: 2;
-            width: 38px;
-            height: 38px;
-            border: 1px solid rgba(255,255,255,.4);
-            border-radius: 50%;
-            color: white;
-            background: rgba(0,0,0,.35);
-            font-size: 23px;
-            cursor: pointer;
+            position:absolute;
+            top:10px;
+            right:12px;
+            z-index:2;
+            width:38px;
+            height:38px;
+            border:1px solid rgba(255,255,255,.4);
+            border-radius:50%;
+            color:white;
+            background:rgba(0,0,0,.35);
+            font-size:23px;
+            cursor:pointer;
         }
 
         .daily-poster-modal-actions {
-            display: flex;
-            gap: 10px;
-            width: 100%;
-            margin-top: 13px;
+            display:flex;
+            gap:10px;
+            width:100%;
+            margin-top:13px;
         }
 
         .daily-poster-modal-actions button {
-            flex: 1;
+            flex:1;
+        }
+
+        html[data-theme="dark"] .daily-verse-social button {
+            color:#fff4e8;
+        }
+
+        html[data-theme="dark"] .daily-verse-more-menu {
+            background:#2b1b12;
+            border-color:#5a3b28;
+        }
+
+        html[data-theme="dark"] .daily-verse-more-menu button {
+            color:#fff4e8;
+        }
+
+        html[data-theme="dark"] .daily-feature-panel {
+            background:#2b1b12;
+            color:#fff4e8;
         }
 
         @media(max-width:520px) {
             .daily-verse-preview {
-                min-height: 245px;
-                padding: 19px;
+                min-height:245px;
+                padding:19px;
             }
 
             .daily-poster-quote {
-                font-size: 23px;
+                font-size:23px;
             }
 
             .daily-poster-full {
-                padding: 25px 19px;
-                max-height: 76vh;
+                padding:25px 19px;
+                max-height:76vh;
             }
 
             .daily-poster-full .daily-poster-quote {
-                font-size: 22px;
+                font-size:22px;
+            }
+
+            .daily-verse-social {
+                gap:19px;
+            }
+
+            .daily-feature-panel {
+                padding:19px;
             }
         }
     `;
@@ -741,9 +934,7 @@ function ensureDailyPosterStyles() {
 function buildDailyPosterMarkup(verse, reference, full = false) {
     const wrapper = document.createElement('div');
 
-    wrapper.className = full
-        ? 'daily-poster-full'
-        : 'daily-verse-preview';
+    wrapper.className = full ? 'daily-poster-full' : 'daily-verse-preview';
 
     const brand = document.createElement('div');
     brand.className = 'daily-poster-brand';
@@ -752,11 +943,7 @@ function buildDailyPosterMarkup(verse, reference, full = false) {
     logo.src = currentLogoPath();
     logo.alt = 'Daily Word';
 
-    const brandLabel = document.createElement('span');
-    brandLabel.className = 'daily-poster-label';
-    brandLabel.textContent = 'Verse of the Day';
-
-    brand.append(logo, brandLabel);
+    brand.appendChild(logo);
 
     const verseArea = document.createElement('div');
 
@@ -770,24 +957,24 @@ function buildDailyPosterMarkup(verse, reference, full = false) {
 
     verseArea.append(referenceText, quote);
 
-    wrapper.append(brand, verseArea);
+    const bottom = document.createElement('div');
+    bottom.className = 'daily-poster-bottom';
 
-    if (!full) {
-        const hint = document.createElement('span');
-        hint.className = 'daily-poster-open-hint';
-        hint.textContent = 'Tap to view the full verse design';
-        wrapper.appendChild(hint);
-    }
+    const label = document.createElement('span');
+    label.className = 'daily-poster-label';
+    label.textContent = 'Verse of the Day';
+
+    bottom.appendChild(label);
+    wrapper.append(brand, verseArea, bottom);
 
     return wrapper;
 }
 
 
-/* FULL POSTER MODAL */
+/* POSTER MODAL */
 
 function ensureDailyPosterModal() {
     let modal = document.getElementById('dailyPosterModal');
-
     if (modal) return modal;
 
     modal = document.createElement('div');
@@ -796,47 +983,24 @@ function ensureDailyPosterModal() {
 
     modal.innerHTML = `
         <div class="daily-poster-modal-content">
-
-            <button
-                class="daily-poster-close"
-                type="button"
-                aria-label="Close poster"
-            >×</button>
-
+            <button class="daily-poster-close" type="button" aria-label="Close poster">×</button>
             <div id="dailyPosterFullContent"></div>
-
             <div class="daily-poster-modal-actions">
-
-                <button
-                    class="secondary-btn"
-                    type="button"
-                    id="dailyPosterShare"
-                >Share</button>
-
-                <button
-                    class="primary-btn"
-                    type="button"
-                    id="dailyPosterDownload"
-                >Download design</button>
-
+                <button class="secondary-btn" type="button" id="dailyPosterShare">Share</button>
+                <button class="primary-btn" type="button" id="dailyPosterDownload">Download design</button>
             </div>
         </div>
     `;
 
     document.body.appendChild(modal);
 
-    modal.querySelector('.daily-poster-close').onclick =
-        closeDailyPoster;
-
+    modal.querySelector('.daily-poster-close').onclick = closeDailyPoster;
     modal.addEventListener('click', event => {
         if (event.target === modal) closeDailyPoster();
     });
 
-    modal.querySelector('#dailyPosterShare').onclick =
-        shareDailyPoster;
-
-    modal.querySelector('#dailyPosterDownload').onclick =
-        downloadDailyPoster;
+    modal.querySelector('#dailyPosterShare').onclick = shareDailyPoster;
+    modal.querySelector('#dailyPosterDownload').onclick = downloadDailyPoster;
 
     return modal;
 }
@@ -845,7 +1009,6 @@ function openDailyPoster() {
     if (!currentDailyPoster) return;
 
     const modal = ensureDailyPosterModal();
-
     const content = modal.querySelector('#dailyPosterFullContent');
 
     content.replaceChildren(
@@ -857,14 +1020,12 @@ function openDailyPoster() {
     );
 
     modal.classList.add('show');
-
     document.documentElement.classList.add('modal-open');
     document.body.classList.add('modal-open');
 }
 
 function closeDailyPoster() {
     const modal = document.getElementById('dailyPosterModal');
-
     if (modal) modal.classList.remove('show');
 
     document.documentElement.classList.remove('modal-open');
@@ -872,7 +1033,7 @@ function closeDailyPoster() {
 }
 
 
-/* CANVAS POSTER GENERATION */
+/* POSTER CANVAS */
 
 function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
     const words = String(text).split(/\s+/);
@@ -882,10 +1043,7 @@ function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
     for (const word of words) {
         const testLine = line ? `${line} ${word}` : word;
 
-        if (
-            ctx.measureText(testLine).width > maxWidth &&
-            line
-        ) {
+        if (ctx.measureText(testLine).width > maxWidth && line) {
             ctx.fillText(line, x, y);
             line = word;
             y += lineHeight;
@@ -930,11 +1088,7 @@ function createDailyPosterCanvas() {
             ctx.fillRect(0, 0, width, height);
 
             if (background?.naturalWidth) {
-                const scale = Math.max(
-                    width / background.width,
-                    height / background.height
-                );
-
+                const scale = Math.max(width / background.width, height / background.height);
                 const imageWidth = background.width * scale;
                 const imageHeight = background.height * scale;
 
@@ -947,10 +1101,7 @@ function createDailyPosterCanvas() {
                 );
             }
 
-            const overlay = ctx.createLinearGradient(
-                0, 0, 0, height
-            );
-
+            const overlay = ctx.createLinearGradient(0, 0, 0, height);
             overlay.addColorStop(0, 'rgba(0,0,0,.38)');
             overlay.addColorStop(.35, 'rgba(0,0,0,.28)');
             overlay.addColorStop(1, 'rgba(0,0,0,.82)');
@@ -958,70 +1109,60 @@ function createDailyPosterCanvas() {
             ctx.fillStyle = overlay;
             ctx.fillRect(0, 0, width, height);
 
+            ctx.textAlign = 'center';
             ctx.fillStyle = '#ffffff';
             ctx.font = 'bold 32px Arial';
-            ctx.fillText('VERSE OF THE DAY', padding, 175);
+            ctx.fillText('VERSE OF THE DAY', width / 2, 175);
 
             ctx.font = 'bold 43px Arial';
-
             wrapCanvasText(
                 ctx,
                 currentDailyPoster.reference,
-                padding,
+                width / 2,
                 255,
                 width - padding * 2,
                 58
             );
 
-            ctx.font = '58px Georgia';
+            ctx.font = '500 58px Ranade, Arial, sans-serif';
             ctx.fillStyle = '#ffffff';
 
             const verseLines = wrapCanvasText(
                 ctx,
                 `“${currentDailyPoster.verse}”`,
-                padding,
+                width / 2,
                 470,
                 width - padding * 2,
                 86
             );
 
-            const bottomY = Math.min(
-                1580,
-                470 + verseLines * 86 + 100
-            );
+            const bottomY = Math.min(1580, 470 + verseLines * 86 + 100);
 
             ctx.fillStyle = 'rgba(255,255,255,.9)';
             ctx.font = 'bold 29px Arial';
-            ctx.fillText('DAILY WORD', padding, bottomY);
+            ctx.fillText('DAILY WORD', width / 2, bottomY);
 
             const logo = new Image();
             logo.crossOrigin = 'anonymous';
 
             logo.onload = () => {
                 try {
-                    ctx.drawImage(logo, padding, 65, 220, 85);
+                    ctx.drawImage(logo, (width - 220) / 2, 65, 220, 85);
                 } catch {}
-
                 resolve(canvas);
             };
 
             logo.onerror = () => resolve(canvas);
-
             logo.src = currentLogoPath();
         };
 
         const background = new Image();
         background.crossOrigin = 'anonymous';
-
         background.onload = () => drawPoster(background);
         background.onerror = () => drawPoster(null);
-
         background.src = DAILY_POSTER_BACKGROUND;
     });
 }
-
-
-/* DOWNLOAD POSTER */
 
 async function downloadDailyPoster() {
     try {
@@ -1046,9 +1187,7 @@ async function downloadDailyPoster() {
             link.remove();
 
             setTimeout(() => URL.revokeObjectURL(url), 1000);
-
             showToast('Poster downloaded.');
-
         }, 'image/png');
 
     } catch (error) {
@@ -1057,44 +1196,27 @@ async function downloadDailyPoster() {
     }
 }
 
-
-/* SHARE POSTER */
-
 async function shareDailyPoster() {
     try {
         const canvas = await createDailyPosterCanvas();
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
 
-        const blob = await new Promise(resolve =>
-            canvas.toBlob(resolve, 'image/png')
-        );
+        if (!blob) throw new Error('Poster image could not be created.');
 
-        if (!blob) {
-            throw new Error('Poster image could not be created.');
-        }
+        const file = new File([blob], 'Daily-Word-Verse.png', { type: 'image/png' });
 
-        const file = new File(
-            [blob],
-            'Daily-Word-Verse.png',
-            { type: 'image/png' }
-        );
-
-        if (
-            navigator.share &&
-            navigator.canShare?.({ files: [file] })
-        ) {
+        if (navigator.share && navigator.canShare?.({ files: [file] })) {
             await navigator.share({
                 title: 'Daily Word — Verse of the Day',
                 text: currentDailyPoster.reference,
                 files: [file]
             });
-
             return;
         }
 
-        const shareText =
-            `${currentDailyPoster.verse}\n\n${currentDailyPoster.reference}`;
-
-        await navigator.clipboard.writeText(shareText);
+        await navigator.clipboard.writeText(
+            `${currentDailyPoster.verse}\n\n${currentDailyPoster.reference}`
+        );
 
         showToast('Verse copied. You can now share it.');
 
@@ -1107,16 +1229,542 @@ async function shareDailyPoster() {
 }
 
 
+/* DAILY VERSE ICONS */
+
+function dailyVerseIcon(name) {
+    const icons = {
+        like: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.6c0 5.4-8.8 11-8.8 11s-8.8-5.6-8.8-11A4.6 4.6 0 0 1 12 6.5a4.6 4.6 0 0 1 8.8 2.1Z"/></svg>',
+        comment: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-8.8 8.4 9.2 9.2 0 0 1-4-.9L3 21l1.7-4.5a8.1 8.1 0 0 1-1.5-5A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5Z"/></svg>',
+        share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5"/><path d="M5 13v7h14v-7"/></svg>',
+        more: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>'
+    };
+
+    return icons[name] || '';
+}
+
+function renderDailyVerseActions(card) {
+    let actions = card.querySelector('.daily-verse-social');
+
+    if (!actions) {
+        actions = document.createElement('div');
+        actions.className = 'daily-verse-social';
+        actions.innerHTML = `
+            <button type="button" data-daily-action="like" aria-label="Like this verse" title="Like">
+                ${dailyVerseIcon('like')}
+                <span id="dailyVerseLikeCount">0</span>
+            </button>
+
+            <button type="button" data-daily-action="comment" aria-label="Comment on this verse" title="Comment">
+                ${dailyVerseIcon('comment')}
+            </button>
+
+            <button type="button" data-daily-action="share" aria-label="Share this verse" title="Share">
+                ${dailyVerseIcon('share')}
+            </button>
+
+            <div class="daily-verse-more">
+                <button type="button" data-daily-action="more" aria-label="More verse options" title="More">
+                    ${dailyVerseIcon('more')}
+                </button>
+
+                <div class="daily-verse-more-menu" id="dailyVerseMoreMenu">
+                    <button type="button" data-daily-more="chapter">Read full chapter</button>
+                    <button type="button" data-daily-more="compare">Compare versions</button>
+                </div>
+            </div>
+        `;
+
+        card.appendChild(actions);
+    }
+
+    loadDailyVerseLikeState();
+}
+
+function dailyVerseIdentity() {
+    if (!currentDailyPoster) return null;
+
+    return {
+        reference: currentDailyPoster.reference,
+        verse: currentDailyPoster.verse,
+        plan_reference: currentDailyPoster.chapterReference || todayPlanReference()
+    };
+}
+
+function dailyVerseDateKey() {
+    const date = getLagosDate();
+    return `${date.year}-${String(date.month).padStart(2, '0')}-${String(date.day).padStart(2, '0')}`;
+}
+
+async function loadDailyVerseLikeState() {
+    const button = document.querySelector('[data-daily-action="like"]');
+    const countElement = document.getElementById('dailyVerseLikeCount');
+
+    if (!button || !countElement || !currentDailyPoster) return;
+
+    try {
+        const sb = await getSupabase();
+        const identity = dailyVerseIdentity();
+
+        const { count, error: countError } = await sb
+            .from('daily_verse_likes')
+            .select('id', { count: 'exact', head: true })
+            .eq('verse_date', dailyVerseDateKey())
+            .eq('verse_reference', identity.reference);
+
+        if (countError) throw countError;
+
+        countElement.textContent = count || 0;
+
+        const { data: sessionData } = await sb.auth.getSession();
+        const user = sessionData.session?.user;
+
+        if (user) {
+            const { data, error } = await sb
+                .from('daily_verse_likes')
+                .select('id')
+                .eq('verse_date', dailyVerseDateKey())
+                .eq('verse_reference', identity.reference)
+                .eq('user_id', user.id)
+                .maybeSingle();
+
+            if (error) throw error;
+
+            button.classList.toggle('active', !!data);
+        } else {
+            button.classList.remove('active');
+        }
+    } catch (error) {
+        console.warn('Daily verse likes:', error.message);
+    }
+}
+
+async function toggleDailyVerseLike() {
+    if (!currentDailyPoster) return;
+
+    try {
+        const sb = await getSupabase();
+        const { data: sessionData } = await sb.auth.getSession();
+        const user = sessionData.session?.user;
+
+        if (!user) {
+            showToast('Please log in to like the daily verse.');
+            return;
+        }
+
+        const identity = dailyVerseIdentity();
+        const dateKey = dailyVerseDateKey();
+
+        const { data: existing, error: findError } = await sb
+            .from('daily_verse_likes')
+            .select('id')
+            .eq('verse_date', dateKey)
+            .eq('verse_reference', identity.reference)
+            .eq('user_id', user.id)
+            .maybeSingle();
+
+        if (findError) throw findError;
+
+        if (existing) {
+            const { error } = await sb
+                .from('daily_verse_likes')
+                .delete()
+                .eq('id', existing.id);
+
+            if (error) throw error;
+        } else {
+            const { error } = await sb
+                .from('daily_verse_likes')
+                .insert({
+                    verse_date: dateKey,
+                    verse_reference: identity.reference,
+                    user_id: user.id
+                });
+
+            if (error) throw error;
+        }
+
+        await loadDailyVerseLikeState();
+
+    } catch (error) {
+        console.error('Daily verse like:', error);
+        showToast(friendlyAuthError(error));
+    }
+}
+
+
+/* DAILY VERSE MODALS */
+
+function ensureDailyFeatureModal() {
+    let modal = document.getElementById('dailyFeatureModal');
+    if (modal) return modal;
+
+    modal = document.createElement('div');
+    modal.id = 'dailyFeatureModal';
+    modal.className = 'daily-feature-modal';
+
+    modal.innerHTML = `
+        <section class="daily-feature-panel" role="dialog" aria-modal="true">
+            <button type="button" class="daily-feature-close" aria-label="Close">×</button>
+            <h2 id="dailyFeatureTitle"></h2>
+            <p class="daily-feature-subtitle" id="dailyFeatureSubtitle"></p>
+            <div class="daily-feature-content" id="dailyFeatureContent"></div>
+        </section>
+    `;
+
+    document.body.appendChild(modal);
+
+    modal.querySelector('.daily-feature-close').onclick = closeDailyFeatureModal;
+
+    modal.addEventListener('click', event => {
+        if (event.target === modal) closeDailyFeatureModal();
+    });
+
+    return modal;
+}
+
+function openDailyFeatureModal(title, subtitle = '') {
+    const modal = ensureDailyFeatureModal();
+
+    modal.querySelector('#dailyFeatureTitle').textContent = title;
+    modal.querySelector('#dailyFeatureSubtitle').textContent = subtitle;
+    modal.querySelector('#dailyFeatureContent').replaceChildren();
+
+    modal.classList.add('show');
+    document.documentElement.classList.add('modal-open');
+    document.body.classList.add('modal-open');
+
+    return modal.querySelector('#dailyFeatureContent');
+}
+
+function closeDailyFeatureModal() {
+    const modal = document.getElementById('dailyFeatureModal');
+    if (modal) modal.classList.remove('show');
+
+    document.documentElement.classList.remove('modal-open');
+    document.body.classList.remove('modal-open');
+}
+
+
+/* READ THE FULL CHAPTER */
+
+async function openDailyChapter() {
+    if (!currentDailyPoster) return;
+
+    const chapterReference =
+        currentDailyPoster.chapterReference || todayPlanReference();
+
+    const content = openDailyFeatureModal(
+        `Read ${chapterReference}`,
+        'Today’s assigned Bible chapter'
+    );
+
+    content.textContent = 'Loading the chapter...';
+
+    try {
+        const passage = await fetchChapterData(chapterReference, 'NKJV');
+        content.replaceChildren();
+
+        passage.verses.forEach(verse => {
+            const paragraph = document.createElement('p');
+            paragraph.className = 'daily-chapter-verse';
+
+            const number = document.createElement('strong');
+            number.textContent = `${verse.number}.`;
+
+            const text = document.createTextNode(` ${verse.text}`);
+
+            paragraph.append(number, text);
+            content.appendChild(paragraph);
+        });
+
+    } catch (error) {
+        content.textContent = error.message || 'Unable to load this chapter.';
+    }
+}
+
+
+/* COMPARE THE SAME VERSE IN ALL EIGHT VERSIONS */
+
+async function compareDailyVerseVersions() {
+    if (!currentDailyPoster) return;
+
+    const verseNumber = currentDailyPoster.verseNumber;
+    const chapterReference =
+        currentDailyPoster.chapterReference || todayPlanReference();
+
+    const content = openDailyFeatureModal(
+        'Compare Bible versions',
+        `${currentDailyPoster.reference} — the same verse in each translation`
+    );
+
+    content.textContent = 'Loading Bible translations...';
+
+    const results = await Promise.allSettled(
+        Object.entries(BIBLE_TRANSLATIONS).map(async ([key, translation]) => {
+            const passage = await fetchChapterData(chapterReference, key);
+            const verse = passage.verses.find(item => item.number === verseNumber);
+
+            return {
+                key,
+                name: translation.name,
+                text: verse?.text || 'This verse was not available in this translation.'
+            };
+        })
+    );
+
+    content.replaceChildren();
+
+    results.forEach(result => {
+        const item = document.createElement('div');
+        item.className = 'daily-compare-item';
+
+        const name = document.createElement('span');
+        name.className = 'daily-compare-version';
+
+        const text = document.createElement('div');
+
+        if (result.status === 'fulfilled') {
+            name.textContent = result.value.name;
+            text.textContent = result.value.text;
+        } else {
+            name.textContent = 'Translation unavailable';
+            text.textContent = result.reason?.message || 'Unable to load this translation.';
+        }
+
+        item.append(name, text);
+        content.appendChild(item);
+    });
+}
+
+
+/* DAILY VERSE COMMENTS */
+
+async function openDailyVerseComments() {
+    if (!currentDailyPoster) return;
+
+    const identity = dailyVerseIdentity();
+
+    const content = openDailyFeatureModal(
+        'Comments',
+        `Share your thoughts on ${identity.reference}`
+    );
+
+    const form = document.createElement('form');
+    form.className = 'daily-comment-form';
+
+    const textarea = document.createElement('textarea');
+    textarea.maxLength = 2000;
+    textarea.placeholder = 'Write your comment...';
+    textarea.required = true;
+
+    const submit = document.createElement('button');
+    submit.type = 'submit';
+    submit.className = 'primary-btn';
+    submit.textContent = 'Post comment';
+
+    form.append(textarea, submit);
+
+    const comments = document.createElement('div');
+    comments.id = 'dailyVerseCommentsList';
+    comments.textContent = 'Loading comments...';
+
+    content.append(form, comments);
+
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+
+        const text = textarea.value.trim();
+        if (!text) return;
+
+        try {
+            const sb = await getSupabase();
+            const { data: sessionData } = await sb.auth.getSession();
+            const user = sessionData.session?.user;
+
+            if (!user) {
+                showToast('Please log in to comment on the daily verse.');
+                return;
+            }
+
+            submit.disabled = true;
+            submit.textContent = 'Posting...';
+
+            const { error } = await sb
+                .from('daily_verse_comments')
+                .insert({
+                    verse_date: dailyVerseDateKey(),
+                    verse_reference: identity.reference,
+                    user_id: user.id,
+                    content: text
+                });
+
+            if (error) throw error;
+
+            textarea.value = '';
+            showToast('Your comment has been posted.');
+
+            await loadDailyVerseComments(comments);
+
+        } catch (error) {
+            console.error('Daily verse comment:', error);
+            showToast(friendlyAuthError(error));
+        } finally {
+            submit.disabled = false;
+            submit.textContent = 'Post comment';
+        }
+    });
+
+    await loadDailyVerseComments(comments);
+}
+
+async function loadDailyVerseComments(container) {
+    if (!currentDailyPoster) return;
+
+    try {
+        const sb = await getSupabase();
+
+        const { data: comments, error } = await sb
+            .from('daily_verse_comments')
+            .select('id,user_id,content,created_at')
+            .eq('verse_date', dailyVerseDateKey())
+            .eq('verse_reference', currentDailyPoster.reference)
+            .order('created_at', { ascending: false })
+            .limit(100);
+
+        if (error) throw error;
+
+        if (!comments?.length) {
+            container.textContent = 'No comments yet. Be the first to share your thoughts.';
+            return;
+        }
+
+        const userIds = [...new Set(comments.map(item => item.user_id))];
+
+        const { data: profiles, error: profileError } = await sb
+            .from('profiles')
+            .select('id,username')
+            .in('id', userIds);
+
+        if (profileError) throw profileError;
+
+        const names = new Map(
+            (profiles || []).map(profile => [profile.id, profile.username || 'Reader'])
+        );
+
+        container.replaceChildren();
+
+        comments.forEach(comment => {
+            const item = document.createElement('article');
+            item.className = 'daily-comment';
+
+            const author = document.createElement('span');
+            author.className = 'daily-comment-author';
+            author.textContent = names.get(comment.user_id) || 'Reader';
+
+            const date = document.createElement('span');
+            date.className = 'daily-comment-date';
+            date.textContent = new Date(comment.created_at).toLocaleDateString();
+
+            const text = document.createElement('p');
+            text.className = 'daily-comment-text';
+            text.textContent = comment.content;
+
+            item.append(author, date, text);
+            container.appendChild(item);
+        });
+
+    } catch (error) {
+        console.error('Daily verse comments:', error);
+        container.textContent = 'Unable to load comments at this time.';
+    }
+}
+
+
+/* SHARE THE VERSE */
+
+async function shareDailyVerse() {
+    if (!currentDailyPoster) return;
+
+    const text =
+        `Bible Verse of the Day\n\n“${currentDailyPoster.verse}”\n\n${currentDailyPoster.reference}\n\n${location.origin}`;
+
+    try {
+        if (navigator.share) {
+            await navigator.share({
+                title: 'Daily Word — Bible Verse of the Day',
+                text
+            });
+        } else {
+            await navigator.clipboard.writeText(text);
+            showToast('Verse copied. You can now share it.');
+        }
+    } catch (error) {
+        if (error.name !== 'AbortError') {
+            showToast('Unable to share this verse.');
+        }
+    }
+}
+
+
+/* DAILY VERSE ACTION HANDLER */
+
+document.addEventListener('click', async event => {
+    const actionButton = event.target.closest('[data-daily-action]');
+    const moreButton = event.target.closest('[data-daily-more]');
+
+    if (moreButton) {
+        event.stopPropagation();
+
+        const menu = document.getElementById('dailyVerseMoreMenu');
+        menu?.classList.remove('show');
+
+        if (moreButton.dataset.dailyMore === 'chapter') {
+            await openDailyChapter();
+        } else if (moreButton.dataset.dailyMore === 'compare') {
+            await compareDailyVerseVersions();
+        }
+
+        return;
+    }
+
+    if (!actionButton) return;
+
+    event.stopPropagation();
+
+    const action = actionButton.dataset.dailyAction;
+
+    if (action === 'like') {
+        await toggleDailyVerseLike();
+    }
+
+    if (action === 'comment') {
+        await openDailyVerseComments();
+    }
+
+    if (action === 'share') {
+        await shareDailyVerse();
+    }
+
+    if (action === 'more') {
+        const menu = document.getElementById('dailyVerseMoreMenu');
+        menu?.classList.toggle('show');
+    }
+});
+
+document.addEventListener('click', event => {
+    if (!event.target.closest('.daily-verse-more')) {
+        document.getElementById('dailyVerseMoreMenu')?.classList.remove('show');
+    }
+});
+
+
 /* LOAD THE HOMEPAGE VERSE */
 
 async function loadHomepageVerse() {
     const homeText = document.getElementById('homeVerseText');
-
     if (!homeText) return;
 
-    const homeReference =
-        document.getElementById('homeVerseReference');
-
+    const homeReference = document.getElementById('homeVerseReference');
     const verseCard = homeText.closest('.public-verse-card');
 
     try {
@@ -1124,163 +1772,68 @@ async function loadHomepageVerse() {
 
         homeText.textContent = 'Loading today’s Scripture...';
 
-        if (homeReference) {
-            homeReference.textContent = 'Loading...';
-        }
+        if (homeReference) homeReference.textContent = 'Loading...';
 
-        const passage = await fetchChapterData(
-            todayPlanReference(),
-            'NKJV'
-        );
+        const chapterReference = todayPlanReference();
 
+        const passage = await fetchChapterData(chapterReference, 'NKJV');
         const verse = selectKeyVerse(passage.verses);
 
-        if (!verse) {
-            throw new Error('No verse was returned.');
-        }
+        if (!verse) throw new Error('No verse was returned.');
 
         const quote = verse.text;
-
-        const reference =
-            `${passage.reference}:${verse.number} (NKJV)`;
+        const reference = `${passage.reference}:${verse.number} (NKJV)`;
 
         currentDailyPoster = {
             verse: quote,
-            reference
+            reference,
+            chapterReference,
+            verseNumber: verse.number
         };
 
         homeText.textContent = `“${quote}”`;
 
-        if (homeReference) {
-            homeReference.textContent = reference;
-        }
-
-        const shareText =
-            `Bible Verse of the Day\n\n“${quote}”\n\n${reference}\n\n${location.origin}`;
+        if (homeReference) homeReference.textContent = reference;
 
         if (verseCard) {
-            const heading = verseCard.querySelector(
-                '.section-heading'
-            );
+            const heading = verseCard.querySelector('.section-heading');
+            const preview = buildDailyPosterMarkup(quote, reference);
 
-            const preview = buildDailyPosterMarkup(
-                quote,
-                reference
-            );
-
-            preview.setAttribute(
-                'role',
-                'button'
-            );
-
-            preview.setAttribute(
-                'tabindex',
-                '0'
-            );
-
-            preview.setAttribute(
-                'aria-label',
-                'Open the full Bible verse poster'
-            );
+            preview.setAttribute('role', 'button');
+            preview.setAttribute('tabindex', '0');
+            preview.setAttribute('aria-label', 'Open the full Bible verse poster');
 
             preview.addEventListener('click', openDailyPoster);
 
             preview.addEventListener('keydown', event => {
-                if (
-                    event.key === 'Enter' ||
-                    event.key === ' '
-                ) {
+                if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault();
                     openDailyPoster();
                 }
             });
 
-            const oldPreview = verseCard.querySelector(
-                '.daily-verse-preview'
-            );
-
-            if (oldPreview) oldPreview.remove();
+            verseCard.querySelector('.daily-verse-preview')?.remove();
 
             if (heading) {
-                heading.insertAdjacentElement(
-                    'afterend',
-                    preview
-                );
+                heading.insertAdjacentElement('afterend', preview);
             } else {
                 verseCard.prepend(preview);
             }
 
             homeText.hidden = true;
+            if (homeReference) homeReference.hidden = true;
 
-            if (homeReference) {
-                homeReference.hidden = true;
-            }
+            /* Remove the old Copy verse and Share verse buttons. */
+            const oldActions = verseCard.querySelector(':scope > .hero-actions');
+            if (oldActions) oldActions.remove();
 
-            const oldActions = verseCard.querySelector(
-                ':scope > .hero-actions'
-            );
-
-            if (oldActions) {
-                oldActions.classList.add('daily-poster-actions');
-
-                oldActions.innerHTML = `
-                    <button
-                        class="secondary-btn"
-                        type="button"
-                        id="copyHomeVerse"
-                    >Copy verse</button>
-
-                    <button
-                        class="secondary-btn"
-                        type="button"
-                        id="shareHomeVerse"
-                    >Share verse</button>
-                `;
-            }
-        }
-
-        const copyButton =
-            document.getElementById('copyHomeVerse');
-
-        if (copyButton) {
-            copyButton.onclick = async () => {
-                try {
-                    await navigator.clipboard.writeText(shareText);
-                    showToast('Verse copied successfully.');
-                } catch {
-                    showToast('Unable to copy verse on this browser.');
-                }
-            };
-        }
-
-        const shareButton =
-            document.getElementById('shareHomeVerse');
-
-        if (shareButton) {
-            shareButton.onclick = async () => {
-                try {
-                    if (navigator.share) {
-                        await navigator.share({
-                            title: 'Bible Verse of the Day',
-                            text: shareText
-                        });
-                    } else {
-                        await navigator.clipboard.writeText(shareText);
-                        showToast('Verse copied. You can now share it.');
-                    }
-                } catch (error) {
-                    if (error.name !== 'AbortError') {
-                        showToast('Unable to share verse.');
-                    }
-                }
-            };
+            /* Add the new icon-only interaction row. */
+            renderDailyVerseActions(verseCard);
         }
 
     } catch (error) {
         homeText.hidden = false;
-        homeText.textContent =
-            error.message || 'Unable to load today’s verse.';
-
+        homeText.textContent = error.message || 'Unable to load today’s verse.';
         console.error('Verse of the Day:', error);
     }
 }
@@ -1291,13 +1844,11 @@ async function loadHomepageVerse() {
 async function performLogout() {
     try {
         const sb = await getSupabase();
-
         const { error } = await sb.auth.signOut();
 
         if (error) throw error;
 
         currentUser = null;
-
         location.replace('index.html');
 
     } catch (error) {
@@ -1307,54 +1858,34 @@ async function performLogout() {
 
 async function checkHomepageSession() {
     const sb = await getSupabase();
-
     const { data, error } = await sb.auth.getSession();
 
     if (error) throw error;
 
     const session = data.session;
-
     currentUser = session?.user || null;
 
-    const actions =
-        document.getElementById('publicAuthActions');
+    const actions = document.getElementById('publicAuthActions');
 
     if (actions && session) {
         actions.innerHTML = `
-            <button
-                class="theme-toggle"
-                id="themeToggle"
-                type="button"
-                aria-label="Switch colour theme"
-            >
+            <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch colour theme">
                 <span class="sun">☼</span>
                 <span class="moon">☾</span>
             </button>
 
-            <a class="primary-btn" href="pages/dashboard.html">
-                Dashboard
-            </a>
+            <a class="primary-btn" href="pages/dashboard.html">Dashboard</a>
 
-            <button
-                class="secondary-btn"
-                id="publicLogoutButton"
-                type="button"
-            >
-                Log out
-            </button>
+            <button class="secondary-btn" id="publicLogoutButton" type="button">Log out</button>
         `;
 
-        document
-            .getElementById('publicHeroAuthActions')
-            ?.remove();
+        document.getElementById('publicHeroAuthActions')?.remove();
 
-        document
-            .getElementById('publicLogoutButton')
+        document.getElementById('publicLogoutButton')
             ?.addEventListener('click', performLogout);
     }
 
     setupTheme();
-
     return session;
 }
 
@@ -1365,154 +1896,153 @@ function ensureCommunityStyles() {
     if (document.getElementById('communityFeatureStyles')) return;
 
     const style = document.createElement('style');
-
     style.id = 'communityFeatureStyles';
 
     style.textContent = `
         .community-entry {
-            padding: 13px 15px;
-            margin: 10px 0;
-            border: 1px solid var(--border,#eadfd2);
-            border-radius: 14px;
-            background: var(--card,#fff);
+            padding:13px 15px;
+            margin:10px 0;
+            border:1px solid var(--border,#eadfd2);
+            border-radius:14px;
+            background:var(--card,#fff);
         }
 
         .community-author-row {
-            display: flex;
-            justify-content: space-between;
-            gap: 12px;
+            display:flex;
+            justify-content:space-between;
+            gap:12px;
         }
 
         .community-author {
-            font-weight: 700;
-            color: var(--ink,#26170f);
+            font-weight:700;
+            color:var(--ink,#26170f);
         }
 
         .community-date,
         .community-reference {
-            font-size: 12px;
-            color: var(--muted,#806f60);
+            font-size:12px;
+            color:var(--muted,#806f60);
         }
 
         .community-reference {
-            display: inline-block;
-            margin: 5px 0;
-            padding: 5px 9px;
-            border-radius: 20px;
-            background: var(--soft,#f2e6d6);
+            display:inline-block;
+            margin:5px 0;
+            padding:5px 9px;
+            border-radius:20px;
+            background:var(--soft,#f2e6d6);
         }
 
         .community-preview {
-            font-size: 13px;
-            line-height: 1.5;
+            font-size:13px;
+            line-height:1.5;
         }
 
         .community-actions {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-top: 10px;
+            display:flex;
+            flex-wrap:wrap;
+            gap:8px;
+            margin-top:10px;
         }
 
         .community-action,
         .community-open {
-            border: 1px solid var(--border,#eadfd2);
-            background: transparent;
-            color: inherit;
-            border-radius: 20px;
-            padding: 7px 12px;
-            font: inherit;
-            font-size: 12px;
-            cursor: pointer;
+            border:1px solid var(--border,#eadfd2);
+            background:transparent;
+            color:inherit;
+            border-radius:20px;
+            padding:7px 12px;
+            font:inherit;
+            font-size:12px;
+            cursor:pointer;
         }
 
         .community-action.active {
-            background: #f2e6d6;
-            border-color: #b8794e;
+            background:#f2e6d6;
+            border-color:#b8794e;
         }
 
         .community-open {
-            display: inline-flex;
-            margin-top: 10px;
+            display:inline-flex;
+            margin-top:10px;
         }
 
         .community-modal {
-            position: fixed;
-            inset: 0;
-            z-index: 99999;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 16px;
-            background: rgba(0,0,0,.62);
+            position:fixed;
+            inset:0;
+            z-index:99999;
+            display:none;
+            align-items:center;
+            justify-content:center;
+            padding:16px;
+            background:rgba(0,0,0,.62);
         }
 
         .community-modal.show {
-            display: flex;
+            display:flex;
         }
 
         .community-modal-panel {
-            position: relative;
-            width: min(640px,100%);
-            max-height: 82vh;
-            overflow: auto;
-            padding: 22px;
-            border-radius: 18px;
-            background: var(--card,#fff);
-            color: var(--ink,#26170f);
+            position:relative;
+            width:min(640px,100%);
+            max-height:82vh;
+            overflow:auto;
+            padding:22px;
+            border-radius:18px;
+            background:var(--card,#fff);
+            color:var(--ink,#26170f);
         }
 
         .community-modal-close {
-            position: absolute;
-            right: 14px;
-            top: 10px;
-            border: 0;
-            background: transparent;
-            color: inherit;
-            font-size: 28px;
-            cursor: pointer;
+            position:absolute;
+            right:14px;
+            top:10px;
+            border:0;
+            background:transparent;
+            color:inherit;
+            font-size:28px;
+            cursor:pointer;
         }
 
         .community-modal-content {
-            white-space: pre-wrap;
-            line-height: 1.8;
-            margin: 18px 0;
+            white-space:pre-wrap;
+            line-height:1.8;
+            margin:18px 0;
         }
 
         .community-modal-nav {
-            display: flex;
-            justify-content: space-between;
-            gap: 12px;
-            margin-top: 20px;
+            display:flex;
+            justify-content:space-between;
+            gap:12px;
+            margin-top:20px;
         }
 
         .community-modal-owner-actions {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-            margin: 12px 0;
+            display:flex;
+            gap:10px;
+            flex-wrap:wrap;
+            margin:12px 0;
         }
 
         html.modal-open,
         body.modal-open {
-            overflow: hidden;
+            overflow:hidden;
         }
 
         html[data-theme="dark"] .community-entry,
         html[data-theme="dark"] .community-modal-panel {
-            background: #2b1b12;
-            color: #fff4e8;
-            border-color: #5a3b28;
+            background:#2b1b12;
+            color:#fff4e8;
+            border-color:#5a3b28;
         }
 
         html[data-theme="dark"] .community-reference {
-            background: #42291b;
-            color: #ffe8d2;
+            background:#42291b;
+            color:#ffe8d2;
         }
 
         @media(max-width:520px) {
             .community-modal-panel {
-                padding: 18px;
+                padding:18px;
             }
         }
     `;
@@ -1521,7 +2051,7 @@ function ensureCommunityStyles() {
 }
 
 
-/* 9. LOAD PUBLIC COMMUNITY REFLECTIONS */
+/* 9. PUBLIC COMMUNITY REFLECTIONS */
 
 function getVisitorLikeId() {
     let id = localStorage.getItem('dw-community-visitor-id');
@@ -1538,9 +2068,7 @@ function getVisitorLikeId() {
 }
 
 function communityShareText(item) {
-    return `${item.username || 'Reader'}: ${item.content}
-
-${item.chapter_reference || 'Bible reflection'}`;
+    return `${item.username || 'Reader'}: ${item.content}\n\n${item.chapter_reference || 'Bible reflection'}`;
 }
 
 let communityModalItems = [];
@@ -1548,7 +2076,6 @@ let communityModalIndex = 0;
 
 async function loadCommunity() {
     const list = document.getElementById('communityList');
-
     if (!list) return;
 
     ensureCommunityStyles();
@@ -1576,26 +2103,12 @@ async function loadCommunity() {
         }
 
         const ids = posts.map(item => item.id);
-
-        const users = [
-            ...new Set(posts.map(item => item.user_id))
-        ];
-
+        const users = [...new Set(posts.map(item => item.user_id))];
         const visitorId = getVisitorLikeId();
 
-        const [
-            authorsResult,
-            likesResult,
-            sessionResult
-        ] = await Promise.all([
-            sb.from('profiles')
-                .select('id,username')
-                .in('id', users),
-
-            sb.from('reflection_likes')
-                .select('reflection_id,user_id,visitor_id')
-                .in('reflection_id', ids),
-
+        const [authorsResult, likesResult, sessionResult] = await Promise.all([
+            sb.from('profiles').select('id,username').in('id', users),
+            sb.from('reflection_likes').select('reflection_id,user_id,visitor_id').in('reflection_id', ids),
             sb.auth.getUser()
         ]);
 
@@ -1603,24 +2116,17 @@ async function loadCommunity() {
         if (likesResult.error) throw likesResult.error;
 
         const authorMap = new Map(
-            (authorsResult.data || []).map(item => [
-                item.id,
-                item.username
-            ])
+            (authorsResult.data || []).map(item => [item.id, item.username])
         );
 
         const likeRows = likesResult.data || [];
-
         const viewer = sessionResult.data?.user?.id || null;
 
         currentUser = sessionResult.data?.user || currentUser;
 
         list.innerHTML = posts.map(item => {
             const username = authorMap.get(item.user_id) || 'Reader';
-
-            const likes = likeRows.filter(
-                like => like.reflection_id === item.id
-            );
+            const likes = likeRows.filter(like => like.reflection_id === item.id);
 
             const liked = viewer
                 ? likes.some(like => like.user_id === viewer)
@@ -1636,18 +2142,11 @@ async function loadCommunity() {
                     data-reference="${escapeAttribute(item.chapter_reference || 'Bible reflection')}"
                 >
                     <div class="community-author-row">
-                        <b class="community-author">
-                            ${escapeHTML(username)} dropped a reflection
-                        </b>
-
-                        <small class="community-date">
-                            ${new Date(item.created_at).toLocaleDateString()}
-                        </small>
+                        <b class="community-author">${escapeHTML(username)} dropped a reflection</b>
+                        <small class="community-date">${new Date(item.created_at).toLocaleDateString()}</small>
                     </div>
 
-                    <span class="community-reference">
-                        ${escapeHTML(item.chapter_reference || 'Bible reflection')}
-                    </span>
+                    <span class="community-reference">${escapeHTML(item.chapter_reference || 'Bible reflection')}</span>
 
                     <p class="community-preview">
                         ${escapeHTML(item.content).replace(/\n/g, ' ').slice(0, 115)}
@@ -1655,37 +2154,16 @@ async function loadCommunity() {
                     </p>
 
                     <div class="community-actions">
-                        <button
-                            class="community-action ${liked ? 'active' : ''}"
-                            data-community-action="like"
-                            type="button"
-                        >
-                            ♡ ${likes.length}
-                            Like${likes.length === 1 ? '' : 's'}
+                        <button class="community-action ${liked ? 'active' : ''}" data-community-action="like" type="button">
+                            ♡ ${likes.length} Like${likes.length === 1 ? '' : 's'}
                         </button>
 
-                        <button
-                            class="community-action"
-                            data-community-action="copy"
-                            type="button"
-                        >
-                            Copy
-                        </button>
+                        <button class="community-action" data-community-action="copy" type="button">Copy</button>
 
-                        <button
-                            class="community-action"
-                            data-community-action="share"
-                            type="button"
-                        >
-                            ↗ Share
-                        </button>
+                        <button class="community-action" data-community-action="share" type="button">↗ Share</button>
                     </div>
 
-                    <button
-                        class="community-open"
-                        type="button"
-                        data-community-open
-                    >
+                    <button class="community-open" type="button" data-community-open>
                         Read full reflection →
                     </button>
                 </article>
@@ -1702,132 +2180,65 @@ async function loadCommunity() {
 /* 10. OPEN FULL COMMUNITY REFLECTION */
 
 function openCommunityReflection(entry) {
-    const all = [
-        ...document.querySelectorAll(
-            '.community-entry[data-reflection-id]'
-        )
-    ];
-
+    const all = [...document.querySelectorAll('.community-entry[data-reflection-id]')];
     const index = all.indexOf(entry);
 
     if (index < 0) return;
 
-    let modal = document.getElementById(
-        'communityReflectionModal'
-    );
+    let modal = document.getElementById('communityReflectionModal');
 
     if (!modal) {
         modal = document.createElement('div');
-
         modal.id = 'communityReflectionModal';
         modal.className = 'community-modal';
 
         modal.innerHTML = `
-            <section
-                class="community-modal-panel"
-                role="dialog"
-                aria-modal="true"
-                aria-label="Community reflection"
-            >
-                <button
-                    class="community-modal-close"
-                    type="button"
-                    aria-label="Close"
-                >
-                    ×
-                </button>
-
-                <div
-                    class="community-modal-meta"
-                    id="communityModalCounter"
-                ></div>
-
+            <section class="community-modal-panel" role="dialog" aria-modal="true" aria-label="Community reflection">
+                <button class="community-modal-close" type="button" aria-label="Close">×</button>
+                <div class="community-modal-meta" id="communityModalCounter"></div>
                 <h2 id="communityModalAuthor"></h2>
-
-                <span
-                    class="community-reference"
-                    id="communityModalReference"
-                ></span>
-
-                <div
-                    class="community-modal-content"
-                    id="communityModalText"
-                ></div>
-
-                <div
-                    class="community-actions"
-                    id="communityModalActions"
-                ></div>
-
-                <div
-                    class="community-modal-owner-actions"
-                    id="communityModalOwnerActions"
-                ></div>
-
+                <span class="community-reference" id="communityModalReference"></span>
+                <div class="community-modal-content" id="communityModalText"></div>
+                <div class="community-actions" id="communityModalActions"></div>
+                <div class="community-modal-owner-actions" id="communityModalOwnerActions"></div>
                 <div class="community-modal-nav">
-                    <button
-                        class="secondary-btn"
-                        id="communityPrev"
-                        type="button"
-                    >
-                        ← Previous
-                    </button>
-
-                    <button
-                        class="secondary-btn"
-                        id="communityNext"
-                        type="button"
-                    >
-                        Next →
-                    </button>
+                    <button class="secondary-btn" id="communityPrev" type="button">← Previous</button>
+                    <button class="secondary-btn" id="communityNext" type="button">Next →</button>
                 </div>
             </section>
         `;
 
         document.body.appendChild(modal);
 
-        modal.querySelector('.community-modal-close').onclick =
-            closeCommunityReflection;
+        modal.querySelector('.community-modal-close').onclick = closeCommunityReflection;
 
         modal.addEventListener('click', event => {
-            if (event.target === modal) {
-                closeCommunityReflection();
-            }
+            if (event.target === modal) closeCommunityReflection();
         });
 
         modal.addEventListener('click', handleCommunityAction);
 
         modal.querySelector('#communityPrev').onclick = () => {
-            showCommunityReflection(
-                Math.max(0, communityModalIndex - 1)
-            );
+            showCommunityReflection(Math.max(0, communityModalIndex - 1));
         };
 
         modal.querySelector('#communityNext').onclick = () => {
             showCommunityReflection(
-                Math.min(
-                    communityModalItems.length - 1,
-                    communityModalIndex + 1
-                )
+                Math.min(communityModalItems.length - 1, communityModalIndex + 1)
             );
         };
     }
 
     communityModalItems = all;
-
     showCommunityReflection(index);
 
     modal.classList.add('show');
-
     document.documentElement.classList.add('modal-open');
     document.body.classList.add('modal-open');
 }
 
 function closeCommunityReflection() {
-    const modal = document.getElementById(
-        'communityReflectionModal'
-    );
-
+    const modal = document.getElementById('communityReflectionModal');
     if (modal) modal.classList.remove('show');
 
     document.documentElement.classList.remove('modal-open');
@@ -1838,10 +2249,7 @@ function showCommunityReflection(index) {
     communityModalIndex = index;
 
     const entry = communityModalItems[index];
-
-    const modal = document.getElementById(
-        'communityReflectionModal'
-    );
+    const modal = document.getElementById('communityReflectionModal');
 
     if (!entry || !modal) return;
 
@@ -1858,91 +2266,53 @@ function showCommunityReflection(index) {
         entry.dataset.content;
 
     modal.querySelector('#communityPrev').disabled = index === 0;
-
     modal.querySelector('#communityNext').disabled =
         index === communityModalItems.length - 1;
 
     const actions = modal.querySelector('#communityModalActions');
 
     actions.innerHTML = `
-        <button class="community-action" data-community-action="like" type="button">
-            ♡ Like
-        </button>
-
-        <button class="community-action" data-community-action="copy" type="button">
-            Copy
-        </button>
-
-        <button class="community-action" data-community-action="share" type="button">
-            ↗ Share
-        </button>
+        <button class="community-action" data-community-action="like" type="button">♡ Like</button>
+        <button class="community-action" data-community-action="copy" type="button">Copy</button>
+        <button class="community-action" data-community-action="share" type="button">↗ Share</button>
     `;
 
     actions.dataset.reflectionId = entry.dataset.reflectionId;
 
-    const ownerActions = modal.querySelector(
-        '#communityModalOwnerActions'
-    );
+    const ownerActions = modal.querySelector('#communityModalOwnerActions');
 
-    const mine =
-        !!currentUser &&
-        entry.dataset.userId === currentUser.id;
+    const mine = !!currentUser && entry.dataset.userId === currentUser.id;
 
     ownerActions.innerHTML = mine
         ? `
-            <button
-                class="community-action"
-                data-community-owner="edit"
-                type="button"
-            >
-                Edit reflection
-            </button>
-
-            <button
-                class="community-action"
-                data-community-owner="delete"
-                type="button"
-            >
-                Delete reflection
-            </button>
+            <button class="community-action" data-community-owner="edit" type="button">Edit reflection</button>
+            <button class="community-action" data-community-owner="delete" type="button">Delete reflection</button>
         `
         : '';
 
-    ownerActions.dataset.reflectionId =
-        entry.dataset.reflectionId;
+    ownerActions.dataset.reflectionId = entry.dataset.reflectionId;
 }
 
 
 /* 11. COMMUNITY BUTTON ACTIONS */
 
 async function handleCommunityAction(event) {
-    const ownerButton = event.target.closest(
-        '[data-community-owner]'
-    );
+    const ownerButton = event.target.closest('[data-community-owner]');
 
     if (ownerButton) {
         await handleCommunityOwnerAction(ownerButton);
         return;
     }
 
-    const openButton = event.target.closest(
-        '[data-community-open]'
-    );
+    const openButton = event.target.closest('[data-community-open]');
 
     if (openButton) {
-        const card = openButton.closest(
-            '.community-entry[data-reflection-id]'
-        );
-
+        const card = openButton.closest('.community-entry[data-reflection-id]');
         if (card) openCommunityReflection(card);
-
         return;
     }
 
-    const button = event.target.closest(
-        '[data-community-action]'
-    );
-
+    const button = event.target.closest('[data-community-action]');
     if (!button) return;
 
     const modalActions = button.closest('#communityModalActions');
@@ -1956,9 +2326,7 @@ async function handleCommunityAction(event) {
 
     const source =
         entry ||
-        communityModalItems.find(
-            item => item.dataset.reflectionId === id
-        );
+        communityModalItems.find(item => item.dataset.reflectionId === id);
 
     if (!source) return;
 
@@ -1979,46 +2347,29 @@ async function handleCommunityAction(event) {
         } catch {
             showToast('Copy is unavailable in this browser.');
         }
-
         return;
     }
 
     if (action === 'share') {
         if (navigator.share) {
             try {
-                await navigator.share({
-                    title: 'Bible reflection',
-                    text: shareText
-                });
+                await navigator.share({ title: 'Bible reflection', text: shareText });
             } catch (error) {
                 if (error.name !== 'AbortError') {
-                    window.open(
-                        `https://wa.me/?text=${encodeURIComponent(shareText)}`,
-                        '_blank',
-                        'noopener'
-                    );
+                    window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank', 'noopener');
                 }
             }
         } else {
-            window.open(
-                `https://wa.me/?text=${encodeURIComponent(shareText)}`,
-                '_blank',
-                'noopener'
-            );
+            window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank', 'noopener');
         }
-
         return;
     }
 
     if (action === 'like') {
         try {
             const sb = await getSupabase();
-
-            const { data: sessionData } =
-                await sb.auth.getSession();
-
+            const { data: sessionData } = await sb.auth.getSession();
             const user = sessionData.session?.user || null;
-
             const visitorId = getVisitorLikeId();
 
             let query = sb
@@ -2030,9 +2381,7 @@ async function handleCommunityAction(event) {
                 ? query.eq('user_id', user.id)
                 : query.eq('visitor_id', visitorId);
 
-            const { data: existing, error: findError } =
-                await query.maybeSingle();
-
+            const { data: existing, error: findError } = await query.maybeSingle();
             if (findError) throw findError;
 
             if (existing) {
@@ -2042,22 +2391,13 @@ async function handleCommunityAction(event) {
                     .eq('id', existing.id);
 
                 if (error) throw error;
-
             } else {
                 const { error } = await sb
                     .from('reflection_likes')
                     .insert(
                         user
-                            ? {
-                                reflection_id: id,
-                                user_id: user.id,
-                                visitor_id: null
-                            }
-                            : {
-                                reflection_id: id,
-                                user_id: null,
-                                visitor_id: visitorId
-                            }
+                            ? { reflection_id: id, user_id: user.id, visitor_id: null }
+                            : { reflection_id: id, user_id: null, visitor_id: visitorId }
                     );
 
                 if (error) throw error;
@@ -2065,26 +2405,12 @@ async function handleCommunityAction(event) {
 
             await loadCommunity();
 
-            if (
-                document
-                    .getElementById('communityReflectionModal')
-                    ?.classList.contains('show')
-            ) {
-                const updated = [
-                    ...document.querySelectorAll(
-                        '.community-entry[data-reflection-id]'
-                    )
-                ];
-
+            if (document.getElementById('communityReflectionModal')?.classList.contains('show')) {
+                const updated = [...document.querySelectorAll('.community-entry[data-reflection-id]')];
                 communityModalItems = updated;
 
-                const newIndex = updated.findIndex(
-                    item => item.dataset.reflectionId === id
-                );
-
-                if (newIndex >= 0) {
-                    showCommunityReflection(newIndex);
-                }
+                const newIndex = updated.findIndex(item => item.dataset.reflectionId === id);
+                if (newIndex >= 0) showCommunityReflection(newIndex);
             }
 
         } catch (error) {
@@ -2098,24 +2424,15 @@ async function handleCommunityAction(event) {
 
 async function handleCommunityOwnerAction(button) {
     const action = button.dataset.communityOwner;
-
-    const modal = document.getElementById(
-        'communityReflectionModal'
-    );
+    const modal = document.getElementById('communityReflectionModal');
 
     const id = modal
         ?.querySelector('#communityModalOwnerActions')
         ?.dataset.reflectionId;
 
-    const entry = communityModalItems.find(
-        item => item.dataset.reflectionId === id
-    );
+    const entry = communityModalItems.find(item => item.dataset.reflectionId === id);
 
-    if (
-        !entry ||
-        !currentUser ||
-        entry.dataset.userId !== currentUser.id
-    ) {
+    if (!entry || !currentUser || entry.dataset.userId !== currentUser.id) {
         showToast('You can only manage your own reflections.');
         return;
     }
@@ -2137,11 +2454,8 @@ async function handleCommunityOwnerAction(button) {
         }
 
         closeCommunityReflection();
-
         showToast('Your reflection has been deleted.');
-
         await loadCommunity();
-
         return;
     }
 
@@ -2149,18 +2463,10 @@ async function handleCommunityOwnerAction(button) {
         const oldContent = entry.dataset.content;
         const oldReference = entry.dataset.reference;
 
-        const reference = prompt(
-            'Edit the Bible reference:',
-            oldReference
-        );
-
+        const reference = prompt('Edit the Bible reference:', oldReference);
         if (reference === null) return;
 
-        const content = prompt(
-            'Edit your reflection:',
-            oldContent
-        );
-
+        const content = prompt('Edit your reflection:', oldContent);
         if (content === null) return;
 
         if (!reference.trim() || !content.trim()) {
@@ -2183,20 +2489,12 @@ async function handleCommunityOwnerAction(button) {
         }
 
         showToast('Your reflection has been updated.');
-
         await loadCommunity();
 
-        const refreshed = [
-            ...document.querySelectorAll(
-                '.community-entry[data-reflection-id]'
-            )
-        ];
-
+        const refreshed = [...document.querySelectorAll('.community-entry[data-reflection-id]')];
         communityModalItems = refreshed;
 
-        const index = refreshed.findIndex(
-            item => item.dataset.reflectionId === id
-        );
+        const index = refreshed.findIndex(item => item.dataset.reflectionId === id);
 
         if (index >= 0) {
             showCommunityReflection(index);
@@ -2212,43 +2510,31 @@ async function handleCommunityOwnerAction(button) {
 async function startHomepage() {
     setupTheme();
 
-    document.addEventListener(
-        'click',
-        handleCommunityAction
-    );
+    document.addEventListener('click', handleCommunityAction);
 
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape') {
             closeCommunityReflection();
             closeDailyPoster();
+            closeDailyFeatureModal();
         }
     });
 
-    /* Load the daily verse and its poster. */
     loadHomepageVerse();
 
-    /* Check login status and load community. */
     try {
         await checkHomepageSession();
-
         await loadCommunity();
-
     } catch (error) {
         console.error('Homepage initialization:', error);
 
         const list = document.getElementById('communityList');
-
-        if (list) {
-            list.textContent = friendlyAuthError(error);
-        }
+        if (list) list.textContent = friendlyAuthError(error);
     }
 }
 
 if (document.readyState === 'loading') {
-    document.addEventListener(
-        'DOMContentLoaded',
-        startHomepage
-    );
+    document.addEventListener('DOMContentLoaded', startHomepage);
 } else {
     startHomepage();
 }
