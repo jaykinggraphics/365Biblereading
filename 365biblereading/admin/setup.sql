@@ -91,3 +91,41 @@ for select to anon, authenticated using (true);
 -- insert into public.daily_word_admins(user_id, role) values
 -- ('SUPER_ADMIN_AUTH_UUID','super_admin'),
 -- ('ADMIN_AUTH_UUID','admin');
+
+
+-- DAILY BIBLE STUDY PUBLISHING
+-- One row per 2027 reading-plan date. Admin drafts stay private; published
+-- lessons are readable by all visitors and signed-in members.
+create table if not exists public.daily_studies (
+  study_date date primary key,
+  chapter_reference text not null,
+  introduction text not null default '',
+  background text not null default '',
+  key_verse_reference text not null default '',
+  key_verse_text text not null default '',
+  key_verse_version text not null default 'KJV',
+  study_reflection text not null default '',
+  reflection_questions jsonb not null default '[]'::jsonb,
+  application text not null default '',
+  prayer_point text not null default '',
+  published boolean not null default false,
+  updated_by uuid references auth.users(id) on delete set null,
+  updated_at timestamptz not null default now(),
+  constraint daily_studies_questions_array check (jsonb_typeof(reflection_questions) = 'array')
+);
+
+alter table public.daily_studies enable row level security;
+
+drop policy if exists "Daily Word admins manage daily studies" on public.daily_studies;
+create policy "Daily Word admins manage daily studies" on public.daily_studies
+for all to authenticated
+using (public.is_daily_word_admin())
+with check (public.is_daily_word_admin());
+
+drop policy if exists "Everyone can read published daily studies" on public.daily_studies;
+create policy "Everyone can read published daily studies" on public.daily_studies
+for select to anon, authenticated
+using (published = true);
+
+grant select on public.daily_studies to anon, authenticated;
+grant insert, update, delete on public.daily_studies to authenticated;
