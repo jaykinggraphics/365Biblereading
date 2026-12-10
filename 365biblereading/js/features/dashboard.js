@@ -649,6 +649,7 @@ async function postDailyVerseComment(event) {
       .from('daily_verse_comments')
       .insert({
         verse_date: currentVerseDate,
+        verse_reference: currentVerse.reference,
         user_id: currentUser.id,
         content
       });
