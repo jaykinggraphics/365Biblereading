@@ -56,7 +56,7 @@
 :root[data-theme="dark"] .topbar{background:rgba(35,22,15,.78);border-bottom-color:rgba(225,190,155,.14);box-shadow:0 5px 22px rgba(0,0,0,.22)}
 :root[data-theme="dark"] .bottom-nav{background:rgba(43,27,18,.84);border-color:rgba(225,190,155,.18);box-shadow:0 12px 34px rgba(0,0,0,.38)}
 @media(max-width:700px){.bottom-nav{left:0;right:0;bottom:0;transform:none;width:100%;min-height:72px;border-radius:20px 20px 0 0;border-left:0;border-right:0;border-bottom:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:5px}.bottom-plus{width:50px;height:50px;flex-basis:50px}.main{margin-left:0;padding-bottom:90px}.content{padding:22px 15px 115px}.sidebar{display:none}.topbar{height:68px;padding:0 15px}.top-brand-mobile{display:block}.top-brand-mobile img{width:110px;height:46px;object-fit:contain}.top-title{display:none}.top-actions{gap:8px}.top-logout{padding:9px 10px;font-size:11px}.theme-toggle{width:36px;height:36px}}
-@media(min-width:701px){.bottom-nav{left:calc(50% + 125px)}}
+@media(min-width:701px){.bottom-nav{left:calc(50% + 125px);width:min(590px,calc(100vw - 282px))}body[data-page="attendance"] .bottom-nav{left:50%;width:min(590px,calc(100vw - 32px))}}
 
 /* Attendance uses a compact header rather than the dashboard topbar. */
 body[data-page="attendance"] .attendance-header{
