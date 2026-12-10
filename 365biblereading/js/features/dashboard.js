@@ -793,7 +793,7 @@ async function compareDailyVerseVersions() {
 
   container.innerHTML = results.map(item => `
     <article class="daily-verse-version">
-      <b>${escapeHTML(item.key)}</b>
+      <span class="daily-verse-version-label">${escapeHTML(item.key)}</span>
       <p>${escapeHTML(item.text)}</p>
     </article>
   `).join('');
@@ -831,11 +831,40 @@ async function readFullDailyVerse() {
     panel.classList.add('is-open');
   }
 
-  const versionLabel = String(currentVerse.translation || DEFAULT_TRANSLATION).toUpperCase();
-  setText('verseFullTextReference', `${currentVerse.chapterReference} · ${versionLabel}`);
+  const versionKey = String(
+    currentVerse.translation || DEFAULT_TRANSLATION
+  ).trim();
+
+  const versionLabels = {
+    KJV: 'KJV',
+    NKJV: 'NKJV',
+    NIV: 'NIV',
+    CEV: 'CEV',
+    WEB: 'WEB',
+    Yoruba: 'Yoruba',
+    Igbo: 'Igbo',
+    Hausa: 'Hausa'
+  };
+
+  const versionLabel =
+    versionLabels[versionKey] || versionKey.toUpperCase();
+
+  const chapterReference =
+    currentVerse.chapterReference || currentVerse.reference || 'Daily reading';
+
   const heading = panel?.querySelector('h3');
-  if (heading) heading.textContent = `Read ${currentVerse.chapterReference} (${versionLabel})`;
-  content.textContent = 'Loading the full chapter...';
+
+  if (heading) {
+    heading.textContent = `Read ${chapterReference}`;
+  }
+
+  setText(
+    'verseFullTextReference',
+    `${chapterReference} · ${versionLabel}`
+  );
+
+  content.innerHTML =
+    '<p class="verse-full-text-loading">Loading the full chapter...</p>';
 
   try {
     const passage = await fetchChapterData(
