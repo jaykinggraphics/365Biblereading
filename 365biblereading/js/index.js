@@ -119,7 +119,7 @@ function setHomepageHeroImage(url) {
 
 function applyHomepageHeroConfig(config = {}) {
  const hero=document.querySelector('.public-hero');if(!hero)return;
- const set=(selector,value)=>{const el=hero.querySelector(selector);if(el&&value!=null)el.textContent=value;};
+ const set=(selector,value)=>{const el=hero.querySelector(selector);if(el&&value!=null){el.textContent=value;if(String(value).includes('\\n'))el.style.whiteSpace='pre-line';}};
  set('[data-home-hero-kicker]',config.kicker);set('[data-home-hero-heading]',config.heading);set('[data-home-hero-description]',config.description);set('[data-home-hero-button-text]',config.buttonText);
  const image=hero.querySelector('.public-image');
  if(image&&config.overlay!=null)image.style.setProperty('--homepage-image-overlay',String(Math.max(0,Math.min(95,Number(config.overlay)))/100));
@@ -129,7 +129,9 @@ function applyHomepageHeroConfig(config = {}) {
   if(!s)return '';
   const rule=(sel,props)=>sel+'{'+props+'}';
   const props=(o,keys)=>keys.filter(([k])=>o[k]!=null).map(([k,v])=>k+':'+v).join(';');
+  const alignment=s.align==='center'?'center':s.align==='right'?'flex-end':'flex-start';
   return rule('.public-hero .public-copy',props(s,[['text-align',s.align]]))+
+   rule('.public-hero .public-copy .hero-actions,.public-hero .public-copy .trust-line','justify-content:'+alignment)+
    rule('.public-hero .public-copy h1',props(s,[['color',s.headingColor],['font-size',s.headingSize+'px'],['font-weight',s.headingWeight],['max-width',s.headingWidth+'%'],['line-height',s.headingLineHeight],['min-height',s.headingMinHeight+'px']]))+
    rule('.public-hero .public-copy>p',props(s,[['color',s.descriptionColor],['font-size',s.descriptionSize+'px']]))+
    rule('.public-hero .public-copy .eyebrow',props(s,[['color',s.kickerColor]]))+
