@@ -888,26 +888,48 @@
     }
     switch (name) {
       case 'light':
-        return '<g>' +
-          /* First light breaking across the heavens. */
-          '<circle cx="292" cy="126" r="76" fill="#ffe7a0" opacity=".12"/>' +
-          '<circle cx="292" cy="126" r="48" fill="#fff0bd" opacity=".2"/>' +
-          '<circle cx="292" cy="126" r="25" fill="#fff8dc"/>' +
-          '<path d="M292 38V8M292 244V214M204 126H174M410 126H380M230 64L208 42M354 188L376 210M354 64L376 42M230 188L208 210" stroke="#fff0bd" stroke-width="3" stroke-linecap="round" opacity=".8"/>' +
-          /* Moon and stars make the separation of day and night visible. */
-          '<path d="M82 91A29 29 0 1 0 119 128A24 24 0 0 1 82 91Z" fill="#dce7f0" opacity=".9"/>' +
-          star(48,154,5) + star(145,58,5) + star(180,184,4) + star(350,246,5) + star(95,258,4) +
-          /* A living world: sea, land, and the first green growth. */
-          '<path d="M0 340Q58 312 112 337T220 333T400 322V500H0Z" fill="#286b79"/>' +
-          '<path d="M0 384Q60 352 116 372Q158 390 188 367Q231 339 274 367Q322 395 400 354V500H0Z" fill="#4b8c58"/>' +
-          '<path d="M0 429Q74 400 132 423T258 420T400 407V500H0Z" fill="#245c43"/>' +
-          '<path d="M55 371Q80 344 103 370Q91 388 65 388Z M284 366Q311 337 337 360Q322 382 294 382Z" fill="#a5c66c"/>' +
-          /* Birds over the waters and fish beneath them. */
-          '<g fill="none" stroke="#fff0d0" stroke-width="3" stroke-linecap="round"><path d="M72 286q12 -13 24 0q12 -13 24 0M150 244q10 -11 20 0q10 -11 20 0M320 286q10 -11 20 0q10 -11 20 0"/></g>' +
-          '<g fill="#f2d18b"><path d="M56 451q18 -15 37 0q-19 15 -37 0Z M316 442q17 -14 34 0q-17 14 -34 0Z"/><path d="M92 451l-10 -9v18Z M350 442l-9 -8v16Z"/></g>' +
-          /* Humanity appears within the newly made world. */
-          person(174,486,.43,"#d8b17a","open") + person(226,486,.43,"#a9b98a","open") +
-          '</g>';
+        return '<defs>' +
+          '<linearGradient id="creationSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07152e"/><stop offset=".28" stop-color="#183d61"/><stop offset=".56" stop-color="#e17e65"/><stop offset=".76" stop-color="#ffd28a"/><stop offset="1" stop-color="#fff0c7"/></linearGradient>' +
+          '<radialGradient id="creationHalo"><stop offset="0" stop-color="#fffde8" stop-opacity="1"/><stop offset=".24" stop-color="#fff1b6" stop-opacity=".82"/><stop offset=".62" stop-color="#ffc878" stop-opacity=".24"/><stop offset="1" stop-color="#ffc878" stop-opacity="0"/></radialGradient>' +
+          '<linearGradient id="creationWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5eb4c0"/><stop offset=".42" stop-color="#247b91"/><stop offset="1" stop-color="#0b354f"/></linearGradient>' +
+          '<linearGradient id="creationEarth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9bc878"/><stop offset=".48" stop-color="#477d55"/><stop offset="1" stop-color="#183f39"/></linearGradient>' +
+          '<linearGradient id="creationBeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8d7" stop-opacity=".7"/><stop offset="1" stop-color="#fff8d7" stop-opacity="0"/></linearGradient>' +
+          '</defs>' +
+          '<rect width="400" height="500" fill="url(#creationSky)"/>' +
+          /* A dramatic opening in the darkness: light spills across the whole created world. */
+          '<path d="M264 116L-35 420L105 420L286 128L210 438L258 438L294 130L340 424L402 424L318 116Z" fill="url(#creationBeam)" opacity=".32"/>' +
+          '<circle cx="282" cy="156" r="142" fill="url(#creationHalo)"/>' +
+          '<circle cx="282" cy="156" r="42" fill="#fff7d8"/><circle cx="282" cy="156" r="30" fill="#fffdf0"/>' +
+          '<path d="M282 91V66M282 246V221M217 156H192M372 156H347M236 110L218 92M328 202L346 220M328 110L346 92M236 202L218 220" stroke="#fff6d6" stroke-width="3" stroke-linecap="round" opacity=".86"/>' +
+          /* The last traces of night remain in the upper heavens. */
+          '<path d="M55 73A25 25 0 1 0 88 106A21 21 0 0 1 55 73Z" fill="#dbe9f4" opacity=".92"/>' +
+          star(34,150,4) + star(112,52,4) + star(154,118,3) + star(206,48,3) + star(356,58,4) + star(365,214,3) + star(120,205,3) +
+          '<g fill="none" stroke="#fff4df" stroke-width="2.4" stroke-linecap="round" opacity=".88"><path d="M95 178q10 -12 20 0q10 -12 20 0"/><path d="M150 226q8 -10 16 0q8 -10 16 0"/><path d="M324 258q9 -11 18 0q9 -11 18 0"/></g>' +
+          /* Layered mountains and distant islands create real depth. */
+          '<path d="M0 306L48 246L82 279L137 211L184 280L226 232L278 287L326 225L400 294V390H0Z" fill="#344d63" opacity=".78"/>' +
+          '<path d="M0 326L56 280L96 310L155 255L205 313L255 272L306 316L354 270L400 312V405H0Z" fill="#54776d" opacity=".88"/>' +
+          '<path d="M120 255L137 211L159 260L145 250L137 238L130 252Z M310 245L326 225L346 263L329 250L321 239Z" fill="#f4dfc1" opacity=".82"/>' +
+          /* Sea, coast and the first green land. */
+          '<path d="M0 338Q54 320 106 340T210 337T310 326T400 337V500H0Z" fill="url(#creationWater)"/>' +
+          '<path d="M0 378Q44 354 89 371T180 369T273 365T400 356" fill="none" stroke="#a9e3df" stroke-width="3" opacity=".62"/>' +
+          '<path d="M0 405Q54 384 105 400T210 396T310 390T400 382" fill="none" stroke="#b8e9e3" stroke-width="2" opacity=".38"/>' +
+          '<path d="M0 385Q62 352 112 380Q148 397 177 376Q216 348 250 373Q291 405 336 375Q366 357 400 370V500H0Z" fill="url(#creationEarth)"/>' +
+          '<path d="M0 411Q62 383 122 409T242 402T400 397V500H0Z" fill="#2b674d"/>' +
+          '<path d="M0 438Q74 410 138 436T270 429T400 420V500H0Z" fill="#194b40"/>' +
+          '<path d="M40 382Q76 357 105 382Q88 396 58 397Z M280 382Q313 350 345 374Q326 396 293 397Z" fill="#b4d57b"/>' +
+          /* Trees, leaves and flowering plants in the foreground. */
+          tree(58,470,.88,"#563b2b","#397b4c") +
+          tree(348,470,1.02,"#503a29","#2f7048") +
+          '<g stroke-linecap="round" fill="none"><path d="M122 485Q110 450 91 430M122 485Q128 447 148 426M122 485Q94 466 78 461M122 485Q143 464 160 458" stroke="#a9cf72" stroke-width="4"/><path d="M91 430Q104 426 110 441Q98 446 91 430ZM148 426Q132 426 129 443Q143 447 148 426ZM78 461Q93 451 105 466Q91 475 78 461ZM160 458Q143 452 137 469Q151 476 160 458Z" fill="#a9cf72" stroke="#d4e69a" stroke-width="1.4"/><path d="M260 486Q250 456 232 444M260 486Q271 456 291 443M260 486Q239 470 222 470M260 486Q282 469 300 468" stroke="#82b96a" stroke-width="4"/><path d="M232 444Q248 439 252 455Q238 459 232 444ZM291 443Q276 440 270 457Q285 460 291 443ZM222 470Q239 459 247 476Q232 485 222 470ZM300 468Q282 460 275 478Q291 485 300 468Z" fill="#82b96a" stroke="#b8d98b" stroke-width="1.3"/></g>' +
+          '<g fill="#f5d58e"><circle cx="102" cy="454" r="4"/><circle cx="146" cy="465" r="3"/><circle cx="286" cy="453" r="4"/><circle cx="238" cy="468" r="3"/></g>' +
+          /* Birds above the water; fish beneath it. */
+          '<g fill="none" stroke="#172c3b" stroke-width="2.8" stroke-linecap="round"><path d="M67 286q11 -13 22 0q11 -13 22 0"/><path d="M117 265q8 -10 16 0q8 -10 16 0"/><path d="M324 293q10 -12 20 0q10 -12 20 0"/></g>' +
+          '<g fill="#f6d99b"><path d="M45 445q17 -14 34 0q-17 14 -34 0Z M301 438q16 -13 32 0q-16 13 -32 0Z M206 462q12 -10 24 0q-12 10 -24 0Z"/><path d="M79 445l-9 -8v16Z M333 438l-8 -7v14Z M230 462l-7 -6v12Z"/></g>' +
+          '<g fill="none" stroke="#c6edf0" stroke-width="1.5" opacity=".72"><path d="M33 458h38M288 451h44M188 476h36"/></g>' +
+          /* Humanity is present but kept small within the vastness of creation. */
+          '<ellipse cx="199" cy="479" rx="31" ry="5" fill="#102b2c" opacity=".38"/>' +
+          person(185,482,.35,"#d9b77f","open") + person(215,482,.35,"#b5c18d","open") +
+          '<path d="M0 497Q100 488 200 496T400 494" fill="none" stroke="#e6d59c" stroke-width="2" opacity=".5"/>';
       case 'garden':
         return '<g>' + person(176,465,.72,'#b47b48','open') + person(224,465,.72,'#8d9b65','open') + tree(72,470,1.35,'#443a26','#3c8050') + tree(332,472,1.15,'#443a26','#4c8b54') + '<path d="M176 440Q200 414 224 440" stroke="#f4d58c" stroke-width="3" fill="none"/><circle cx="200" cy="420" r="13" fill="#e7b95d"/><path d="M200 407Q185 393 181 408Q187 420 200 420Q214 408 219 396Q205 394 200 407Z" fill="#6d9c4e"/></g>';
       case 'hiding':
@@ -986,19 +1008,19 @@
     var finish =
       '<defs>' +
         '<linearGradient id="' + prefix + 'grade" x1="0" y1="0" x2="1" y2="1">' +
-          '<stop offset="0" stop-color="#f6d6a0" stop-opacity=".13"/>' +
-          '<stop offset=".42" stop-color="#8b654e" stop-opacity=".025"/>' +
-          '<stop offset="1" stop-color="#100b12" stop-opacity=".28"/>' +
+          '<stop offset="0" stop-color="#f6d6a0" stop-opacity=".06"/>' +
+          '<stop offset=".42" stop-color="#8b654e" stop-opacity=".01"/>' +
+          '<stop offset="1" stop-color="#100b12" stop-opacity=".07"/>' +
         '</linearGradient>' +
         '<radialGradient id="' + prefix + 'bloom" cx="50%" cy="34%" r="66%">' +
-          '<stop offset="0" stop-color="#fff0c5" stop-opacity=".28"/>' +
-          '<stop offset=".34" stop-color="#f8c98c" stop-opacity=".09"/>' +
+          '<stop offset="0" stop-color="#fff0c5" stop-opacity=".18"/>' +
+          '<stop offset=".34" stop-color="#f8c98c" stop-opacity=".05"/>' +
           '<stop offset="1" stop-color="#f8c98c" stop-opacity="0"/>' +
         '</radialGradient>' +
         '<radialGradient id="' + prefix + 'vignette" cx="50%" cy="44%" r="72%">' +
           '<stop offset=".42" stop-color="#090914" stop-opacity="0"/>' +
           '<stop offset=".78" stop-color="#090914" stop-opacity=".12"/>' +
-          '<stop offset="1" stop-color="#05050b" stop-opacity=".57"/>' +
+          '<stop offset="1" stop-color="#05050b" stop-opacity=".32"/>' +
         '</radialGradient>' +
         '<linearGradient id="' + prefix + 'haze" x1="0" y1="0" x2="0" y2="1">' +
           '<stop offset="0" stop-color="#fff0d0" stop-opacity="0"/>' +
@@ -1013,7 +1035,7 @@
       '<rect width="' + W + '" height="' + H + '" fill="url(#' + prefix + 'grade)" pointer-events="none"/>' +
       '<rect width="' + W + '" height="' + H + '" fill="url(#' + prefix + 'bloom)" pointer-events="none"/>' +
       '<rect width="' + W + '" height="' + H + '" fill="url(#' + prefix + 'haze)" pointer-events="none"/>' +
-      '<rect width="' + W + '" height="' + H + '" filter="url(#' + prefix + 'grain)" opacity=".075" style="mix-blend-mode:soft-light" pointer-events="none"/>' +
+      '<rect width="' + W + '" height="' + H + '" filter="url(#' + prefix + 'grain)" opacity=".035" style="mix-blend-mode:soft-light" pointer-events="none"/>' +
       '<rect width="' + W + '" height="' + H + '" fill="url(#' + prefix + 'vignette)" pointer-events="none"/>' +
       '<path d="M0 2 H400" stroke="#fff0d1" stroke-opacity=".25" stroke-width="1.2" pointer-events="none"/>' +
       '<path d="M0 498 H400" stroke="#08070d" stroke-opacity=".35" stroke-width="2" pointer-events="none"/>';
