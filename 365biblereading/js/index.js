@@ -114,7 +114,7 @@ function startHomepageInactivityGuard(sb) {
     const logoutIfIdle = async () => {
         if (Date.now() - Number(localStorage.getItem(key) || 0) < limit) return false;
         await sb.auth.signOut({ scope: 'local' });
-        if (privatePage) location.replace(path.includes('/auth/') ? 'login.html' : 'login.html');
+        if (privatePage) location.replace(path.includes('/pages/') ? '../auth/login.html' : 'login.html');
         return true;
     };
     const arm = async () => {
@@ -2727,7 +2727,6 @@ async function checkHomepageSession() {
             ?.addEventListener('click', performLogout);
     }
 
-    if (session) startHomepageInactivityGuard(sb);
     setupTheme();
     return session;
 }
