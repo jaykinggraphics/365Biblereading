@@ -479,10 +479,10 @@ function applyDashboardHeroConfig(config={},imageUrl=''){
   elements.description={...elements.description,align,color:legacy.descriptionColor||elements.description.color,size:legacy.descriptionSize||elements.description.size,weight:legacy.descriptionWeight||400,width:legacy.descriptionWidth||100,lineHeight:legacy.descriptionLineHeight||1.8};
   elements.primaryButton={...elements.primaryButton,bg:legacy.buttonBg||elements.primaryButton.bg,color:legacy.buttonColor||elements.primaryButton.color};
  }
- const applyText=(selector,s)=>{const el=hero.querySelector(selector);if(!el||!s)return;el.style.display='block';el.style.textAlign=s.align||'left';el.style.color=s.color||'';el.style.fontSize=(s.size||15)+'px';el.style.fontWeight=s.weight||400;el.style.maxWidth=(s.width||100)+'%';el.style.lineHeight=s.lineHeight||1.5;el.style.marginLeft=s.align==='center'||s.align==='right'?'auto':'0';el.style.marginRight=s.align==='center'?'auto':'0';};
+ const applyText=(selector,s)=>{const el=hero.querySelector(selector);if(!el||!s)return;el.style.display='block';el.style.textAlign=s.align||'left';el.style.color=s.color||'';el.style.fontSize=(s.size||15)+'px';el.style.fontWeight=s.weight||400;el.style.width='100%';el.style.maxWidth=(s.width||100)+'%';el.style.lineHeight=s.lineHeight||1.5;el.style.marginLeft=s.align==='center'||s.align==='right'?'auto':'0';el.style.marginRight=s.align==='center'?'auto':'0';};
  applyText('[data-dashboard-hero-kicker]',elements.kicker);applyText('[data-dashboard-hero-heading]',elements.heading);applyText('[data-dashboard-hero-description]',elements.description);
  const button=hero.querySelector('[data-dashboard-hero-button]'),bs=elements.primaryButton;
- if(button&&bs){button.style.display='inline-flex';button.style.justifySelf=bs.align==='center'?'center':bs.align==='right'?'end':'start';button.style.backgroundColor=bs.bg||'';button.style.color=bs.color||'';button.style.fontSize=(bs.size||14)+'px';button.style.fontWeight=bs.weight||800;}
+ if(button&&bs){button.style.display='inline-flex';button.style.justifySelf=bs.align==='center'?'center':bs.align==='right'?'end':'start';button.style.marginLeft=bs.align==='center'||bs.align==='right'?'auto':'0';button.style.marginRight=bs.align==='center'?'auto':'0';button.style.backgroundColor=bs.bg||'';button.style.color=bs.color||'';button.style.fontSize=(bs.size||14)+'px';button.style.fontWeight=bs.weight||800;}
 }
 async function loadDashboardHeroSettings(sb){
  const hero=document.querySelector('.hero');if(!hero)return;
