@@ -1826,3 +1826,6 @@ html[data-theme="dark"] .attendance-link-button {
 .hero h2{font-size:clamp(22px,var(--dashboard-hero-heading-size),80px)}
 .hero p{font-size:var(--dashboard-hero-description-size)}
 @media(max-width:700px){.hero{aspect-ratio:4/5;min-height:300px;max-height:520px}.hero-content{max-width:100%;padding:22px}.hero h2{font-size:clamp(22px,min(var(--dashboard-hero-heading-size),7vw),38px)}.hero p{font-size:min(var(--dashboard-hero-description-size),13px)}}
+
+.hero[data-align="center"] .hero-content{align-items:center}
+.hero[data-align="right"] .hero-content{align-items:flex-end}
