@@ -147,7 +147,7 @@ async function loadDailyStudies(){
   try{
     const {data,error}=await sb.from('daily_studies').select('study_date,chapter_reference,key_verse_reference,published,auto_generated').order('study_date',{ascending:true}).limit(400);
     if(error)throw error;
-    body.innerHTML=(data||[]).map(x=>'<tr><td>'+esc(x.study_date)+'</td><td>'+esc(x.chapter_reference)+'</td><td>'+esc(x.key_verse_reference)+'</td><td>'+(x.published?'Published':'Draft')+'</td><td><button class="secondary" data-study-date="'+esc(x.study_date)+'">Edit</button></td></tr>').join('')||'<tr><td colspan="5">No studies prepared yet.</td></tr>';
+    body.innerHTML=(data||[]).map(x=>'<tr><td>'+esc(x.study_date)+'</td><td>'+esc(x.chapter_reference)+'</td><td>'+esc(x.key_verse_reference)+'</td><td>'+(x.published?'Published':'Draft')+'</td><td><button class="secondary" data-study-date="'+esc(x.study_date)+'">Edit</button> <button class="danger" data-delete-study="'+esc(x.study_date)+'">Delete</button></td></tr>').join('')||'<tr><td colspan="5">No studies prepared yet.</td></tr>';
   }catch(e){body.innerHTML='<tr><td colspan="5">'+esc(e.message)+'</td></tr>';}
 }
 $('dailyStudiesBody').addEventListener('click',async e=>{
