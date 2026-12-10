@@ -17,7 +17,7 @@
   var SUPABASE_KEY = 'sb_publishable_dqL3EKKl3zZdfqhpoBHqwA_WjJntbih';
   var AUTH_STORAGE_KEY = 'sb-rziqsnbvitjjhxqofvrb-auth-token';
   var FETCH_TIMEOUT_MS = 2500;
-  var CACHE_FRESH_MS = 60 * 1000;
+  var CACHE_FRESH_MS = 0; // Always fetch the latest published editor content; keep cache only as network-failure fallback.
 
   var html = document.documentElement;
   var params = new URLSearchParams(location.search);
