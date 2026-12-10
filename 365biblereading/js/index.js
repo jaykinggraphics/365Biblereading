@@ -1731,38 +1731,63 @@ function createDailyPosterCanvas() {
             logo.src = useLightLogo ? 'assets/logo1.png' : 'assets/logo2.png';
         };
 
-        const background = new Image();
-        background.onload = () => drawPoster(background);
-        background.onerror = () => {
-            const chapterReference = String(
-                currentDailyPoster?.chapterReference || todayPlanReference()
-            ).trim().toLowerCase();
+        /*
+         * Export the exact chapter illustration through VerseBG's PNG renderer.
+         * Do not use the old photo fallback here: a failed SVG render must be
+         * reported instead of silently producing a poster without its artwork.
+         */
+        const chapterReference = String(
+            currentDailyPoster?.chapterReference || todayPlanReference()
+        ).trim().toLowerCase();
+        const dateKey = currentDailyPoster?.dateKey || dailyVerseDateKey();
+        const dateParts = String(dateKey).split('-').map(Number);
+        const year = dateParts[0], month = dateParts[1], day = dateParts[2];
+        let dayNumber = 1;
 
-            /* Never replace the Genesis 1 illustration with an unrelated photo. */
-            if (chapterReference === 'genesis 1') {
-                drawPoster(null);
-                return;
-            }
-
-            const fallback = new Image();
-            fallback.crossOrigin = 'anonymous';
-            fallback.onload = () => drawPoster(fallback);
-            fallback.onerror = () => drawPoster(null);
-            fallback.src = getDailyPosterBackgroundUrl(currentDailyPoster);
-        };
-
-        const svgBackground = getDailyPosterSvgDataUrl(currentDailyPoster);
-        if (svgBackground) {
-            background.src = svgBackground;
-        } else if (
-            String(currentDailyPoster?.chapterReference || todayPlanReference())
-                .trim().toLowerCase() === 'genesis 1'
-        ) {
-            drawPoster(null);
-        } else {
-            background.crossOrigin = 'anonymous';
-            background.src = getDailyPosterBackgroundUrl(currentDailyPoster);
+        if (year === 2027 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+            dayNumber = Math.floor(
+                (Date.UTC(year, month - 1, day) - Date.UTC(2027, 0, 1)) / 86400000
+            ) + 1;
         }
+
+        if (!window.VerseBG || typeof window.VerseBG.entryForDay !== 'function' ||
+            typeof window.VerseBG.png !== 'function' || dayNumber < 1 || dayNumber > 365) {
+            reject(new Error('The Daily Word SVG illustration is not available. Please refresh and try again.'));
+            return;
+        }
+
+        const entry = chapterReference === 'genesis 1'
+            ? window.VerseBG.entryForDay(1)
+            : window.VerseBG.entryForDay(dayNumber);
+
+        const expectedReference = currentDailyPoster?.chapterReference || todayPlanReference();
+        if (!entry || String(entry.ref).trim().toLowerCase() !== chapterReference ||
+            String(expectedReference).trim().toLowerCase() !== String(entry.ref).trim().toLowerCase()) {
+            reject(new Error('The matching chapter illustration could not be identified. Please refresh and try again.'));
+            return;
+        }
+
+        const sceneName = chapterReference === 'genesis 1' ? 'light' : entry.scene;
+
+        window.VerseBG.png(sceneName, { width: 2160, height: 2700 })
+            .then(blob => {
+                if (!blob) throw new Error('The SVG illustration could not be exported.');
+                const imageUrl = URL.createObjectURL(blob);
+                const background = new Image();
+                background.onload = () => {
+                    URL.revokeObjectURL(imageUrl);
+                    drawPoster(background);
+                };
+                background.onerror = () => {
+                    URL.revokeObjectURL(imageUrl);
+                    reject(new Error('The SVG illustration could not be loaded into the poster.'));
+                };
+                background.src = imageUrl;
+            })
+            .catch(error => {
+                console.error('Daily Word SVG poster export:', error);
+                reject(error);
+            });
     });
 }
 
