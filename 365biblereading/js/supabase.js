@@ -54,8 +54,10 @@ function startInactivityGuard(client) {
   (async () => {
     const { data } = await client.auth.getSession();
     if (!data.session) return;
-    const last = Number(localStorage.getItem(storageKey) || 0);
-    if (!last) localStorage.setItem(storageKey, String(Date.now()));
+    const storedLast = Number(localStorage.getItem(storageKey) || 0);
+    const signedInAt = Date.parse(data.session.user?.last_sign_in_at || '') || 0;
+    if (signedInAt > storedLast) localStorage.setItem(storageKey, String(signedInAt));
+    else if (!storedLast) localStorage.setItem(storageKey, String(Date.now()));
     await signOutForIdle();
   })();
 }
