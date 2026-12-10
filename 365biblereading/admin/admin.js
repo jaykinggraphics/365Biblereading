@@ -276,7 +276,7 @@ async function publishHeroImage(key){
   const {data}=sb.storage.from('daily-word-site-assets').getPublicUrl(path);
   const {error:saveError}=await sb.from('daily_word_site_settings').upsert({setting_key:heroImageKey(key),setting_value:data.publicUrl,updated_by:currentAdmin.id,updated_at:new Date().toISOString()},{onConflict:'setting_key'});
   if(saveError)throw saveError;
-  $(key+'Preview').src=data.publicUrl;$(key+'File').value='';
+  $(key+'Preview').src=data.publicUrl;$(key+'File').value='';sendHeroPreview(key);
   status.textContent='Published. The original hero size and mobile layout are unchanged.';
   notice((key==='homepageHero'?'Homepage':'Dashboard')+' image published.');
  }catch(e){status.textContent=e.message;notice('Image could not be published: '+e.message,true);}
