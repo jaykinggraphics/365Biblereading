@@ -191,6 +191,12 @@ function applyHomepageHeroConfig(config = {}) {
   styleText(h,hs);styleText(p,ds);
  }
 }
+window.addEventListener('message',event=>{
+ if(event.origin!==location.origin||event.data?.type!=='daily-word-admin-preview')return;
+ applyHomepageHeroConfig(event.data.config||{});
+ const img=document.querySelector('[data-homepage-hero-image]');
+ if(img&&event.data.imageUrl){img.src=event.data.imageUrl;img.style.visibility='visible';}
+});
 async function loadAdminHomepageHeroImage() {
     const images = [...document.querySelectorAll('[data-homepage-hero-image]')];
     let cachedUrl = '';
