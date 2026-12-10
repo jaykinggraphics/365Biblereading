@@ -364,6 +364,43 @@ async function checkAuthentication() {
    INITIALIZATION
 ========================================= */
 
+async function markTodayAttendance() {
+  const button = $('markAttendanceButton');
+  const message = $('attendanceSuccess');
+  if (!button || !currentUser) return;
+  button.disabled = true;
+  button.textContent = 'Saving attendance...';
+  try {
+    const sb = await getSupabase();
+    const today = getLagosDate();
+    const details = getStudyDetails();
+    const { data: existing, error: lookupError } = await sb.from('attendance')
+      .select('study_date').eq('user_id', currentUser.id).eq('study_date', today).maybeSingle();
+    if (lookupError) throw lookupError;
+    if (existing) {
+      if (message) { message.hidden = false; message.textContent = "Today's attendance has already been recorded. Keep going!"; }
+      button.textContent = 'Attendance already marked';
+      button.classList.add('is-complete');
+      return;
+    }
+    const { error } = await sb.from('attendance').insert({
+      user_id: currentUser.id,
+      study_date: today,
+      chapter_reference: details.chapter || 'Bible study'
+    });
+    if (error) throw error;
+    if (message) { message.hidden = false; message.textContent = "Well done! Today's Bible study attendance has been recorded."; }
+    button.textContent = 'Attendance marked ✓';
+    button.classList.add('is-complete');
+    await loadAttendancePage(sb);
+  } catch (error) {
+    console.error('Mark attendance:', error);
+    toast(friendlyAuthError(error));
+    button.disabled = false;
+    button.textContent = 'Done – Mark My Attendance';
+  }
+}
+
 async function initAttendance() {
   setupThemeToggle();
   setupQuickActions();
