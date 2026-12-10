@@ -1561,42 +1561,14 @@ function ensureDailyPosterStyles() {
 /* CREATE POSTER MARKUP */
 
 function buildDailyPosterMarkup(verse, reference, full = false) {
-    const wrapper = document.createElement('div');
-
-    wrapper.className = `${full ? 'daily-poster-full' : 'daily-verse-preview'} daily-poster-${getDailyPosterAppearance()}`;
-    wrapper.style.setProperty(
-        '--daily-poster-background',
-        getDailyPosterBackgroundValue(currentDailyPoster)
-    );
-
-    const brand = document.createElement('div');
-    brand.className = 'daily-poster-brand';
-
-    const logo = document.createElement('img');
-    logo.src = getDailyPosterLogo();
-    logo.alt = 'Daily Word';
-
-    brand.appendChild(logo);
-
-    const verseArea = document.createElement('div');
-    verseArea.className = 'daily-poster-verse-area';
-
-    const quote = document.createElement('span');
-    quote.className = 'daily-poster-quote';
-    quote.textContent = `“${verse}”`;
-    quote.dataset.verseLength = String(String(verse).length);
-
-    const referenceText = document.createElement('span');
-    referenceText.className = 'daily-poster-reference';
-    referenceText.textContent = reference;
-
-    const label = document.createElement('span');
-    label.className = 'daily-poster-label';
-    label.textContent = 'VERSE OF THE DAY';
-
-    /* Keep the label inside the same main panel, directly below the Scripture. */
-    verseArea.append(quote, referenceText, label);
-    wrapper.append(brand, verseArea);
+    const wrapper = createDailyVersePoster({
+        verse,
+        reference,
+        full,
+        appearance: getDailyPosterAppearance(),
+        background: getDailyPosterBackgroundValue(currentDailyPoster),
+        logo: getDailyPosterLogo()
+    });
 
     requestAnimationFrame(() => {
         fitDailyPosterText(wrapper);
@@ -1605,7 +1577,6 @@ function buildDailyPosterMarkup(verse, reference, full = false) {
 
     return wrapper;
 }
-
 
 /* POSTER MODAL */
 
