@@ -14,6 +14,13 @@ const SUPABASE_KEY = 'sb_publishable_dqL3EKKl3zZdfqhpoBHqwA_WjJntbih';
 
 let supabaseClient = null;
 let currentUser = null;
+let isPrivatePreviewMode = false;
+
+/* Only these signed-in accounts can preview the 2027 launch before it begins. */
+const PRIVATE_PREVIEW_EMAILS = new Set([
+    'joshuaiyanu249@gmail.com',
+    'jaykinggraphics@gmail.com'
+]);
 
 /* 2. LOAD SUPABASE LIBRARY */
 
@@ -273,7 +280,7 @@ function getLagosDate() {
 function todayPlanReference() {
     const today = getLagosDate();
 
-    if (today.year !== 2027) return 'Genesis 1';
+    if (today.year !== 2027) return 'Genesis 1'; // Used only by the private pre-launch preview.
 
     const dayOfYear = Math.floor(
         (
@@ -2357,6 +2364,29 @@ function displayHomepageDailyPoster(poster) {
     verseCard.setAttribute('aria-busy', 'false');
 }
 
+function displayPublicPrelaunchNotice() {
+    const homeText = document.getElementById('homeVerseText');
+    if (!homeText) return;
+
+    const verseCard = homeText.closest('.public-verse-card');
+    if (!verseCard) return;
+
+    verseCard.querySelector('.daily-verse-preview')?.remove();
+    verseCard.querySelector(':scope > .hero-actions')?.remove();
+    homeText.classList.add('prelaunch-message');
+    homeText.textContent = 'Our 365-day journey through Scripture begins January 1, 2027. Genesis 1 will be the first reading.';
+    homeText.hidden = false;
+
+    const reference = document.getElementById('homeVerseReference');
+    if (reference) {
+        reference.textContent = '';
+        reference.hidden = true;
+    }
+
+    verseCard.dataset.verseLoading = 'false';
+    verseCard.setAttribute('aria-busy', 'false');
+}
+
 async function loadHomepageVerse() {
     const homeText = document.getElementById('homeVerseText');
     if (!homeText) return;
@@ -2434,6 +2464,8 @@ async function checkHomepageSession() {
 
     const session = data.session;
     currentUser = session?.user || null;
+    const signedInEmail = String(currentUser?.email || '').trim().toLowerCase();
+    isPrivatePreviewMode = getLagosDate().year < 2027 && PRIVATE_PREVIEW_EMAILS.has(signedInEmail);
 
     const actions = document.getElementById('publicAuthActions');
 
@@ -3096,13 +3128,25 @@ async function startHomepage() {
         console.warn('Daily Word illustration engine could not be loaded; using the photographic fallback.', error);
     }
 
-    loadHomepageVerse();
-
     try {
+        /* Resolve the signed-in account before deciding whether to show test mode. */
         await checkHomepageSession();
+
+        const launchYear = getLagosDate().year;
+        if (launchYear < 2027 && !isPrivatePreviewMode) {
+            displayPublicPrelaunchNotice();
+        } else {
+            await loadHomepageVerse();
+        }
+
         await loadCommunity();
     } catch (error) {
         console.error('Homepage initialization:', error);
+
+        /* A session/network failure must never expose the private test preview. */
+        if (getLagosDate().year < 2027 && !isPrivatePreviewMode) {
+            displayPublicPrelaunchNotice();
+        }
 
         const list = document.getElementById('communityList');
         if (list) list.textContent = friendlyAuthError(error);
