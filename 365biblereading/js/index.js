@@ -144,7 +144,7 @@ function applyHomepageHeroConfig(config = {}) {
  }
  const styleText=(el,settings)=>{
   if(!el||!settings)return;
-  el.style.display='block';el.style.alignSelf=settings.align==='center'?'center':settings.align==='right'?'flex-end':'flex-start';el.style.textAlign=settings.align||'left';
+  el.style.display='block';el.style.alignSelf=settings.align==='center'?'center':settings.align==='right'?'flex-end':'flex-start';el.style.marginLeft=settings.align==='center'||settings.align==='right'?'auto':'0';el.style.marginRight=settings.align==='center'?'auto':'0';el.style.textAlign=settings.align||'left';
   el.style.color=settings.color||'';
   el.style.fontSize=settings.size?settings.size+'px':'';
   el.style.fontWeight=settings.weight||'';
