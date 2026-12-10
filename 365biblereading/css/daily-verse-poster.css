@@ -231,3 +231,72 @@
 :root[data-theme="dark"] .daily-verse-action-count,:root[data-theme="dark"] .daily-verse-action-label{color:#c7b7a5!important}
 .daily-verse-more-menu{bottom:48px!important}
 @media(max-width:700px){.daily-verse-social{gap:clamp(22px,5vw,42px)!important;padding:14px 8px 5px!important}}
+
+
+/* Verse of the Day pop-ups (Read full chapter / Compare versions): responsive reading size.
+   Shared by the homepage AND the dashboard — edit here, not in index.css or dashboard.css. */
+.daily-feature-panel {
+  width: min(780px, 100%);
+  max-height: min(90vh, 960px);
+  padding: clamp(20px, 3vw, 32px);
+}
+.daily-feature-panel h2 {
+  font-size: clamp(1.2rem, 1.05rem + .65vw, 1.65rem);
+  line-height: 1.3;
+}
+.daily-feature-subtitle[hidden] {
+  display: none !important;
+}
+.daily-feature-content {
+  font-size: 1rem;
+  line-height: 1.85;
+}
+.daily-chapter-verse {
+  margin: 0 0 1rem;
+  font-size: clamp(1.05rem, 1rem + .35vw, 1.25rem);
+  line-height: 1.95;
+  overflow-wrap: anywhere;
+}
+.daily-chapter-verse strong {
+  margin-right: .35em;
+  font-size: .9em;
+  font-weight: 800;
+}
+.daily-compare-item {
+  padding: 18px 0;
+}
+.daily-compare-version {
+  display: inline-flex;
+  align-items: center;
+  min-height: 29px;
+  margin-bottom: 10px;
+  padding: 4px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--blue-pale);
+  color: var(--blue);
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+}
+.daily-compare-item > div:last-child {
+  font-size: clamp(1rem, .97rem + .2vw, 1.12rem);
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .daily-feature-modal {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .daily-feature-panel {
+    width: 100%;
+    max-height: 92dvh;
+    padding: 22px 18px max(22px, env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+  }
+  .daily-chapter-verse {
+    font-size: 1.08rem;
+    line-height: 1.9;
+  }
+}
