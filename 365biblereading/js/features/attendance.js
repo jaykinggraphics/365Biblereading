@@ -405,6 +405,7 @@ async function initAttendance() {
   setupThemeToggle();
   setupQuickActions();
   setupLogout();
+  $('markAttendanceButton')?.addEventListener('click', markTodayAttendance);
 
   const history = $('attendanceHistory');
 
