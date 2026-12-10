@@ -25,7 +25,7 @@ import {
 
 import {
   fetchChapterData
-} from './daily-study.js';
+} from '../features/daily-study.js';
 
 import {
   getStudyDetails
