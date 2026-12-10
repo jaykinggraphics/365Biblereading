@@ -616,6 +616,46 @@ function getDailyPosterBackgroundUrl(poster = currentDailyPoster) {
     return `https://loremflickr.com/1600/2000/${tags}?lock=${getDailyPosterBackgroundSeed(poster)}`;
 }
 
+/* Build the poster background from the matching 2027 reading-day SVG scene. */
+function getDailyPosterSvgBackground(poster = currentDailyPoster) {
+    try {
+        if (!window.VerseBG || typeof window.VerseBG.entryForDay !== 'function' ||
+            typeof window.VerseBG.svg !== 'function') {
+            return null;
+        }
+
+        const dateKey = poster?.dateKey || dailyVerseDateKey();
+        const parts = String(dateKey).split('-').map(Number);
+        const year = parts[0], month = parts[1], day = parts[2];
+
+        if (year !== 2027 || !month || !day) {
+            return null;
+        }
+
+        const dayNumber = Math.floor(
+            (Date.UTC(year, month - 1, day) - Date.UTC(2027, 0, 1)) / 86400000
+        ) + 1;
+
+        if (dayNumber < 1 || dayNumber > 365) return null;
+
+        const entry = window.VerseBG.entryForDay(dayNumber);
+        const svgMarkup = window.VerseBG.svg(entry.scene, {
+            width: 1080,
+            height: 1350
+        });
+
+        return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}")`;
+    } catch (error) {
+        console.warn('Daily Word SVG poster background:', error);
+        return null;
+    }
+}
+
+function getDailyPosterBackgroundValue(poster = currentDailyPoster) {
+    return getDailyPosterSvgBackground(poster) ||
+        `url("${getDailyPosterBackgroundUrl(poster)}")`;
+}
+
 function getDailyPosterFallbackUrl(poster = currentDailyPoster) {
     /* Even the emergency fallback is date-seeded, never one fixed photograph. */
     return `https://picsum.photos/seed/dailyword-${getDailyPosterBackgroundSeed(poster)}/1600/2000`;
@@ -1229,7 +1269,7 @@ function buildDailyPosterMarkup(verse, reference, full = false) {
     wrapper.className = `${full ? 'daily-poster-full' : 'daily-verse-preview'} daily-poster-${getDailyPosterAppearance()}`;
     wrapper.style.setProperty(
         '--daily-poster-background',
-        `url("${getDailyPosterBackgroundUrl(currentDailyPoster)}")`
+        getDailyPosterBackgroundValue(currentDailyPoster)
     );
 
     const brand = document.createElement('div');
@@ -2981,6 +3021,12 @@ async function startHomepage() {
             closeDailyFeatureModal();
         }
     });
+
+    try {
+        await loadVerseBackground();
+    } catch (error) {
+        console.warn('Daily Word illustration engine could not be loaded; using the photographic fallback.', error);
+    }
 
     loadHomepageVerse();
 
