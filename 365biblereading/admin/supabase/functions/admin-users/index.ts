@@ -44,7 +44,6 @@ Deno.serve(async (req) => {
     const { action, user_id, email } = await req.json();
 
     if (action === "list_users") {
-      if (role.role !== "super_admin") return reply({ error: "Only the Super Admin can list Auth account details." }, 403);
       const users: unknown[] = [];
       let page = 1;
       while (page <= 100) {
