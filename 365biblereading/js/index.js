@@ -13,6 +13,7 @@ const SUPABASE_URL = 'https://rziqsnbvitjjhxqofvrb.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_dqL3EKKl3zZdfqhpoBHqwA_WjJntbih';
 
 let supabaseClient = null;
+let supabaseClientPromise = null;
 let currentUser = null;
 let isPrivatePreviewMode = false;
 
@@ -208,11 +209,22 @@ function startHomepageInactivityGuard(sb) {
 async function getSupabase() {
     if (supabaseClient) return supabaseClient;
 
-    await loadSupabaseLibrary();
+    // Several homepage sections can request Supabase at the same time.
+    // Share one in-flight initialization instead of creating duplicate clients.
+    if (!supabaseClientPromise) {
+        supabaseClientPromise = (async () => {
+            await loadSupabaseLibrary();
+            const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+            supabaseClient = client;
+            startHomepageInactivityGuard(client);
+            return client;
+        })().catch(error => {
+            supabaseClientPromise = null;
+            throw error;
+        });
+    }
 
-    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    startHomepageInactivityGuard(supabaseClient);
-    return supabaseClient;
+    return supabaseClientPromise;
 }
 
 
