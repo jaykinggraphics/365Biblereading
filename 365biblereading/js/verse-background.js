@@ -373,4 +373,534 @@
         w += '<line x1="' + x.toFixed(1) + '" y1="' + y.toFixed(1) + '" x2="' + (x + t).toFixed(1) + '" y2="' + (y - h).toFixed(1) + '" stroke="' + c + '" stroke-width="1.6"/><ellipse cx="' + (x + t).toFixed(1) + '" cy="' + (y - h - 3).toFixed(1) + '" rx="2.2" ry="6" fill="' + c + '"/>';
       }
       return '<defs>' + lg('s', [[0, '#f3bd6c'], [.6, '#fbe0a2'], [1, '#fdf0c8']]) + '</defs>' + bg('s') + sun('sn', 300, 196, 38, '#fffbe6', '#fff0b0', 150) +
-        ridge(300, 14, 1
+        ridge(300, 14, 152, '#e6b85c') + ridge(340, 16, 153, '#d29e3c') + '<rect y="372" width="' + W + '" height="128" fill="#b97d22"/>' + w + ridge(496, 4, 154, '#7a4a14');
+    },
+    lament: function () {
+      return '<defs>' + lg('s', [[0, '#0f1220'], [.6, '#2c3245'], [1, '#4b5368']]) + lg('w', [[0, '#2a3348'], [1, '#0e1220']]) + '</defs>' + bg('s') +
+        sun('mn', 286, 128, 24, '#e8edf7', '#b9c4e6', 110) + cloud(90, 90, 1.4, '#10131f', .8) + cloud(330, 60, 1.3, '#10131f', .75) +
+        '<rect y="388" width="' + W + '" height="112" fill="url(#w)"/><ellipse cx="286" cy="410" rx="22" ry="3.5" fill="#cbd5ee" opacity=".45"/><ellipse cx="286" cy="426" rx="14" ry="2.6" fill="#cbd5ee" opacity=".3"/>' +
+        ridge(458, 6, 161, '#0a0d17') + willow(88, 464, 1.25, 162) + willow(330, 468, 1.1, 163);
+    },
+    walls: function () {
+      var f = '#170a09';
+      return '<defs>' + lg('s', [[0, '#2a1214'], [.5, '#a4462a'], [.85, '#f0a050'], [1, '#f6c070']]) + '</defs>' + bg('s') +
+        cloud(70, 100, 1.5, '#2e1513', .7) + cloud(320, 70, 1.6, '#2e1513', .7) + cloud(200, 150, 1.2, '#3a1a16', .55) +
+        sun('sn', 200, 340, 36, '#ffe2a8', '#ff9a40', 160) +
+        '<rect x="0" y="384" width="' + W + '" height="116" fill="' + f + '"/>' + crenels(0, 384, 400, f) +
+        '<rect x="30" y="296" width="76" height="130" fill="' + f + '"/>' + crenels(30, 296, 76, f) +
+        '<rect x="296" y="318" width="64" height="110" fill="' + f + '"/>' + crenels(296, 318, 64, f) +
+        '<path d="M68,262 L96,270 L68,278Z" fill="#b8302a"/><path d="M328,288 L352,295 L328,302Z" fill="#b8302a"/>' +
+        '<path d="M68,296 L68,258 M328,318 L328,284" stroke="' + f + '" stroke-width="2"/>';
+    },
+    oasis: function () {
+      return '<defs>' + lg('s', [[0, '#3a2a5e'], [.5, '#e08a58'], [.85, '#f8c27a'], [1, '#fbd896']]) + '</defs>' + bg('s') +
+        sun('sn', 150, 312, 36, '#fff0c4', '#ffc070', 130) + ridge(338, 14, 171, '#c98c50') + ridge(384, 16, 172, '#a56c38') +
+        '<ellipse cx="236" cy="428" rx="112" ry="22" fill="#6fb4c4" opacity=".88"/><ellipse cx="250" cy="424" rx="60" ry="6" fill="#bfe6ee" opacity=".6"/>' +
+        ridge(466, 10, 173, '#5a3a22') + palm(366, 446, 1.2, '#1f3a22') + palm(392, 452, 1, '#1f3a22') + palm(112, 446, .9, '#1f3a22') +
+        '<ellipse cx="52" cy="458" rx="28" ry="9" fill="#7a6a58"/><ellipse cx="52" cy="456" rx="21" ry="6" fill="#16222e"/>';
+    },
+    lamp: function () {
+      var r = rng(181), b = '';
+      for (var i = 0; i < 16; i++) b += '<circle cx="' + (r() * W).toFixed(0) + '" cy="' + (r() * 240).toFixed(0) + '" r="' + (6 + r() * 18).toFixed(0) + '" fill="#ffb347" opacity="' + (.05 + r() * .1).toFixed(2) + '"/>';
+      return '<defs>' + rg('b', [[0, '#5a3414'], [.4, '#2a1608'], [1, '#0a0604']], .5, .52, .7) + '</defs><rect width="' + W + '" height="' + H + '" fill="url(#b)"/>' + b +
+        sun('g', 250, 318, 4, '#fff2b0', '#ffb347', 190) + '<rect y="384" width="' + W + '" height="116" fill="#1a0e06"/>' +
+        '<path d="M130,366 Q140,336 196,336 Q246,338 258,356 L292,350 Q300,356 286,364 Q264,378 236,382 Q196,390 156,384 Q130,380 130,366Z" fill="#b0702a"/>' +
+        '<path d="M150,352 Q196,344 244,356" stroke="#d9a05a" stroke-width="2" fill="none" opacity=".7"/>' +
+        flame(288, 350, .5, '#ffb347', '#fff2b0') +
+        '<rect x="40" y="352" width="76" height="32" rx="16" fill="#d9bf8a"/><ellipse cx="46" cy="368" rx="6" ry="16" fill="#bfa36c"/>';
+    },
+    hope: function () {
+      return '<defs>' + lg('s', [[0, '#5aa0d8'], [.45, '#f7c4a0'], [.8, '#ffe3a8'], [1, '#fff0c4']]) + '</defs>' + bg('s') +
+        rays(200, 330, 18, -170, -10, .03, '#fff6d0', .2, .1) + sun('sn', 200, 330, 42, '#fffbe8', '#fff0b0', 200) +
+        ridge(352, 16, 181, '#80b98b') + ridge(396, 18, 182, '#50986a') + ridge(440, 12, 183, '#2f7a52') + ridge(482, 8, 184, '#1c5a3e') +
+        '<g stroke="#2b3a52" stroke-width="2" fill="none" stroke-linecap="round"><path d="M92,120 q8,-8 16,0 q8,-8 16,0"/><path d="M270,90 q6,-6 12,0 q6,-6 12,0"/><path d="M200,170 q5,-5 10,0 q5,-5 10,0"/></g>';
+    },
+    gethsemane: function () {
+      return '<defs>' + lg('s', [[0, '#04060f'], [.6, '#0f1b3a'], [1, '#233560']]) + '</defs>' + bg('s') + stars(90, 191, 300, .4, 1.2, '#fff', .3) +
+        sun('mn', 296, 122, 22, '#f3f1e0', '#c9d2f0', 110) + ridge(404, 12, 192, '#0a1020') + ridge(456, 10, 193, '#050813') +
+        olive(104, 452, 1.4) + olive(308, 462, 1.25) +
+        '<ellipse cx="206" cy="466" rx="36" ry="14" fill="#1a2236"/><path d="M176,462 Q206,450 236,462" stroke="#8aa0c8" stroke-width="2" fill="none" opacity=".4"/>';
+    },
+    road: function () {
+      return '<defs>' + lg('s', [[0, '#78a4d6'], [.55, '#f5dcae'], [1, '#fbe9c6']]) + '</defs>' + bg('s') +
+        sun('sn', 200, 288, 28, '#fff6dc', '#fff0c0', 120) + ridge(292, 12, 201, '#b9c89c') + ridge(318, 14, 202, '#8fae7a') +
+        '<path d="M0,500 L0,312 L196,300 L120,500Z" fill="#9bb872"/><path d="M400,500 L400,312 L204,300 L280,500Z" fill="#a9c37b"/>' +
+        '<path d="M110,500 L290,500 L208,298 L192,298Z" fill="#dcc48c"/><path d="M110,500 L192,298 M290,500 L208,298" stroke="#b79a5e" stroke-width="2"/>' +
+        tree(152, 384, .38, '#4a3a22', '#4f7a3e') + tree(248, 384, .38, '#4a3a22', '#4f7a3e') + tree(124, 426, .6, '#4a3a22', '#4f7a3e') +
+        tree(278, 426, .6, '#4a3a22', '#4f7a3e') + tree(66, 478, .95, '#4a3a22', '#3f6e38') + tree(336, 480, .95, '#4a3a22', '#3f6e38') +
+        '<circle cx="200" cy="346" r="2.6" fill="#2a1d12"/><rect x="198" y="349" width="4" height="12" fill="#2a1d12"/><path d="M206,346 L206,362" stroke="#2a1d12" stroke-width="1.4"/>';
+    }
+  };
+  var SCENE_NAMES = Object.keys(SCENES);
+
+  /* ------------------------------------------------------------------ */
+  /* 4. MEANING: keywords that point to each scene                       */
+  /*    plain word = matches words that START with it (walk -> walked)   */
+  /*    word$      = whole word only (sea$ will not match "search")      */
+  /*    a phrase counts double                                           */
+  /* ------------------------------------------------------------------ */
+  var KEYWORDS = {
+    light: ['light', 'creat', 'beginning', 'dawn', 'let there be', 'shine', 'illuminat', 'first day'],
+    garden: ['eden', 'garden', 'paradise', 'sabbath', 'fruitful', 'tree of life', 'bless'],
+    hiding: ['fall', 'sin$', 'sins$', 'temptation', 'tempted', 'serpent', 'shame', 'hid', 'disobey', 'forbidden', 'guilt', 'idol', 'deceiv', 'curse'],
+    field: ['murder', 'jealous', 'envy', 'cain', 'abel', 'kill', 'revenge', 'slain', 'esau', 'bloodshed', 'anger'],
+    forest: ['walk', 'path', 'guidance', 'follow', 'righteous', 'obey', 'obedien', 'enoch', 'way of', 'upright', 'godly', 'blameless'],
+    storm: ['judgment', 'judgement', 'warning', 'wrath', 'trouble', 'trial', 'tempest', 'wicked', 'doom', 'woe', 'corrupt', 'violence', 'affliction', 'plague', 'punish', 'evil'],
+    flood: ['flood', 'rain', 'deluge', 'drown', 'ark$', 'waters rise', 'overflow'],
+    receding: ['recede', 'renew', 'restor', 'new beginning', 'peace', 'calm', 'after the', 'remember', 'heal', 'comfort', 'relief', 'rest$', 'refresh'],
+    rainbow: ['covenant', 'rainbow', 'oath', 'sign of', 'token', 'faithful love', 'mercy', 'steadfast', 'pledge'],
+    nations: ['genealog', 'nations', 'tribes', 'census', 'families', 'lineage', 'generations', 'begat', 'scatter', 'sons of'],
+    tower: ['babel', 'tower', 'pride', 'proud', 'city', 'empire', 'kingdom', 'king$', 'kings$', 'babylon', 'rebel', 'build', 'arrogan', 'nebuchadnezzar'],
+    promise: ['abraham', 'abram', 'faith', 'promise', 'calling', 'stars', 'isaac', 'sarah', 'trust', 'descendants', 'heir', 'offspring'],
+    desert: ['wilderness', 'desert', 'wander', 'manna', 'thirst', 'hunger', 'famine', 'hagar', 'ishmael', 'dry', 'drought', 'sojourn', 'nomad'],
+    mountain: ['mountain', 'sinai', 'zion', 'commandment', 'sermon', 'transfigur', 'hill', 'moriah', 'altar', 'horeb', 'summit', 'carmel', 'ten commandments'],
+    fire: ['fire', 'burning', 'bush', 'flame', 'pentecost', 'refin', 'brimstone', 'sodom', 'consum', 'furnace', 'tongues of', 'coal', 'blaze'],
+    sea: ['sea$', 'seas$', 'red sea', 'crossing', 'parted', 'ship', 'boat', 'jonah', 'galilee', 'fish', 'voyage', 'shipwreck', 'ocean', 'waves', 'sail', 'harbor', 'storm at sea', 'nets'],
+    river: ['river', 'jordan', 'baptis', 'stream', 'nile', 'wash', 'cleans', 'spring$', 'fountain', 'euphrates', 'tigris', 'living water'],
+    pasture: ['shepherd', 'sheep', 'flock', 'pasture', 'lamb', 'herd', 'cattle', 'goat', 'livestock', 'still waters', 'good shepherd', 'grazing'],
+    bethlehem: ['birth of', 'born', 'nativity', 'bethlehem', 'manger', 'magi', 'wise men', 'christmas', 'messiah', 'advent', 'virgin', 'annunciation'],
+    calvary: ['cross', 'crucif', 'golgotha', 'calvary', 'atone', 'passion', 'pierced', 'suffering servant', 'redeem', 'ransom', 'death of jesus'],
+    resurrection: ['resurrect', 'risen', 'tomb', 'empty tomb', 'easter', 'victory over death', 'alive', 'raised', 'conquer death', 'firstfruits', 'ascension', 'new life'],
+    temple: ['temple', 'worship', 'praise', 'tabernacle', 'priest', 'sanctuary', 'solomon', 'offering', 'holy place', 'dedication', 'hallelujah', 'ark of the covenant'],
+    throne: ['throne', 'heaven', 'vision', 'glory of god', 'angel', 'seraph', 'cherub', 'majesty', 'reign', 'eternal', 'kingdom of god', 'lord of hosts', 'new jerusalem', 'elders'],
+    harvest: ['harvest', 'grain', 'wheat', 'sower', 'seed', 'ruth', 'boaz', 'vine', 'fruit$', 'bread', 'reap', 'sow', 'provision', 'abundance', 'barley', 'gleaning', 'parable of'],
+    lament: ['lament', 'mourn', 'exile', 'captivity', 'grief', 'weep', 'sorrow', 'loss', 'funeral', 'ruin', 'suffering', 'tears', 'death of', 'burial', 'despair', 'destruction', 'job$'],
+    walls: ['battle', 'jericho', 'conquest', 'soldier', 'army', 'siege', 'fortress', 'walls$', 'wall$', 'enemy', 'enemies', 'warrior', 'defend', 'goliath', 'giant', 'weapon', 'rescue lot', 'victory', 'defeat'],
+    oasis: ['well$', 'wells$', 'rebekah', 'rachel', 'marriage', 'betroth', 'hospitality', 'servant', 'samaritan', 'courtship', 'wife', 'bride', 'visitors', 'guest', 'feast', 'wedding'],
+    lamp: ['wisdom', 'proverb', 'understanding', 'instruction', 'teach', 'law of', 'word of god', 'lamp', 'truth', 'knowledge', 'counsel', 'scripture', 'meditat', 'preacher', 'vanity', 'discipline', 'fear of the lord', 'statutes', 'precepts'],
+    hope: ['joy', 'hope', 'morning', 'salvation', 'thanksgiv', 'gladness', 'grace', 'gospel', 'good news', 'rejoice', 'blessed', 'laugh', 'celebrat', 'delight', 'thankful'],
+    gethsemane: ['pray', 'gethsemane', 'night watch', 'agony', 'olive', 'supplicat', 'intercede', 'intercession', 'fasting', 'vigil', 'hannah', 'daniel', 'cry out', 'petition'],
+    road: ['road', 'travel', 'journey', 'paul', 'missionar', 'church', 'epistle', 'letter', 'apostle', 'emmaus', 'mission', 'disciple', 'witness', 'preach', 'race$', 'run$', 'corinth', 'antioch']
+  };
+  var KW = {};
+  SCENE_NAMES.forEach(function (n) {
+    KW[n] = (KEYWORDS[n] || []).map(function (k) {
+      var exact = k.charAt(k.length - 1) === '$', t = exact ? k.slice(0, -1) : k;
+      return { re: new RegExp('\\b' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (exact ? '\\b' : ''), 'i'), w: t.indexOf(' ') > -1 ? 2 : 1 };
+    });
+  });
+
+  /* Fallback mood for every book when a chapter has no theme (rotates by chapter) */
+  var BOOK_POOL = {
+    'Genesis': ['light', 'garden', 'forest', 'promise', 'oasis', 'pasture', 'road', 'hope'],
+    'Exodus': ['desert', 'sea', 'mountain', 'fire', 'temple', 'lamp'],
+    'Leviticus': ['temple', 'fire', 'lamp', 'mountain'],
+    'Numbers': ['desert', 'nations', 'walls', 'mountain'],
+    'Deuteronomy': ['mountain', 'lamp', 'road', 'desert'],
+    'Joshua': ['walls', 'river', 'nations', 'mountain'],
+    'Judges': ['walls', 'storm', 'field', 'lament'],
+    'Ruth': ['harvest', 'oasis', 'hope', 'road'],
+    '1 Samuel': ['pasture', 'walls', 'mountain', 'lament', 'hope'],
+    '2 Samuel': ['walls', 'throne', 'lament', 'hope'],
+    '1 Kings': ['temple', 'tower', 'fire', 'walls', 'lament'],
+    '2 Kings': ['walls', 'fire', 'lament', 'tower'],
+    '1 Chronicles': ['temple', 'nations', 'throne', 'walls'],
+    '2 Chronicles': ['temple', 'walls', 'tower', 'hope'],
+    'Ezra': ['temple', 'road', 'nations'],
+    'Nehemiah': ['walls', 'temple', 'road'],
+    'Esther': ['throne', 'tower', 'hope'],
+    'Job': ['storm', 'lament', 'desert', 'light', 'throne'],
+    'Psalms': ['hope', 'pasture', 'mountain', 'temple', 'light', 'river', 'lament', 'gethsemane'],
+    'Proverbs': ['lamp', 'forest', 'road', 'light'],
+    'Ecclesiastes': ['lamp', 'lament', 'desert', 'sea'],
+    'Song of Solomon': ['garden', 'harvest', 'pasture', 'hope'],
+    'Isaiah': ['mountain', 'throne', 'fire', 'hope', 'lament', 'light'],
+    'Jeremiah': ['lament', 'walls', 'storm', 'harvest', 'road'],
+    'Lamentations': ['lament'],
+    'Ezekiel': ['throne', 'desert', 'river', 'fire', 'nations'],
+    'Daniel': ['throne', 'fire', 'tower', 'gethsemane'],
+    'Hosea': ['harvest', 'lament', 'hope'],
+    'Joel': ['fire', 'harvest', 'hope'],
+    'Amos': ['harvest', 'storm', 'desert'],
+    'Obadiah': ['walls', 'mountain'],
+    'Jonah': ['sea', 'storm', 'hope'],
+    'Micah': ['mountain', 'bethlehem', 'forest'],
+    'Nahum': ['storm', 'walls'],
+    'Habakkuk': ['gethsemane', 'storm', 'hope'],
+    'Zephaniah': ['fire', 'storm', 'hope'],
+    'Haggai': ['temple', 'harvest'],
+    'Zechariah': ['road', 'bethlehem', 'mountain', 'throne'],
+    'Malachi': ['temple', 'light', 'fire'],
+    'Matthew': ['mountain', 'pasture', 'sea', 'bethlehem', 'calvary', 'resurrection', 'road', 'harvest'],
+    'Mark': ['sea', 'road', 'desert', 'calvary', 'resurrection'],
+    'Luke': ['bethlehem', 'pasture', 'road', 'harvest', 'calvary', 'resurrection'],
+    'John': ['light', 'river', 'oasis', 'harvest', 'gethsemane', 'calvary', 'resurrection'],
+    'Acts': ['fire', 'road', 'sea', 'temple', 'walls'],
+    'Romans': ['road', 'light', 'hope', 'lamp'],
+    '1 Corinthians': ['temple', 'hope', 'road', 'lamp'],
+    '2 Corinthians': ['road', 'lament', 'hope'],
+    'Galatians': ['road', 'harvest', 'hope'],
+    'Ephesians': ['throne', 'light', 'walls', 'hope'],
+    'Philippians': ['hope', 'road', 'light'],
+    'Colossians': ['throne', 'light', 'lamp'],
+    '1 Thessalonians': ['hope', 'road', 'throne'],
+    '2 Thessalonians': ['hope', 'road', 'throne'],
+    '1 Timothy': ['lamp', 'road', 'hope'],
+    '2 Timothy': ['lamp', 'road', 'hope'],
+    'Titus': ['lamp', 'road', 'hope'],
+    'Philemon': ['road', 'hope'],
+    'Hebrews': ['temple', 'desert', 'mountain', 'throne'],
+    'James': ['lamp', 'road', 'sea', 'harvest'],
+    '1 Peter': ['hope', 'lament', 'fire', 'lamp'],
+    '2 Peter': ['hope', 'lamp', 'fire'],
+    '1 John': ['light', 'lamp', 'hope'],
+    '2 John': ['light', 'lamp'],
+    '3 John': ['light', 'road'],
+    'Jude': ['storm', 'lamp'],
+    'Revelation': ['throne', 'fire', 'sea', 'storm', 'river', 'light', 'garden']
+  };
+  var DEFAULT_POOL = ['hope', 'light', 'road', 'mountain', 'pasture', 'garden'];
+
+  /* ------------------------------------------------------------------ */
+  /* 5. CHAPTER THEMES                                                   */
+  /*    A few plain words per chapter. The engine picks the scene whose  */
+  /*    keywords match best. "=scene" forces a scene by name.            */
+  /*    Chapters not listed here use their book's mood (BOOK_POOL).      */
+  /* ------------------------------------------------------------------ */
+  var THEMES = {
+    'Genesis 1': 'creation light beginning',
+    'Genesis 2': 'eden garden sabbath',
+    'Genesis 3': 'fall sin temptation serpent shame',
+    'Genesis 4': 'cain abel jealous murder',
+    'Genesis 5': 'enoch walks with god genealogy of adam',
+    'Genesis 6': 'wickedness warning judgment noah finds grace',
+    'Genesis 7': 'flood rain waters ark',
+    'Genesis 8': 'waters recede renewal god remembers noah',
+    'Genesis 9': 'covenant rainbow promise',
+    'Genesis 10': 'nations genealogy families',
+    'Genesis 11': 'babel tower pride city',
+    'Genesis 12': 'abram call promise faith',
+    'Genesis 13': 'abram and lot separate herds flocks land',
+    'Genesis 14': 'kings battle rescue lot melchizedek',
+    'Genesis 15': 'abram stars promise covenant faith',
+    'Genesis 16': 'hagar in the wilderness ishmael',
+    'Genesis 17': 'covenant sign circumcision abraham sarah new names',
+    'Genesis 18': '=oasis',
+    'Genesis 19': 'sodom destroyed by fire and brimstone lot flees',
+    'Genesis 20': '=desert',
+    'Genesis 21': '=hope',
+    'Genesis 22': 'moriah altar sacrifice of isaac',
+    'Genesis 23': 'sarah dies burial grief',
+    'Genesis 24': 'rebekah at the well servant marriage isaac',
+    'Genesis 25': '=field',
+    'Genesis 26': '=oasis',
+    'Genesis 27': '=hiding',
+    'Genesis 28': '=promise',
+    'Genesis 29': 'jacob meets rachel at the well marriage laban',
+    'Genesis 30': 'jacob flocks herds prosper',
+    'Genesis 31': '=road',
+    'Genesis 32': '=gethsemane',
+    'Genesis 33': '=receding',
+    'Genesis 34': 'dinah shechem anger revenge violence',
+    'Genesis 35': '=temple',
+    'Genesis 36': 'esau descendants genealogy nations',
+    'Genesis 37': 'joseph dreams brothers jealous sold into slavery',
+    'Genesis 38': '=hiding',
+    'Genesis 39': 'temptation false accusation prison',
+    'Genesis 40': '=gethsemane',
+    'Genesis 41': 'grain seven years of abundance famine',
+    'Genesis 42': '=desert',
+    'Genesis 43': '=road',
+    'Genesis 44': 'trial of the brothers silver cup judah pleads',
+    'Genesis 45': 'joy forgiveness reunion',
+    'Genesis 46': 'journey to egypt jacob reunion',
+    'Genesis 47': 'provision bread in famine',
+    'Genesis 48': '=receding',
+    'Genesis 49': 'sons of jacob twelve tribes blessing',
+    'Genesis 50': '=hope',
+
+    'Exodus 1': 'oppression of slaves affliction in egypt',
+    'Exodus 2': 'baby moses in the nile river',
+    'Exodus 3': 'burning bush',
+    'Exodus 7': '=storm',
+    'Exodus 12': '=gethsemane',
+    'Exodus 14': 'red sea crossing parted',
+    'Exodus 15': '=sea',
+    'Exodus 16': 'manna in the wilderness',
+    'Exodus 17': 'water from the rock thirst',
+    'Exodus 19': 'arrival at sinai mountain',
+    'Exodus 20': 'ten commandments',
+    'Exodus 24': '=mountain',
+    'Exodus 32': 'golden calf idolatry',
+    'Exodus 33': '=mountain',
+    'Exodus 40': 'tabernacle completed',
+    'Leviticus 16': 'day of atonement',
+    'Deuteronomy 6': '=lamp',
+    'Deuteronomy 34': '=mountain',
+    'Joshua 1': 'courage crossing the jordan',
+    'Joshua 3': 'crossing the jordan river',
+    'Joshua 6': 'walls of jericho fall',
+    'Judges 7': 'gideon three hundred men battle',
+    'Ruth 1': '=road',
+    'Ruth 2': 'gleaning in boaz field harvest',
+    'Ruth 4': '=oasis',
+    '1 Samuel 1': 'hannah prays for a son',
+    '1 Samuel 3': '=gethsemane',
+    '1 Samuel 16': 'david anointed shepherd boy',
+    '1 Samuel 17': 'david and goliath giant',
+    '2 Samuel 7': 'davidic covenant',
+    '2 Samuel 11': 'david and bathsheba sin',
+    '1 Kings 3': 'solomon asks for wisdom',
+    '1 Kings 8': 'dedication of the temple',
+    '1 Kings 18': 'elijah on carmel fire from heaven',
+    '1 Kings 19': 'elijah in the wilderness',
+    '2 Kings 2': 'elijah taken up chariot of fire',
+    'Ezra 3': 'foundation of the temple',
+    'Nehemiah 2': 'rebuilding the walls of jerusalem',
+    'Job 1': 'job loses everything suffering',
+    'Job 38': '=storm',
+    'Job 42': 'restoration renewal',
+    'Psalms 1': '=river',
+    'Psalms 8': '=promise',
+    'Psalms 19': '=light',
+    'Psalms 22': '=calvary',
+    'Psalms 23': 'the lord is my shepherd',
+    'Psalms 24': '=throne',
+    'Psalms 27': '=light',
+    'Psalms 32': 'forgiveness blessed',
+    'Psalms 42': '=river',
+    'Psalms 46': '=mountain',
+    'Psalms 51': '=receding',
+    'Psalms 63': 'my soul thirsts in a dry land',
+    'Psalms 91': '=mountain',
+    'Psalms 100': 'joyful noise thanksgiving',
+    'Psalms 103': '=hope',
+    'Psalms 119': 'your word is a lamp to my feet',
+    'Psalms 121': 'i lift my eyes to the hills',
+    'Psalms 126': 'sowing in tears reaping with joy',
+    'Psalms 130': '=lament',
+    'Psalms 139': '=sea',
+    'Psalms 150': 'praise him hallelujah',
+    'Proverbs 3': '=forest',
+    'Proverbs 31': '=harvest',
+    'Song of Solomon 2': '=garden',
+    'Isaiah 6': 'i saw the lord seated on a throne seraphim',
+    'Isaiah 7': 'a virgin will conceive',
+    'Isaiah 9': 'unto us a child is born',
+    'Isaiah 11': '=pasture',
+    'Isaiah 35': '=garden',
+    'Isaiah 40': 'comfort my people renew strength',
+    'Isaiah 53': 'suffering servant pierced',
+    'Isaiah 55': '=river',
+    'Isaiah 61': 'good news to the poor oil of joy',
+    'Jeremiah 1': '=forest',
+    'Jeremiah 29': '=hope',
+    'Jeremiah 31': 'new covenant',
+    'Lamentations 3': '=hope',
+    'Ezekiel 1': 'vision of the glory of god cherubim',
+    'Ezekiel 37': '=desert',
+    'Ezekiel 47': '=river',
+    'Daniel 3': 'fiery furnace',
+    'Daniel 5': '=tower',
+    'Daniel 6': 'daniel in the lions den prayer',
+    'Daniel 7': 'vision of the ancient of days throne',
+    'Amos 5': 'let justice roll down like a river',
+    'Jonah 1': 'jonah flees storm at sea',
+    'Jonah 2': '=sea',
+    'Micah 5': 'ruler from bethlehem',
+    'Micah 6': '=forest',
+    'Habakkuk 3': 'yet i will rejoice',
+    'Malachi 4': '=light',
+    'Matthew 1': 'genealogy of jesus',
+    'Matthew 2': 'magi follow the star bethlehem',
+    'Matthew 3': 'baptism of jesus in the jordan',
+    'Matthew 4': '=desert',
+    'Matthew 5': 'sermon on the mount',
+    'Matthew 6': 'the lord\'s prayer',
+    'Matthew 13': 'parable of the sower seed',
+    'Matthew 14': '=sea',
+    'Matthew 17': 'transfiguration on the mountain',
+    'Matthew 21': 'triumphal entry cleansing the temple',
+    'Matthew 25': '=lamp',
+    'Matthew 26': 'last supper gethsemane',
+    'Matthew 27': 'crucifixion',
+    'Matthew 28': 'resurrection',
+    'Mark 4': 'storm at sea waves calmed',
+    'Mark 15': 'crucifixion',
+    'Mark 16': 'resurrection empty tomb',
+    'Luke 1': 'annunciation mary and elizabeth',
+    'Luke 2': 'birth of jesus manger',
+    'Luke 10': '=road',
+    'Luke 15': 'lost sheep prodigal son',
+    'Luke 23': 'crucifixion',
+    'Luke 24': 'road to emmaus',
+    'John 1': 'the word light shines in darkness',
+    'John 2': 'wedding at cana',
+    'John 3': '=light',
+    'John 4': '=oasis',
+    'John 6': 'bread of life',
+    'John 8': 'light of the world',
+    'John 10': 'the good shepherd',
+    'John 11': 'raising of lazarus',
+    'John 14': '=road',
+    'John 15': 'the true vine',
+    'John 17': '=gethsemane',
+    'John 19': 'crucifixion',
+    'John 20': 'resurrection empty tomb',
+    'John 21': '=sea',
+    'Acts 1': '=resurrection',
+    'Acts 2': 'pentecost tongues of fire',
+    'Acts 9': 'damascus road saul',
+    'Acts 16': 'midnight prayer in prison',
+    'Acts 27': 'shipwreck',
+    'Romans 8': '=hope',
+    'Romans 12': 'living sacrifice renew your mind',
+    '1 Corinthians 13': '=hope',
+    '1 Corinthians 15': 'resurrection of the dead',
+    '2 Corinthians 5': 'new creation',
+    'Galatians 5': 'fruit of the spirit',
+    'Ephesians 6': 'armor of god battle',
+    'Philippians 4': '=hope',
+    'Colossians 1': '=throne',
+    '1 Thessalonians 4': 'the lord will come down from heaven',
+    '2 Timothy 4': 'finished the race',
+    'Hebrews 11': 'by faith',
+    'Hebrews 12': 'run the race cloud of witnesses',
+    'James 1': '=lamp',
+    '1 Peter 1': '=hope',
+    '1 John 1': '=light',
+    '1 John 4': '=hope',
+    'Revelation 1': '=throne',
+    'Revelation 4': 'throne in heaven',
+    'Revelation 6': '=storm',
+    'Revelation 12': '=walls',
+    'Revelation 19': '=oasis',
+    'Revelation 21': 'new heaven new jerusalem',
+    'Revelation 22': 'tree of life river of life'
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* 6. PICKING A SCENE                                                  */
+  /* ------------------------------------------------------------------ */
+  function scoreScene(text, book) {
+    var pool = BOOK_POOL[book] || [], best = null, bestScore = 0, bestRank = 1e9;
+    SCENE_NAMES.forEach(function (name, order) {
+      var s = 0;
+      KW[name].forEach(function (k) { if (k.re.test(text)) s += k.w; });
+      if (!s) return;
+      var p = pool.indexOf(name), rank = (p > -1 ? p : 100) + order / 1000;
+      if (s > bestScore || (s === bestScore && rank < bestRank)) { best = name; bestScore = s; bestRank = rank; }
+    });
+    return best;
+  }
+  function pickScene(book, chapter) {
+    var theme = THEMES[book + ' ' + chapter];
+    if (theme) {
+      if (theme.charAt(0) === '=') { var forced = theme.slice(1).trim(); if (SCENES[forced]) return forced; }
+      else { var hit = scoreScene(theme, book); if (hit) return hit; }
+    }
+    var pool = BOOK_POOL[book] || DEFAULT_POOL;
+    return pool[(chapter - 1) % pool.length];
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 7. THE 365-DAY PLAN                                                 */
+  /*    Default: Genesis 1 on January 1, then straight on, one chapter   */
+  /*    a day. Replace it with your own 365 chapters using setPlan().    */
+  /* ------------------------------------------------------------------ */
+  var PLAN = [];
+
+  function expand(list) {
+    var out = [];
+    list.forEach(function (item) {
+      var m = /^\s*(.+?)\s+(\d+)(?:\s*[-–]\s*(\d+))?\s*$/.exec(String(item));
+      if (!m) throw new Error('VerseBG: cannot read plan item "' + item + '". Use a form like "Genesis 1-50" or "Psalm 23".');
+      var book = canon(m[1]), a = +m[2], b = m[3] ? +m[3] : a;
+      if (BOOK_MAX[book] && b > BOOK_MAX[book] && typeof console !== 'undefined') console.warn('VerseBG: ' + book + ' has only ' + BOOK_MAX[book] + ' chapters (plan asks for ' + b + ').');
+      for (var c = a; c <= b; c++) out.push({ book: book, chapter: c });
+    });
+    return out;
+  }
+  function sequentialDefault() {
+    var left = 365, list = [];
+    for (var i = 0; i < BOOKS.length && left > 0; i++) {
+      var n = Math.min(BOOKS[i][1], left);
+      list.push(BOOKS[i][0] + ' 1' + (n > 1 ? '-' + n : ''));
+      left -= n;
+    }
+    return list;
+  }
+  function setPlan(list) {
+    PLAN = expand(list);
+    if (PLAN.length !== 365 && typeof console !== 'undefined') console.warn('VerseBG: your plan has ' + PLAN.length + ' chapters, not 365.');
+    return PLAN.length;
+  }
+  function setThemes(obj) { for (var k in obj) if (Object.prototype.hasOwnProperty.call(obj, k)) THEMES[k] = obj[k]; }
+  setPlan(sequentialDefault());
+
+  function dayOfYear(d) {
+    return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5);
+  }
+  function entryForDay(n) {
+    n = Math.max(1, Math.min(366, Math.floor(n)));
+    var i = (n === 366 && PLAN.length >= 365) ? PLAN.length - 1 : (n - 1) % PLAN.length;
+    var p = PLAN[i], key = p.book + ' ' + p.chapter;
+    return { day: n, book: p.book, chapter: p.chapter, ref: key, scene: pickScene(p.book, p.chapter), theme: THEMES[key] || null };
+  }
+  function today(date) { return entryForDay(dayOfYear(date || new Date())); }
+
+  /* ------------------------------------------------------------------ */
+  /* 8. OUTPUT: svg, render into a page, png export                      */
+  /* ------------------------------------------------------------------ */
+  var uid = 0;
+  function svg(name, opts) {
+    opts = opts || {};
+    if (!SCENES[name]) throw new Error('VerseBG: unknown scene "' + name + '"');
+    var n = ++uid, inner = SCENES[name]()
+      .replace(/id="([^"]+)"/g, 'id="vbg' + n + '-$1"')
+      .replace(/url\(#([^)]+)\)/g, 'url(#vbg' + n + '-$1)');
+    var size = opts.fill ? 'width="100%" height="100%"' : 'width="' + (opts.width || 1080) + '" height="' + (opts.height || 1350) + '"';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" ' + size + ' preserveAspectRatio="xMidYMid slice" style="display:block">' + inner + '</svg>';
+  }
+
+  var SCRIM = 'linear-gradient(to top, rgba(4,6,10,.88) 0%, rgba(4,6,10,.62) 42%, rgba(4,6,10,0) 78%)';
+
+  function render(target, when, opts) {
+    opts = opts || {};
+    var el = typeof target === 'string' ? document.querySelector(target) : target;
+    if (!el) throw new Error('VerseBG: target not found');
+    var entry = typeof when === 'number' ? entryForDay(when) : today(when);
+    var old = el.querySelectorAll(':scope > .vbg-layer');
+    for (var i = 0; i < old.length; i++) old[i].remove();
+    if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+    el.style.isolation = 'isolate';
+    var layer = document.createElement('div');
+    layer.className = 'vbg-layer';
+    layer.setAttribute('aria-hidden', 'true');
+    layer.setAttribute('data-scene', entry.scene);
+    layer.style.cssText = 'position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none';
+    layer.innerHTML = svg(entry.scene, { fill: true }) +
+      (opts.scrim === false ? '' : '<div style="position:absolute;inset:0;background:' + SCRIM + '"></div>');
+    el.insertBefore(layer, el.firstChild);
+    return entry;
+  }
+
+  function png(input, opts) {
+    opts = opts || {};
+    var w = opts.width || 1080, h = opts.height || 1350;
+    var name = typeof input === 'string' && SCENES[input] ? input : (input && input.scene) ? input.scene : today(input instanceof Date ? input : undefined).scene;
+    var markup = svg(name, { width: w, height: h });
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () {
+        var c = document.createElement('canvas'); c.width = w; c.height = h;
+        var ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        if (opts.scrim) {
+          var g = ctx.createLinearGradient(0, h, 0, 0);
+          g.addColorStop(0, 'rgba(4,6,10,.88)'); g.addColorStop(.42, 'rgba(4,6,10,.62)'); g.addColorStop(.78, 'rgba(4,6,10,0)');
+          ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        }
+        c.toBlob(function (b) { b ? resolve(b) : reject(new Error('VerseBG: could not make the PNG')); }, 'image/png');
+      };
+      img.onerror = function () { reject(new Error('VerseBG: the scene could not be loaded as an image')); };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(markup);
+    });
+  }
+
+  return {
+    render: render, today: today, entryForDay: entryForDay, svg: svg, png: png,
+    setPlan: setPlan, setThemes: setThemes, sceneNames: SCENE_NAMES.slice(),
+    _books: BOOKS, _plan: function () { return PLAN.slice(); }
+  };
+});
