@@ -190,8 +190,9 @@ async function loadHeroManager(key){
   const rows=new Map((data||[]).map(x=>[x.setting_key,x.setting_value]));
   const url=rows.get(heroImageKey(key));if(url)$(key+'Preview').src=url;
   fillHeroForm(key,rows.has(heroSettingKey(key))?JSON.parse(rows.get(heroSettingKey(key))):null);
+  sendHeroPreview(key);
   $(key+'ImageStatus').textContent=url?'Current published image.':'No custom image published; the original image is in use.';
- }catch(e){$(key+'ImageStatus').textContent='Could not load settings: '+e.message;fillHeroForm(key,null);}
+ }catch(e){$(key+'ImageStatus').textContent='Could not load settings: '+e.message;fillHeroForm(key,null);sendHeroPreview(key);}
 }
 function collectHeroConfig(key){
  const current=heroValuesCache[key]||HERO_DEFAULTS[key];
