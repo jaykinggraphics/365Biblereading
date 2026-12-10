@@ -429,7 +429,7 @@ async function loadDashboardVerseActionCounts(sb) {
   if (!currentVerseDate || !currentVerse) return;
   try {
     const [comments, shares] = await Promise.all([
-      sb.from('daily_verse_comments').select('id', { count: 'exact', head: true }).eq('verse_date', currentVerseDate),
+      sb.from('daily_verse_comments').select('id', { count: 'exact', head: true }).eq('verse_date', currentVerseDate).eq('verse_reference', currentVerse.reference),
       sb.from('daily_verse_shares').select('id', { count: 'exact', head: true }).eq('verse_date', currentVerseDate).eq('verse_reference', currentVerse.reference)
     ]);
     if (comments.error) throw comments.error;
@@ -467,7 +467,8 @@ async function loadDailyVerseLikes(sb) {
   const { data, error } = await sb
     .from('daily_verse_likes')
     .select('id,user_id')
-    .eq('verse_date', currentVerseDate);
+    .eq('verse_date', currentVerseDate)
+    .eq('verse_reference', currentVerse.reference);
 
   if (error) throw error;
 
@@ -513,6 +514,7 @@ async function toggleDailyVerseLike() {
       .from('daily_verse_likes')
       .select('id')
       .eq('verse_date', currentVerseDate)
+      .eq('verse_reference', currentVerse.reference)
       .eq('user_id', currentUser.id)
       .maybeSingle();
 
@@ -530,6 +532,7 @@ async function toggleDailyVerseLike() {
         .from('daily_verse_likes')
         .insert({
           verse_date: currentVerseDate,
+          verse_reference: currentVerse.reference,
           user_id: currentUser.id
         });
 
@@ -570,6 +573,7 @@ async function loadDailyVerseComments(sb) {
     .from('daily_verse_comments')
     .select('id,user_id,content,created_at')
     .eq('verse_date', currentVerseDate)
+    .eq('verse_reference', currentVerse.reference)
     .order('created_at', { ascending: false });
 
   if (error) throw error;
@@ -1013,20 +1017,7 @@ function setupVerseInteractions() {
     }
   });
 
-  $('dailyVerseLike')?.addEventListener('click', async () => {
-    try {
-      await toggleDailyVerseLike();
-    } catch (error) {
-      toast(friendlyAuthError(error));
-    }
-  });
-
   $('verseCommentButton')?.addEventListener(
-    'click',
-    toggleComments
-  );
-
-  $('dailyVerseCommentsToggle')?.addEventListener(
     'click',
     toggleComments
   );
@@ -1045,17 +1036,7 @@ function setupVerseInteractions() {
   $('verseDownloadButton')?.addEventListener('click', downloadDashboardVersePoster);
   $('verseAppearanceButton')?.addEventListener('click',()=>applyDashboardPosterAppearance(dashboardPosterAppearance()==='dark'?'light':'dark'));
 
-  $('dailyVerseShare')?.addEventListener(
-    'click',
-    shareDailyVerse
-  );
-
   $('verseMoreButton')?.addEventListener(
-    'click',
-    toggleMoreMenu
-  );
-
-  $('dailyVerseMore')?.addEventListener(
     'click',
     toggleMoreMenu
   );
@@ -1065,17 +1046,7 @@ function setupVerseInteractions() {
     compareDailyVerseVersions
   );
 
-  $('compareDailyVerse')?.addEventListener(
-    'click',
-    compareDailyVerseVersions
-  );
-
   $('readFullVerseButton')?.addEventListener(
-    'click',
-    readFullDailyVerse
-  );
-
-  $('readFullDailyVerse')?.addEventListener(
     'click',
     readFullDailyVerse
   );
