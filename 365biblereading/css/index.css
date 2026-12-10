@@ -139,6 +139,6 @@
 
 /* Independent homepage hero text and side-by-side action controls */
 .public-hero .public-copy{text-align:initial}
-.public-hero .public-copy .hero-actions{display:grid;grid-template-columns:repeat(2,minmax(0,max-content));align-items:center;justify-content:start;gap:12px;margin-top:25px}
+.public-hero .public-copy .hero-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;justify-content:start;gap:12px;margin-top:25px}
 .public-hero .public-copy .hero-actions>a{width:max-content;max-width:100%;box-sizing:border-box}
 @media(max-width:700px){.public-hero .public-copy .hero-actions{grid-template-columns:1fr;gap:10px}.public-hero .public-copy .hero-actions>a{width:100%;justify-self:stretch!important}}
