@@ -321,17 +321,13 @@ function updateArtworkLogos() {
 const DASHBOARD_POSTER_APPEARANCE_KEY = 'dailyWord.posterAppearance';
 function dashboardPosterAppearance(){try{return localStorage.getItem(DASHBOARD_POSTER_APPEARANCE_KEY)==='light'?'light':'dark';}catch(_){return 'dark';}}
 function dashboardPosterBackground(){
- try{
-  if(!window.VerseBG||typeof window.VerseBG.entryForDay!=='function'||typeof window.VerseBG.svg!=='function')return 'linear-gradient(145deg,#101a31 0%,#315d72 48%,#e5b96f 100%)';
-  const p=String(currentVerseDate||getLagosDate()).split('-').map(Number),y=p[0],m=p[1],d=p[2];
-  let day=1;if(y===2027&&m>=1&&m<=12&&d>=1&&d<=31)day=Math.floor((Date.UTC(y,m-1,d)-Date.UTC(2027,0,1))/86400000)+1;
-  if(day<1||day>365)day=1;
-  const expected=currentVerse.chapterReference||todayPlanReference();
-  const entry=String(expected).trim().toLowerCase()==='genesis 1'?window.VerseBG.entryForDay(1):window.VerseBG.entryForDay(day);
-  if(entry.ref!==expected)return 'linear-gradient(145deg,#101a31 0%,#315d72 48%,#e5b96f 100%)';
-  const scene=String(expected).trim().toLowerCase()==='genesis 1'?'light':entry.scene;
-  return 'url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(window.VerseBG.svg(scene,{width:2160,height:2700}))+'")';
- }catch(e){console.warn('Dashboard poster illustration:',e);return 'linear-gradient(145deg,#101a31 0%,#315d72 48%,#e5b96f 100%)';}
+ const dataUrl=window.getDailyVersePosterSvgDataUrl({
+  dateKey:currentVerseDate||getLagosDate(),
+  chapterReference:currentVerse?.chapterReference||todayPlanReference()
+ });
+ return dataUrl
+  ? 'url("'+dataUrl+'")'
+  : 'linear-gradient(145deg,#101a31 0%,#315d72 48%,#e5b96f 100%)';
 }
 function buildDashboardPoster(full){
  const poster=window.createDailyVersePoster({
