@@ -116,6 +116,26 @@ function setHomepageHeroImage(url) {
     })));
 }
 
+function applyHomepageHeroConfig(config = {}) {
+    const hero = document.querySelector('.public-hero');
+    if (!hero) return;
+    const set = (selector, value) => { const el = document.querySelector(selector); if (el && value != null) el.textContent = value; };
+    set('[data-home-hero-kicker]', config.kicker);
+    set('[data-home-hero-heading]', config.heading);
+    set('[data-home-hero-description]', config.description);
+    set('[data-home-hero-button-text]', config.buttonText);
+    const button = document.querySelector('[data-home-hero-button]');
+    if (button) {
+        if (config.buttonUrl) button.href = config.buttonUrl;
+        if (config.buttonBg) button.style.backgroundColor = config.buttonBg;
+        if (config.buttonColor) button.style.color = config.buttonColor;
+    }
+    if (config.align) hero.style.setProperty('--hero-text-align', config.align);
+    if (config.position) hero.dataset.position = config.position;
+    if (config.headingSize) hero.style.setProperty('--hero-heading-size', config.headingSize + 'px');
+    if (config.descriptionSize) hero.style.setProperty('--hero-description-size', config.descriptionSize + 'px');
+    if (config.overlay != null) hero.style.setProperty('--hero-overlay-opacity', String(Math.max(0, Math.min(95, Number(config.overlay))) / 100));
+}
 async function loadAdminHomepageHeroImage() {
     const images = [...document.querySelectorAll('[data-homepage-hero-image]')];
     let cachedUrl = '';
@@ -140,10 +160,17 @@ async function loadAdminHomepageHeroImage() {
     try {
         const sb = await getSupabase();
         const { data, error } = await sb.from('daily_word_site_settings')
-            .select('setting_value').eq('setting_key', 'homepage_hero_image_url').maybeSingle();
+            .select('setting_key,setting_value')
+            .in('setting_key', ['homepage_hero_image_url','homepage_hero_config']);
         if (error) throw error;
-
-        const latestUrl = String(data?.setting_value || '').trim();
+        const settings = new Map((data || []).map(row => [row.setting_key, row.setting_value]));
+        const latestUrl = String(settings.get('homepage_hero_image_url') || '').trim();
+        try {
+            const config = JSON.parse(settings.get('homepage_hero_config') || '{}');
+            applyHomepageHeroConfig(config);
+        } catch (configError) {
+            console.warn('Homepage hero text settings could not be applied:', configError.message);
+        }
         if (!latestUrl) return;
 
         if (latestUrl === cachedUrl) {
