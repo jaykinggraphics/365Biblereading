@@ -76,12 +76,13 @@
       <div class="panel table-panel"><div class="panel-head"><div><h3>Prepared studies</h3><p class="muted">Drafts are visible only to administrators. Published lessons are shared across the website.</p></div><button class="secondary" id="refreshDailyStudies">Refresh</button></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Chapter</th><th>Key verse</th><th>Status</th><th>Action</th></tr></thead><tbody id="dailyStudiesBody"><tr><td colspan="5">Load prepared studies.</td></tr></tbody></table></div></div>
     </section>
     <section class="page" id="page-verse">
-      <div class="panel"><div class="panel-head"><div><h3>Daily Bible verse</h3><p class="muted">Save a date-specific verse override for the public experience.</p></div></div>
-        <form id="verseForm" class="form-grid"><label>Date<input id="verseDate" type="date" required></label><label>Reference<input id="verseReference" placeholder="John 3:16" required></label><label class="wide">Verse text<textarea id="verseText" rows="5" required></textarea></label><label>Translation<input id="verseVersion" value="NKJV" required></label><div class="form-actions"><button class="primary">Save verse override</button><button type="button" class="secondary" id="loadVerse">Load saved verse</button></div></form>
-      </div>
-      <div class="panel"><h3>Saved verse overrides</h3><p class="muted">The member-facing site must be connected to the override table before these changes appear publicly. That integration is intentionally kept separate from this admin build.</p><div class="table-wrap"><table><thead><tr><th>Date</th><th>Reference</th><th>Translation</th><th>Action</th></tr></thead><tbody id="versesBody"><tr><td colspan="4">No records loaded.</td></tr></tbody></table></div></div>
-    </section>
-    <section class="page" id="page-comments">
+  <div class="panel">
+    <div class="panel-head"><div><h3>Verse of the Day</h3><p class="muted">The Verse of the Day is now the key verse from the published daily Bible study. There is one shared source, so members and homepage visitors see the same verse.</p></div></div>
+    <p class="muted">To prepare or change the verse, open Daily Bible Study, select the date, enter the key verse and publish the lesson.</p>
+    <button class="primary" type="button" data-go="studies">Prepare daily Bible study</button>
+  </div>
+</section>
+<section class="page" id="page-comments">
       <div class="toolbar"><input id="commentDate" type="date"><button class="secondary" id="loadComments">Load date</button><button class="secondary" id="allComments">Recent comments</button></div>
       <div class="panel table-panel"><div class="panel-head"><div><h3>Daily verse discussion</h3><p class="muted">Comments, authors and individual comment likes.</p></div><span id="commentTotal" class="muted"></span></div><div class="table-wrap"><table><thead><tr><th>Comment</th><th>Member</th><th>Verse date</th><th>Likes</th><th>Action</th></tr></thead><tbody id="commentsBody"><tr><td colspan="5">Load comments to begin.</td></tr></tbody></table></div></div>
     </section>
