@@ -482,9 +482,6 @@ async function loadDailyVerseLikes(sb) {
   buttons.forEach(button => {
     button.classList.toggle('active', mine);
     button.setAttribute('aria-pressed', String(mine));
-    if (button.id === 'dailyVerseLike') {
-      button.innerHTML = `${mine ? '♥' : '♡'} <span id="dailyVerseLikeCount">${rows.length}</span>`;
-    }
   });
   ['verseLikeCount', 'dailyVerseLikeCount'].forEach(id => {
     const count = $(id);
@@ -973,9 +970,9 @@ async function downloadDashboardVersePoster(){
   if(date[0]===2027)day=Math.floor((Date.UTC(date[0],date[1]-1,date[2])-Date.UTC(2027,0,1))/86400000)+1;
   if(day<1||day>365)day=1;
   const ref=currentVerse.chapterReference||todayPlanReference();
-  const entry=String(ref).toLowerCase()==='genesis 1'?VerseBG.entryForDay(1):VerseBG.entryForDay(day);
+  const entry=String(ref).toLowerCase()==='genesis 1'?window.VerseBG.entryForDay(1):window.VerseBG.entryForDay(day);
   const scene=String(ref).toLowerCase()==='genesis 1'?'light':entry.scene;
-  const svg=VerseBG.svg(scene,{width:1080,height:1350});
+  const svg=window.VerseBG.svg(scene,{width:1080,height:1350});
   const bg=new Image();const svgUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
   await new Promise((resolve,reject)=>{bg.onload=resolve;bg.onerror=reject;bg.src=svgUrl;});
   const canvas=document.createElement('canvas');canvas.width=1620;canvas.height=2025;const ctx=canvas.getContext('2d');ctx.scale(1.5,1.5);ctx.drawImage(bg,0,0,1080,1350);URL.revokeObjectURL(svgUrl);
