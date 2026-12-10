@@ -85,5 +85,48 @@ function createDailyVerseActions() {
 }
 
 
+function fitDailyVersePoster(poster) {
+  if (!poster || !poster.isConnected) return;
+  const verseArea = poster.querySelector('.daily-poster-verse-area');
+  const brand = poster.querySelector('.daily-poster-brand');
+  if (!verseArea || !brand) return;
+
+  const mobile = window.matchMedia('(max-width:700px)').matches;
+  const minimum = mobile ? 14 : 16;
+  let size = poster.classList.contains('daily-poster-full')
+    ? (mobile ? 24 : 25)
+    : (mobile ? 20 : 22);
+  const style = getComputedStyle(poster);
+  const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+  const gap = parseFloat(style.rowGap || style.gap) || 0;
+  const available = Math.max(
+    90,
+    poster.clientHeight - brand.getBoundingClientRect().height - padding - gap * 2 - 8
+  );
+
+  for (; size >= minimum; size--) {
+    poster.style.setProperty('--daily-poster-fit-size', size + 'px');
+    if (verseArea.getBoundingClientRect().height <= available) break;
+  }
+  const dense = verseArea.getBoundingClientRect().height > available;
+  poster.classList.toggle('daily-poster-dense', dense);
+  if (dense) poster.style.setProperty('--daily-poster-fit-size', minimum + 'px');
+}
+
+function applyDailyVersePosterAppearance(appearance, poster) {
+  const selected = appearance === 'light' ? 'light' : 'dark';
+  if (!poster) return;
+  poster.classList.toggle('daily-poster-light', selected === 'light');
+  poster.classList.toggle('daily-poster-dark', selected === 'dark');
+  const logo = poster.querySelector('.daily-poster-brand img');
+  if (logo) {
+    const prefix = poster.closest('[data-poster-asset-prefix]')?.dataset.posterAssetPrefix || '';
+    logo.src = prefix + (selected === 'light' ? 'assets/logo2.png' : 'assets/logo1.png');
+  }
+  requestAnimationFrame(() => fitDailyVersePoster(poster));
+}
+
 window.createDailyVersePoster = createDailyVersePoster;
+window.fitDailyVersePoster = fitDailyVersePoster;
+window.applyDailyVersePosterAppearance = applyDailyVersePosterAppearance;
 window.createDailyVerseActions = createDailyVerseActions;
