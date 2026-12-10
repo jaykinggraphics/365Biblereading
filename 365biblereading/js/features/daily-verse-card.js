@@ -1879,7 +1879,7 @@ window.createDailyVerseCard = function createDailyVerseCard(deps) {
                 .maybeSingle();
 
             if (!error && lesson?.key_verse_text && lesson?.key_verse_reference) {
-                const verseMatch = String(lesson.key_verse_reference).match(/:(\\d+)/);
+                const verseMatch = String(lesson.key_verse_reference).match(/:(\d+)/);
                 return {
                     verse: lesson.key_verse_text,
                     reference: lesson.key_verse_reference + ' (' + (lesson.key_verse_version || 'KJV') + ')',
