@@ -393,7 +393,9 @@ async function loadDailyVerse(sb) {
     DEFAULT_TRANSLATION
   );
 
-  const verse = selectKeyVerse(passage.verses);
+  const verse = String(reference).trim().toLowerCase() === 'genesis 1'
+    ? passage.verses.find(item => Number(item.number) === 3) || selectKeyVerse(passage.verses)
+    : selectKeyVerse(passage.verses);
 
   if (!verse) {
     throw new Error('No key verse was returned for today.');
@@ -411,18 +413,8 @@ async function loadDailyVerse(sb) {
     )
   };
 
-  currentArtwork = await loadArtwork(sb, currentVerseDate);
-
-  if (currentArtwork) {
-    currentVerse.text =
-      currentArtwork.verse_text || currentVerse.text;
-
-    currentVerse.reference =
-      currentArtwork.verse_reference || currentVerse.reference;
-
-    currentVerse.translation =
-      currentArtwork.translation || DEFAULT_TRANSLATION;
-  }
+  // Use the same selected Scripture as the public homepage poster.
+  currentArtwork = null;
 
   renderVerseArtwork();
 }
