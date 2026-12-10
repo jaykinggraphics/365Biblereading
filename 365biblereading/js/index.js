@@ -727,10 +727,16 @@ function getPosterBackgroundLuminance(image) {
     const sampleContext = sample.getContext('2d', { willReadFrequently: true });
     if (!sampleContext) return null;
 
-    const scale = Math.max(sample.width / image.naturalWidth, sample.height / image.naturalHeight);
-    const drawWidth = image.naturalWidth * scale;
-    const drawHeight = image.naturalHeight * scale;
-    sampleContext.drawImage(image, (sample.width - drawWidth) / 2, (sample.height - drawHeight) / 2, drawWidth, drawHeight);
+    /* Sample the top-centre strip where the poster logo actually sits. */
+    const sourceX = image.naturalWidth * 0.25;
+    const sourceY = image.naturalHeight * 0.025;
+    const sourceWidth = image.naturalWidth * 0.5;
+    const sourceHeight = image.naturalHeight * 0.12;
+    sampleContext.drawImage(
+        image,
+        sourceX, sourceY, sourceWidth, sourceHeight,
+        0, 0, sample.width, sample.height
+    );
 
     const pixels = sampleContext.getImageData(0, 0, sample.width, sample.height).data;
     let total = 0;
