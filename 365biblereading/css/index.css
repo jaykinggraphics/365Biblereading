@@ -126,3 +126,13 @@
 
 /* Admin-controlled overlay on the existing homepage image only. */
 .public-image:after{background:linear-gradient(0deg,rgba(26,13,8,var(--homepage-image-overlay,.19)),transparent 60%)}
+
+/* Award of Excellence text overlay on the homepage Bible-reading photograph */
+.public-image .award-excellence-layer{position:absolute;inset:0;z-index:2;display:flex;align-items:stretch;overflow:hidden;color:#fff}
+.public-image .award-excellence-layer[hidden]{display:none!important}
+.public-image .award-excellence-tint{position:absolute;inset:0;background:#4b210b;opacity:.58;mix-blend-mode:multiply;pointer-events:none}
+.public-image .award-excellence-copy{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:10px;max-width:100%;box-sizing:border-box;text-align:left;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.42)}
+.public-image .award-excellence-copy h2{margin:0;color:inherit;font-size:clamp(18px,2.5vw,32px);font-weight:800;line-height:1.12;letter-spacing:-.5px;overflow-wrap:anywhere}
+.public-image .award-excellence-copy p{max-width:100%;margin:0;color:inherit;font-size:clamp(12px,1.2vw,15px);font-weight:500;line-height:1.6;overflow-wrap:anywhere}
+:root[data-theme="dark"] .public-image .award-excellence-tint{opacity:.68}
+@media(max-width:700px){.public-image .award-excellence-copy{gap:7px}.public-image .award-excellence-copy h2{font-size:clamp(18px,6vw,27px)}.public-image .award-excellence-copy p{font-size:clamp(12px,3.4vw,14px)}}
