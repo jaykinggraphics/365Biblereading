@@ -13,15 +13,27 @@
   <link rel="stylesheet" href="../css/attendance.css">
 <style>
 .attendance-header{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;padding:12px 22px;margin:0 -22px 24px;background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:blur(16px) saturate(155%);-webkit-backdrop-filter:blur(16px) saturate(155%);border-bottom:1px solid var(--line)}
-.attendance-brand img{display:block;width:145px;height:54px;object-fit:contain}.attendance-top-actions{display:flex;align-items:center;gap:12px}.attendance-top-actions .top-avatar{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--line);border-radius:50%;color:var(--ink)}.attendance-top-actions .top-avatar svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7}
-@media(max-width:700px){.attendance-header{margin:0 -15px 20px;padding:10px 15px;align-items:center;flex-direction:row}.attendance-brand img{width:112px;height:44px}.attendance-header h1,.attendance-header .attendance-eyebrow,.attendance-header p{display:none}.attendance-top-actions{gap:8px}}
+.attendance-brand{display:none}.attendance-brand img{display:block;width:145px;height:54px;object-fit:contain}.attendance-top-actions{display:flex;align-items:center;gap:12px}.attendance-top-actions .top-avatar{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--line);border-radius:50%;color:var(--ink)}.attendance-top-actions .top-avatar svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7}
+@media(max-width:700px){.attendance-header{margin:0 -15px 20px;padding:10px 15px;align-items:center;flex-direction:row}.attendance-brand{display:block}.attendance-brand img{width:112px;height:44px}.attendance-header h1,.attendance-header .attendance-eyebrow,.attendance-header p{display:none}.attendance-top-actions{gap:8px}}
 </style></head>
 
 <body data-page="attendance">
 
   <div class="app-layout">
 
-    <main id="app" class="attendance-page">
+    <aside class="sidebar">
+      <a class="brand" href="../index.html"><img data-theme-logo src="../assets/logo2.png" alt="Daily Word"></a>
+      <div class="nav-caption">YOUR SPACE</div>
+      <nav class="sidebar-links">
+        <a class="nav-link" href="dashboard.html"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9"/><path d="M9 21v-7h6v7"/></svg><span>Home</span></a>
+        <a class="nav-link" href="study.html"><svg viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 5V18a2 2 0 0 0 2 2h2a5 5 0 0 1 5 1 5 5 0 0 1 5-1h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-2a5 5 0 0 0-5 5 5 5 0 0 0-5-5H5a2 2 0 0 0-2 2Z"/></svg><span>Study</span></a>
+        <a class="nav-link" href="notes.html"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="13" height="18" rx="2"/><path d="M9 8h7m-7 4h7m-7 4h7"/><path d="M4 6v12"/></svg><span>Notes</span></a>
+        <a class="nav-link" href="community.html"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Community</span></a>
+      </nav>
+      <a class="profile-shortcut" href="profile.html"><span class="avatar-placeholder"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span><b>My profile</b><small>Account settings</small></span></a>
+    </aside>
+
+    <main id="app" class="main attendance-page">
 
       <header class="attendance-header"><a class="attendance-brand" href="dashboard.html"><img data-theme-logo src="../assets/logo2.png" alt="Daily Word"></a>
         <div>
