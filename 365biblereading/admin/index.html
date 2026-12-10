@@ -25,6 +25,7 @@
       <button class="nav-item active" data-page="overview">Overview</button>
       <button class="nav-item" data-page="members">Members</button>
       <button class="nav-item" data-page="verse">Verse of the Day</button>
+      <button class="nav-item" data-page="studies">Daily Bible Study</button>
       <button class="nav-item" data-page="comments">Daily comments</button>
       <button class="nav-item" data-page="community">Community</button>
       <button class="nav-item" data-page="activity">Reading & attendance</button>
@@ -52,6 +53,27 @@
       <div class="toolbar"><input id="memberSearch" placeholder="Search name, username or email…"><button class="secondary" id="refreshMembers">Refresh</button></div>
       <div class="panel table-panel"><div class="panel-head"><div><h3>Member accounts</h3><p class="muted">Review profiles and manage member access.</p></div><span id="memberTotal" class="muted"></span></div><div class="table-wrap"><table><thead><tr><th>Member</th><th>Email</th><th>Joined</th><th>Actions</th></tr></thead><tbody id="membersBody"><tr><td colspan="4">Open Members to load records.</td></tr></tbody></table></div></div>
       <div id="memberEditor" class="panel editor" hidden><div class="panel-head"><div><h3>Edit member</h3><p class="muted">Profile details are stored in the member profile.</p></div><button class="icon-btn" id="closeEditor">×</button></div><form id="memberForm" class="form-grid"><input type="hidden" id="editUserId"><label>Full name<input id="editFullName" required></label><label>Username<input id="editUsername" required></label><label>Email address<input id="editEmail" type="email" required></label><div class="form-actions"><button class="primary">Save profile</button><button type="button" class="secondary" id="sendReset">Send password reset</button><button type="button" class="danger" id="deleteMember">Delete member account</button></div></form></div>
+    </section>
+    <section class="page" id="page-studies">
+      <div class="panel">
+        <div class="panel-head"><div><h3>Prepare a daily Bible study</h3><p class="muted">Choose a date. The assigned chapter is filled from the 2027 reading plan. Publishing makes this lesson available to every member.</p></div><span id="studyPublishStatus" class="role-chip">Not published</span></div>
+        <form id="dailyStudyForm" class="form-grid">
+          <label>Date<input id="studyDate" type="date" min="2027-01-01" max="2027-12-31" value="2027-01-01" required></label>
+          <label>Today's chapter<input id="studyChapter" readonly></label>
+          <label class="wide">Introduction<textarea id="studyIntroduction" rows="3" placeholder="Introduce the passage and its main setting..." required></textarea></label>
+          <label class="wide">Biblical background<textarea id="studyBackground" rows="4" placeholder="Explain the historical, literary and biblical context..." required></textarea></label>
+          <label>Key verse reference<input id="studyKeyReference" placeholder="Genesis 1:3" required></label>
+          <label>Translation<input id="studyKeyVersion" value="KJV" required></label>
+          <label class="wide">Key verse text<textarea id="studyKeyText" rows="3" placeholder="Enter the exact verse text..." required></textarea></label>
+          <label class="wide">Study reflection<textarea id="studyReflection" rows="8" placeholder="Write the chapter-specific exposition and explanation..." required></textarea></label>
+          <label class="wide">Questions for reflection<textarea id="studyQuestions" rows="6" placeholder="Write one question per line. These will appear as numbered questions." required></textarea></label>
+          <label class="wide">Practical application<textarea id="studyApplication" rows="4" placeholder="How should readers respond to this passage?"></textarea></label>
+          <label class="wide">Prayer point<textarea id="studyPrayer" rows="3" placeholder="A prayer shaped by this passage..."></textarea></label>
+          <label class="publish-toggle"><input id="studyPublished" type="checkbox"> Publish this study for everyone</label>
+          <div class="form-actions"><button class="primary" id="saveDailyStudy">Save daily study</button><button type="button" class="secondary" id="loadDailyStudy">Load saved study</button></div>
+        </form>
+      </div>
+      <div class="panel table-panel"><div class="panel-head"><div><h3>Prepared studies</h3><p class="muted">Drafts are visible only to administrators. Published lessons are shared across the website.</p></div><button class="secondary" id="refreshDailyStudies">Refresh</button></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Chapter</th><th>Key verse</th><th>Status</th><th>Action</th></tr></thead><tbody id="dailyStudiesBody"><tr><td colspan="5">Load prepared studies.</td></tr></tbody></table></div></div>
     </section>
     <section class="page" id="page-verse">
       <div class="panel"><div class="panel-head"><div><h3>Daily Bible verse</h3><p class="muted">Save a date-specific verse override for the public experience.</p></div></div>
