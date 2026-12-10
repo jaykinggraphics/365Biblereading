@@ -140,3 +140,6 @@
 .public-copy .trust-line{justify-content:inherit;color:#f2dfcc}
 .public-copy .primary-btn{background:#fff;color:#71340f}
 @media(max-width:700px){.public-main{padding:14px 12px 40px}.public-hero{aspect-ratio:4/5;min-height:440px;max-height:620px;border-radius:18px}.public-copy{width:100%;padding:24px 20px}.public-copy h1{font-size:clamp(30px,9vw,var(--hero-heading-size))}.public-copy>p{font-size:min(var(--hero-description-size),15px)}.public-copy .hero-actions{display:flex}.public-copy .hero-actions>*{width:auto}.public-image:after{background:linear-gradient(0deg,rgba(42,20,8,var(--hero-overlay-opacity)) 0%,rgba(58,27,10,var(--hero-overlay-opacity)) 100%)}}
+
+.public-hero[data-align="center"] .public-copy .hero-actions,.public-hero[data-align="center"] .public-copy .trust-line{justify-content:center}
+.public-hero[data-align="right"] .public-copy .hero-actions,.public-hero[data-align="right"] .public-copy .trust-line{justify-content:flex-end}
