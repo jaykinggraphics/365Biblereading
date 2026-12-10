@@ -165,6 +165,7 @@ export async function getSupabase() {
     SUPABASE_URL,
     SUPABASE_KEY
   );
+  startInactivityGuard(supabaseClient);
 
   return supabaseClient;
 }
