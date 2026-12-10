@@ -282,25 +282,11 @@ window.createDailyVerseCard = function createDailyVerseCard(deps) {
 
     function selectKeyVerse(verses, chapterReference = '') {
         const curatedNumber = CURATED_KEY_VERSES[chapterReference];
+        if (!Number.isInteger(curatedNumber)) return null;
 
-        if (Number.isInteger(curatedNumber)) {
-            const curatedVerse = verses.find(
-                verse => Number(verse.number) === curatedNumber
-            );
-
-            if (curatedVerse?.text) return curatedVerse;
-        }
-
-        const preferred =
-            /\b(god|lord|faith|love|mercy|grace|wisdom|trust|hope|salvation|peace|spirit|pray|word|promise|righteous)\b/i;
-
-        return [...verses].sort((a, b) => {
-            const score = verse =>
-                (preferred.test(verse.text) ? 3 : 0) +
-                Math.min(verse.text.length, 220) / 220;
-
-            return score(b) - score(a);
-        })[0] || verses[0];
+        return verses.find(
+            verse => Number(verse.number) === curatedNumber && verse.text
+        ) || null;
     }
 
 
@@ -1895,7 +1881,7 @@ window.createDailyVerseCard = function createDailyVerseCard(deps) {
 
         const passage = await fetchChapterData(chapterReference, 'NKJV');
         const verse = selectKeyVerse(passage.verses || [], chapterReference);
-        if (!verse || !verse.text) throw new Error('No verse was returned.');
+        if (!verse || !verse.text) throw new Error('Today’s key verse has not been published or editorially prepared yet.');
 
         return {
             verse: verse.text,
