@@ -481,7 +481,7 @@ async function loadDashboardHeroSettings(sb) {
       if (config.buttonBg) button.style.backgroundColor = config.buttonBg;
       if (config.buttonColor) button.style.color = config.buttonColor;
     }
-    if (config.align) hero.style.setProperty('--dashboard-hero-align', config.align);
+    if (config.align) { hero.style.setProperty('--dashboard-hero-align', config.align); hero.dataset.align = config.align; }
     if (config.position) hero.dataset.position = config.position;
     if (config.headingSize) hero.style.setProperty('--dashboard-hero-heading-size', config.headingSize + 'px');
     if (config.descriptionSize) hero.style.setProperty('--dashboard-hero-description-size', config.descriptionSize + 'px');
