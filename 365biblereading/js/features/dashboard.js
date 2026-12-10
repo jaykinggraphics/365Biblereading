@@ -319,55 +319,135 @@ function updateArtworkLogos() {
 }
 
 const DASHBOARD_POSTER_APPEARANCE_KEY = 'dailyWord.posterAppearance';
-function dashboardPosterAppearance(){try{return localStorage.getItem(DASHBOARD_POSTER_APPEARANCE_KEY)==='light'?'light':'dark';}catch(_){return 'dark';}}
-function dashboardPosterBackground(){
- const dataUrl=window.getDailyVersePosterSvgDataUrl({
-  dateKey:currentVerseDate||getLagosDate(),
-  chapterReference:currentVerse?.chapterReference||todayPlanReference()
- });
- return dataUrl
-  ? 'url("'+dataUrl+'")'
-  : 'linear-gradient(145deg,#101a31 0%,#315d72 48%,#e5b96f 100%)';
+
+function dashboardPosterAppearance() {
+  try {
+    return localStorage.getItem(DASHBOARD_POSTER_APPEARANCE_KEY) === 'light' ? 'light' : 'dark';
+  } catch (_) {
+    return 'dark';
+  }
 }
-function buildDashboardPoster(full){
- const poster=window.createDailyVersePoster({
-  verse:currentVerse?.text,
-  reference:currentVerse?.reference,
-  full,
-  appearance:dashboardPosterAppearance(),
-  background:dashboardPosterBackground(),
-  logo:dashboardPosterAppearance()==='light'?'../assets/logo2.png':'../assets/logo1.png',
-  assetPrefix:'../'
- });
- requestAnimationFrame(()=>fitDashboardPosterText(poster));
- return poster;
+
+function dashboardPosterBackground() {
+  const dataUrl = window.getDailyVersePosterSvgDataUrl({
+    dateKey: currentVerseDate || getLagosDate(),
+    chapterReference: currentVerse?.chapterReference || todayPlanReference()
+  });
+  const chapter = String(currentVerse?.chapterReference || todayPlanReference()).trim().toLowerCase();
+  if (dataUrl) return `url("${dataUrl}")`;
+  if (chapter === 'genesis 1') return 'linear-gradient(145deg,#101a31 0%,#315d72 48%,#e5b96f 100%)';
+  const seed = String(currentVerseDate || getLagosDate()).replace(/-/g, '');
+  return `url("https://picsum.photos/seed/dailyword-${seed}/1600/2000")`;
 }
+
+function updateDashboardPosterLogoForBackground(poster) {
+  if (!poster) return;
+  const logo = poster.querySelector('.daily-poster-brand img');
+  if (!logo) return;
+  const request = String(Number(logo.dataset.logoRequest || 0) + 1);
+  logo.dataset.logoRequest = request;
+  const fallback = poster.classList.contains('daily-poster-dark') ? 'dark' : 'light';
+  const source = window.getDailyVersePosterSvgDataUrl({
+    dateKey: currentVerseDate || getLagosDate(),
+    chapterReference: currentVerse?.chapterReference || todayPlanReference()
+  });
+  if (!source) return;
+  const background = new Image();
+  background.onload = () => {
+    if (logo.dataset.logoRequest !== request) return;
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = 32;
+      canvas.height = 20;
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      if (!context) return;
+      context.drawImage(background, background.naturalWidth * .25, background.naturalHeight * .025,
+        background.naturalWidth * .5, background.naturalHeight * .12, 0, 0, 32, 20);
+      const pixels = context.getImageData(0, 0, 32, 20).data;
+      let luminance = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        luminance += (0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2]) / 255;
+      }
+      const useLightLogo = luminance / (pixels.length / 4) < .48;
+      logo.src = useLightLogo ? '../assets/logo1.png' : '../assets/logo2.png';
+    } catch (_) {
+      logo.src = fallback === 'dark' ? '../assets/logo1.png' : '../assets/logo2.png';
+    }
+  };
+  background.src = source;
+}
+
+function buildDashboardPoster(full = false) {
+  const poster = window.createDailyVersePoster({
+    verse: currentVerse?.text,
+    reference: currentVerse?.reference,
+    full,
+    appearance: dashboardPosterAppearance(),
+    background: dashboardPosterBackground(),
+    logo: dashboardPosterAppearance() === 'light' ? '../assets/logo2.png' : '../assets/logo1.png',
+    assetPrefix: '../'
+  });
+  requestAnimationFrame(() => {
+    fitDashboardPosterText(poster);
+    updateDashboardPosterLogoForBackground(poster);
+  });
+  return poster;
+}
+
 function fitDashboardPosterText(poster) {
   if (window.fitDailyVersePoster) window.fitDailyVersePoster(poster);
 }
-function applyDashboardPosterAppearance(value){
- const selected=value==='light'?'light':'dark';
- try{localStorage.setItem(DASHBOARD_POSTER_APPEARANCE_KEY,selected);}catch(_){}
- if(window.applyDailyVersePosterAppearance){
-  window.applyDailyVersePosterAppearance(selected);
- }
- const modalLogo=$('[data-verse-modal-logo]');
- if(modalLogo)modalLogo.src=selected==='light'?'../assets/logo2.png':'../assets/logo1.png';
- const toggle=$('verseAppearanceButton');
- if(toggle){
-  const switchTo=selected==='dark'?'light':'dark';
-  toggle.setAttribute('aria-label','Switch poster to '+switchTo+' appearance');
-  toggle.setAttribute('title','Switch to '+switchTo+' appearance');
-  toggle.setAttribute('aria-pressed',String(selected==='dark'));
-  toggle.innerHTML=selected==='dark'
-   ?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42 1.42m11.3-11.3 1.42-1.42"/></svg>'
-   :'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5 8.5 8.5 0 1 0 20.5 15.2Z"/></svg>';
- }
+
+function applyDashboardPosterAppearance(value) {
+  const selected = value === 'light' ? 'light' : 'dark';
+  try { localStorage.setItem(DASHBOARD_POSTER_APPEARANCE_KEY, selected); } catch (_) {}
+  if (window.applyDailyVersePosterAppearance) {
+    document.querySelectorAll('#dashboardVerseCard .daily-verse-preview, #versePreviewArtwork')
+      .forEach(poster => window.applyDailyVersePosterAppearance(selected, poster));
+  }
+  document.querySelectorAll('#dashboardVerseCard .daily-verse-preview, #versePreviewArtwork')
+    .forEach(updateDashboardPosterLogoForBackground);
+  const modalLogo = $('[data-verse-modal-logo]');
+  if (modalLogo) modalLogo.src = selected === 'light' ? '../assets/logo2.png' : '../assets/logo1.png';
+  const toggle = $('verseAppearanceButton');
+  if (toggle) {
+    const switchTo = selected === 'dark' ? 'light' : 'dark';
+    toggle.setAttribute('aria-label', 'Switch poster to ' + switchTo + ' appearance');
+    toggle.setAttribute('title', 'Switch to ' + switchTo + ' appearance');
+    toggle.setAttribute('aria-pressed', String(selected === 'dark'));
+    toggle.innerHTML = selected === 'dark'
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42 1.42m11.3-11.3 1.42-1.42"/></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5 8.5 8.5 0 1 0 20.5 15.2Z"/></svg>';
+  }
 }
-function renderVerseArtwork(){
- if(!currentVerse)return;setText('dashboardVerseDate',getVerseDateLabel(currentVerseDate));
- const host=$('dashboardVersePosterHost');if(host){host.replaceChildren();const trigger=document.createElement('button');trigger.type='button';trigger.id='dashboardVerseOpen';trigger.className='dashboard-poster-trigger';trigger.setAttribute('aria-label',"Open today's Bible verse poster");trigger.appendChild(buildDashboardPoster(false));trigger.addEventListener('click',openVerseModal);host.appendChild(trigger);renderDashboardVerseActions();}
- const old=$('versePreviewArtwork');if(old){const poster=buildDashboardPoster(true);poster.id='versePreviewArtwork';old.replaceWith(poster);}
+
+function renderVerseArtwork() {
+  if (!currentVerse) return;
+  setText('dashboardVerseDate', getVerseDateLabel(currentVerseDate));
+  const host = $('dashboardVersePosterHost');
+  if (host) {
+    host.replaceChildren();
+    const preview = buildDashboardPoster(false);
+    preview.id = 'dashboardVerseOpen';
+    preview.setAttribute('role', 'button');
+    preview.setAttribute('tabindex', '0');
+    preview.setAttribute('aria-label', 'Open the full Bible verse poster');
+    preview.addEventListener('click', openVerseModal);
+    preview.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openVerseModal();
+      }
+    });
+    host.appendChild(preview);
+    renderDashboardVerseActions();
+  }
+  const old = $('versePreviewArtwork');
+  if (old) {
+    const poster = buildDashboardPoster(true);
+    poster.id = 'versePreviewArtwork';
+    old.replaceWith(poster);
+  }
 }
 function renderDashboardVerseActions(){
  const card=$('dashboardVerseCard');if(!card||card.querySelector('.daily-verse-social'))return;
