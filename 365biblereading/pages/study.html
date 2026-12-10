@@ -1,7 +1,27 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#542407"><title>Study — Daily Word</title><link rel="icon" href="../assets/Logo%20Extension.png"><link rel="stylesheet" href="../css/dashboard.css?v=20261210-shared-shell-1"><style>
-.topbar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:blur(16px) saturate(155%);-webkit-backdrop-filter:blur(16px) saturate(155%);border-bottom:1px solid var(--line);box-shadow:0 5px 20px rgba(30,16,7,.05)}
-:root[data-theme="dark"] .topbar{background:rgba(35,22,15,.82);border-bottom-color:rgba(225,190,155,.14)}
+
+/* Homepage-style frosted glass header: remains translucent while scrolling */
+.topbar{
+  position:sticky;
+  top:0;
+  z-index:1000;
+  background:rgba(250,246,238,.76);
+  -webkit-backdrop-filter:blur(18px) saturate(160%);
+  backdrop-filter:blur(18px) saturate(160%);
+  border-bottom:1px solid rgba(120,85,55,.16);
+  box-shadow:0 8px 28px rgba(40,20,8,.07);
+  transition:background .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+:root[data-theme="dark"] .topbar{
+  background:rgba(27,16,11,.74);
+  border-bottom-color:rgba(224,190,155,.13);
+  box-shadow:0 8px 28px rgba(0,0,0,.22);
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .topbar{background:var(--bg)}
+}
+
 .main{padding-bottom:110px}.content{padding-bottom:120px}
 .bottom-nav{z-index:997}
 
