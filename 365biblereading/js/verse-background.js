@@ -1036,9 +1036,7 @@
       '<rect width="' + W + '" height="' + H + '" fill="url(#' + prefix + 'bloom)" pointer-events="none"/>' +
       '<rect width="' + W + '" height="' + H + '" fill="url(#' + prefix + 'haze)" pointer-events="none"/>' +
       '<rect width="' + W + '" height="' + H + '" filter="url(#' + prefix + 'grain)" opacity=".035" style="mix-blend-mode:soft-light" pointer-events="none"/>' +
-      '<rect width="' + W + '" height="' + H + '" fill="url(#' + prefix + 'vignette)" pointer-events="none"/>' +
-      '<path d="M0 2 H400" stroke="#fff0d1" stroke-opacity=".25" stroke-width="1.2" pointer-events="none"/>' +
-      '<path d="M0 498 H400" stroke="#08070d" stroke-opacity=".35" stroke-width="2" pointer-events="none"/>';
+      '<rect width="' + W + '" height="' + H + '" fill="url(#' + prefix + 'vignette)" pointer-events="none"/> ';
 
     var size = opts.fill
       ? 'width="100%" height="100%"'
