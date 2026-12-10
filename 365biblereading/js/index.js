@@ -820,12 +820,15 @@ function applyDailyPosterAppearance(appearance, poster = null) {
     });
 
     const modal = document.getElementById('dailyPosterModal');
-    if (modal) {
-        modal.querySelectorAll('[data-poster-appearance]').forEach(button => {
-            const active = button.dataset.posterAppearance === selected;
-            button.classList.toggle('active', active);
-            button.setAttribute('aria-pressed', active ? 'true' : 'false');
-        });
+    const toggle = modal?.querySelector('#dailyPosterAppearanceToggle');
+    if (toggle) {
+        const switchTo = selected === 'dark' ? 'light' : 'dark';
+        toggle.setAttribute('aria-label', `Switch poster to ${switchTo} appearance`);
+        toggle.setAttribute('title', `Switch to ${switchTo} appearance`);
+        toggle.setAttribute('aria-pressed', selected === 'dark' ? 'true' : 'false');
+        toggle.innerHTML = selected === 'dark'
+            ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>'
+            : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5 8.5 8.5 0 1 0 20.5 15.2Z"/></svg>';
     }
 }
 
@@ -1274,48 +1277,58 @@ function ensureDailyPosterStyles() {
 
         .daily-poster-modal-actions {
             display:flex;
-            gap:10px;
+            align-items:center;
+            justify-content:center;
+            gap:clamp(30px,8vw,48px);
             width:100%;
-            margin-top:13px;
+            margin-top:16px;
         }
 
-        .daily-poster-modal-actions > button {
-            flex:1;
-            min-width:0;
-        }
-
-        .daily-poster-appearance-control {
-            display:flex;
-            flex:1.15;
-            min-width:0;
-            overflow:hidden;
-            border:1px solid rgba(255,255,255,.22);
-            border-radius:10px;
-            background:#eee4d8;
-        }
-
-        .daily-poster-appearance-control button {
-            flex:1;
-            min-width:0;
-            padding:9px 5px;
+        .daily-poster-modal-actions .daily-poster-icon-button {
+            appearance:none;
+            -webkit-appearance:none;
+            display:grid;
+            place-items:center;
+            flex:0 0 44px;
+            width:44px;
+            height:44px;
+            min-width:44px;
+            padding:0;
             border:0;
             border-radius:0;
             background:transparent;
-            color:#55331f;
-            font-size:13px;
-            font-weight:600;
+            color:#fff8ef;
+            box-shadow:none;
             cursor:pointer;
+            -webkit-tap-highlight-color:transparent;
+            transition:opacity .18s ease,transform .18s ease;
         }
 
-        .daily-poster-appearance-control button.active {
-            background:#56321d;
-            color:#fff8ef;
+        .daily-poster-modal-actions .daily-poster-icon-button:hover {
+            background:transparent;
+            opacity:.78;
+            transform:translateY(-1px);
+        }
+
+        .daily-poster-modal-actions .daily-poster-icon-button:focus-visible {
+            outline:2px solid currentColor;
+            outline-offset:4px;
+            border-radius:6px;
+        }
+
+        .daily-poster-modal-actions .daily-poster-icon-button svg {
+            display:block;
+            width:25px;
+            height:25px;
+            fill:none;
+            stroke:currentColor;
+            stroke-width:1.8;
+            stroke-linecap:round;
+            stroke-linejoin:round;
         }
 
         @media (max-width:390px) {
-            .daily-poster-modal-actions { gap:6px; }
-            .daily-poster-modal-actions > button { padding-left:7px; padding-right:7px; font-size:12px; }
-            .daily-poster-appearance-control button { font-size:12px; }
+            .daily-poster-modal-actions { gap:clamp(24px,9vw,38px); }
         }
 
         html[data-theme="dark"] .daily-verse-social button {
@@ -1477,13 +1490,16 @@ function ensureDailyPosterModal() {
         <div class="daily-poster-modal-content">
             <button class="daily-poster-close" type="button" aria-label="Close poster">×</button>
             <div id="dailyPosterFullContent"></div>
-            <div class="daily-poster-modal-actions">
-                <button class="secondary-btn" type="button" id="dailyPosterShare">Share</button>
-                <button class="primary-btn" type="button" id="dailyPosterDownload">Download</button>
-                <div class="daily-poster-appearance-control" role="group" aria-label="Poster background appearance">
-                    <button type="button" data-poster-appearance="light" aria-label="Use light background">Light</button>
-                    <button type="button" data-poster-appearance="dark" aria-label="Use dark background">Dark</button>
-                </div>
+            <div class="daily-poster-modal-actions" aria-label="Poster actions">
+                <button class="daily-poster-icon-button" type="button" id="dailyPosterShare" aria-label="Share poster" title="Share">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"/></svg>
+                </button>
+                <button class="daily-poster-icon-button" type="button" id="dailyPosterDownload" aria-label="Download poster" title="Download">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg>
+                </button>
+                <button class="daily-poster-icon-button daily-poster-theme-toggle" type="button" id="dailyPosterAppearanceToggle" aria-label="Switch poster to dark appearance" title="Toggle poster appearance">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5 8.5 8.5 0 1 0 20.5 15.2Z"/></svg>
+                </button>
             </div>
         </div>
     `;
@@ -1498,11 +1514,10 @@ function ensureDailyPosterModal() {
     modal.querySelector('#dailyPosterShare').onclick = shareDailyPoster;
     modal.querySelector('#dailyPosterDownload').onclick = downloadDailyPoster;
 
-    modal.querySelectorAll('[data-poster-appearance]').forEach(button => {
-        button.onclick = () => {
-            applyDailyPosterAppearance(button.dataset.posterAppearance);
-        };
-    });
+    modal.querySelector('#dailyPosterAppearanceToggle').onclick = () => {
+        const next = getDailyPosterAppearance() === 'dark' ? 'light' : 'dark';
+        applyDailyPosterAppearance(next);
+    };
 
     return modal;
 }
