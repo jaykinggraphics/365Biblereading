@@ -113,8 +113,21 @@ async function saveHeroSettings(key,event){
  event.preventDefault();
  const target=$(key+'Target').value||'all';
  const current=heroValuesCache[key]||HERO_DEFAULTS[key];
- const styles={...HERO_DEFAULTS[key].styles,...(current.styles||{})};
- styles[target]=readHeroStyle(key);
+ const styles={...(current.styles||{})};
+ const shared=styles.all||HERO_DEFAULTS[key].styles.all;
+ if(target==='desktop'){
+  styles.mobile=styles.mobile||shared;
+  styles.desktop=readHeroStyle(key);
+  delete styles.all;
+ }else if(target==='mobile'){
+  styles.desktop=styles.desktop||shared;
+  styles.mobile=readHeroStyle(key);
+  delete styles.all;
+ }else{
+  styles.all=readHeroStyle(key);
+  delete styles.desktop;
+  delete styles.mobile;
+ }
  const value={...current,...{
   kicker:$(key+'Kicker').value,heading:$(key+'Heading').value,
   description:$(key+'Description').value,buttonText:$(key+'ButtonText').value,
