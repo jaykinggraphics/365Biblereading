@@ -71,43 +71,59 @@ async function loadRecords(){const uid=$('recordsUser').value.trim();$('notesBod
 
 
 
+
 const HERO_DEFAULTS={
-  homepageHero:{kicker:'A 365-DAY JOURNEY THROUGH SCRIPTURE',heading:"Grow deeper in God's Word, one day at a time.",description:'Make space for Scripture every day. Read a chapter, understand its message, reflect honestly and grow alongside a community of fellow readers.',buttonText:'Create your account',buttonUrl:'auth/register.html',align:'left',position:'left',headingSize:58,descriptionSize:16,overlay:68,buttonBg:'#ffffff',buttonColor:'#71340f'},
-  dashboardHero:{kicker:'YOUR DAILY ENCOUNTER',heading:'Grow deeper in the Word.',description:"Today's reading is waiting for you. Take a moment, be still, and let Scripture speak.",buttonText:'Explore Bible study',buttonUrl:'study.html',align:'left',position:'left',headingSize:34,descriptionSize:15,overlay:68,buttonBg:'#ffffff',buttonColor:'#71340f'}
+ homepageHero:{kicker:'A 365-DAY JOURNEY THROUGH SCRIPTURE',heading:"Grow deeper in God's Word, one day at a time.",description:'Make space for Scripture every day. Read a chapter, understand its message, reflect honestly and grow alongside a community of fellow readers.',buttonText:'Create your account',overlay:19,styles:{all:{align:'left',headingColor:'#2c1b11',headingSize:58,headingWeight:800,headingWidth:100,headingLineHeight:1.12,headingMinHeight:0,descriptionColor:'#897666',descriptionSize:16,kickerColor:'#9b6b43',buttonBg:'#71340f',buttonColor:'#ffffff'}}},
+ dashboardHero:{kicker:'YOUR DAILY ENCOUNTER',heading:'Grow deeper in the Word.',description:"Today's reading is waiting for you. Take a moment, be still, and let Scripture speak.",buttonText:'Explore Bible study',overlay:94,styles:{all:{align:'left',headingColor:'#ffffff',headingSize:27,headingWeight:800,headingWidth:100,headingLineHeight:1.15,headingMinHeight:0,descriptionColor:'#f5e7d2',descriptionSize:15,kickerColor:'#f5e7d2',buttonBg:'#fffdfa',buttonColor:'#4b210b'}}}
 };
+const heroValuesCache={};
 const heroSettingKey=key=>key==='homepageHero'?'homepage_hero_config':'dashboard_hero_config';
-function heroControls(key){return ['Kicker','Heading','Description','ButtonText','ButtonUrl','Align','Position','HeadingSize','DescriptionSize','Overlay','ButtonBg','ButtonColor'];}
-function heroValues(key){
- const d=HERO_DEFAULTS[key],v={};
- heroControls(key).forEach(name=>{
-  const el=$(key+name);
-  if(el)v[name[0].toLowerCase()+name.slice(1)]=el.value;
- });
- return {...d,...v,headingSize:Number(v.headingSize)||d.headingSize,descriptionSize:Number(v.descriptionSize)||d.descriptionSize,overlay:Number(v.overlay??d.overlay)};
+const heroImageKey=key=>key==='homepageHero'?'homepage_hero_image_url':'dashboard_hero_image_url';
+const heroStyleFields=['Align','HeadingColor','HeadingSize','HeadingWeight','HeadingWidth','HeadingLineHeight','HeadingMinHeight','DescriptionColor','DescriptionSize','KickerColor','ButtonBg','ButtonColor'];
+function readHeroStyle(key){
+ const v={};
+ for(const field of heroStyleFields){const el=$(key+field);if(el)v[field[0].toLowerCase()+field.slice(1)]=el.value;}
+ for(const f of ['headingSize','headingWeight','headingWidth','headingLineHeight','headingMinHeight','descriptionSize'])v[f]=Number(v[f]);
+ return v;
+}
+function writeHeroStyle(key,style={}){
+ const d=HERO_DEFAULTS[key].styles.all;
+ for(const field of heroStyleFields){const prop=field[0].toLowerCase()+field.slice(1);const el=$(key+field);if(el)el.value=style[prop]??d[prop]??'';}
 }
 function fillHeroForm(key,value){
  const d={...HERO_DEFAULTS[key],...(value||{})};
- const map={Kicker:'kicker',Heading:'heading',Description:'description',ButtonText:'buttonText',ButtonUrl:'buttonUrl',Align:'align',Position:'position',HeadingSize:'headingSize',DescriptionSize:'descriptionSize',Overlay:'overlay',ButtonBg:'buttonBg',ButtonColor:'buttonColor'};
- Object.entries(map).forEach(([id,prop])=>{if($(key+id))$(key+id).value=d[prop]??'';});
+ for(const prop of ['kicker','heading','description','buttonText'])$(key+prop[0].toUpperCase()+prop.slice(1)).value=d[prop]??'';
+ const styles={...HERO_DEFAULTS[key].styles,...(d.styles||{})};
+ const target=$(key+'Target').value||'all';
+ writeHeroStyle(key,styles[target]||styles.all||{});
+ $(key+'Overlay').value=d.overlay??HERO_DEFAULTS[key].overlay;
+ heroValuesCache[key]=d;
 }
 async function loadHeroManager(key){
- const imageKey=key==='homepageHero'?'homepage_hero_image_url':'dashboard_hero_image_url';
  try{
-  const {data,error}=await sb.from('daily_word_site_settings').select('setting_key,setting_value').in('setting_key',[imageKey,heroSettingKey(key)]);
+  const {data,error}=await sb.from('daily_word_site_settings').select('setting_key,setting_value').in('setting_key',[heroImageKey(key),heroSettingKey(key)]);
   if(error)throw error;
   const rows=new Map((data||[]).map(x=>[x.setting_key,x.setting_value]));
-  const url=rows.get(imageKey);
-  if(url)$(key+'Preview').src=url;
+  const url=rows.get(heroImageKey(key));if(url)$(key+'Preview').src=url;
   fillHeroForm(key,rows.has(heroSettingKey(key))?JSON.parse(rows.get(heroSettingKey(key))):null);
-  $(key+'ImageStatus').textContent=url?'Current published image.':'No custom image published; the default image is in use.';
+  $(key+'ImageStatus').textContent=url?'Current published image.':'No custom image published; the original image is in use.';
  }catch(e){$(key+'ImageStatus').textContent='Could not load settings: '+e.message;fillHeroForm(key,null);}
 }
 async function saveHeroSettings(key,event){
  event.preventDefault();
- const value=heroValues(key);
+ const target=$(key+'Target').value||'all';
+ const current=heroValuesCache[key]||HERO_DEFAULTS[key];
+ const styles={...HERO_DEFAULTS[key].styles,...(current.styles||{})};
+ styles[target]=readHeroStyle(key);
+ const value={...current,...{
+  kicker:$(key+'Kicker').value,heading:$(key+'Heading').value,
+  description:$(key+'Description').value,buttonText:$(key+'ButtonText').value,
+  overlay:Number($(key+'Overlay').value),styles
+ }};
  try{
   const {error}=await sb.from('daily_word_site_settings').upsert({setting_key:heroSettingKey(key),setting_value:JSON.stringify(value),updated_by:currentAdmin.id,updated_at:new Date().toISOString()},{onConflict:'setting_key'});
   if(error)throw error;
+  heroValuesCache[key]=value;
   notice((key==='homepageHero'?'Homepage':'Dashboard')+' hero settings saved.');
  }catch(e){notice('Hero settings could not be saved: '+e.message,true);}
 }
@@ -118,32 +134,38 @@ async function publishHeroImage(key){
  button.disabled=true;button.textContent='Publishing…';
  try{
   const bitmap=await createImageBitmap(file);
-  const valid=bitmap.width===1920&&bitmap.height===1080;
-  bitmap.close?.();
-  if(!valid)throw new Error('Image must be exactly 1920 × 1080 pixels (16:9). Please resize it before uploading.');
+  const expected=key==='homepageHero'?{width:1920,height:1350}:{width:1920,height:1080};
+  const valid=bitmap.width===expected.width&&bitmap.height===expected.height;bitmap.close?.();
+  if(!valid)throw new Error('This image must be exactly '+expected.width+' × '+expected.height+' pixels. The hero display size will remain unchanged.');
   const safeName=file.name.toLowerCase().replace(/[^a-z0-9.-]+/g,'-');
   const folder=key==='homepageHero'?'homepage':'dashboard';
   const path=folder+'/'+Date.now()+'-'+safeName;
   const {error:uploadError}=await sb.storage.from('daily-word-site-assets').upload(path,file,{cacheControl:'3600',contentType:file.type,upsert:false});
   if(uploadError)throw uploadError;
   const {data}=sb.storage.from('daily-word-site-assets').getPublicUrl(path);
-  const settingKey=key==='homepageHero'?'homepage_hero_image_url':'dashboard_hero_image_url';
-  const {error:saveError}=await sb.from('daily_word_site_settings').upsert({setting_key:settingKey,setting_value:data.publicUrl,updated_by:currentAdmin.id,updated_at:new Date().toISOString()},{onConflict:'setting_key'});
+  const {error:saveError}=await sb.from('daily_word_site_settings').upsert({setting_key:heroImageKey(key),setting_value:data.publicUrl,updated_by:currentAdmin.id,updated_at:new Date().toISOString()},{onConflict:'setting_key'});
   if(saveError)throw saveError;
   $(key+'Preview').src=data.publicUrl;$(key+'File').value='';
-  status.textContent='Published successfully. Refresh the '+(key==='homepageHero'?'public homepage':'dashboard')+' to see the new image.';
-  notice((key==='homepageHero'?'Homepage':'Dashboard')+' hero image published.');
+  status.textContent='Published. The original hero size and mobile layout are unchanged.';
+  notice((key==='homepageHero'?'Homepage':'Dashboard')+' image published.');
  }catch(e){status.textContent=e.message;notice('Image could not be published: '+e.message,true);}
  finally{button.disabled=false;button.textContent='Publish '+(key==='homepageHero'?'homepage':'dashboard')+' image';}
 }
 ['homepageHero','dashboardHero'].forEach(key=>{
  $(key+'Form').addEventListener('submit',e=>saveHeroSettings(key,e));
- $(key+'File').addEventListener('change',()=>{
+ $(key+'Target').addEventListener('change',()=>{
+  const styles=heroValuesCache[key]?.styles||HERO_DEFAULTS[key].styles;
+  writeHeroStyle(key,styles[$(key+'Target').value]||styles.all||{});
+ });
+ $(key+'File').addEventListener('change',async()=>{
   const file=$(key+'File').files?.[0];if(!file)return;
   if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024){$(key+'ImageStatus').textContent='Choose a JPG, PNG or WEBP image no larger than 8 MB.';$(key+'File').value='';return;}
-  const preview=URL.createObjectURL(file);$(key+'Preview').src=preview;
-  $(key+'ImageStatus').textContent='Selected image. It must be exactly 1920 × 1080 pixels.';
+  const bitmap=await createImageBitmap(file),expected=key==='homepageHero'?{width:1920,height:1350}:{width:1920,height:1080};
+  const valid=bitmap.width===expected.width&&bitmap.height===expected.height;bitmap.close?.();
+  if(!valid){$(key+'ImageStatus').textContent='Required image dimensions: '+expected.width+' × '+expected.height+' pixels.';return;}
+  $(key+'Preview').src=URL.createObjectURL(file);
+  $(key+'ImageStatus').textContent='Correct dimensions. Ready to publish.';
  });
  $(key+'PublishImage').addEventListener('click',()=>publishHeroImage(key));
 });
-async function loadHomepageImage(){await Promise.all([loadHeroManager('homepageHero'),loadHeroManager('dashboardHero')]);}
+async function loadHomepageImage(){await Promise.all(['homepageHero','dashboardHero'].map(key=>loadHeroManager(key)));}
