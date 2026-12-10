@@ -455,38 +455,45 @@ function setupLogout() {
   });
 }
 
-/* Independently managed dashboard hero presentation */
+
+/* Admin-controlled dashboard hero content and styling; existing layout is preserved. */
 async function loadDashboardHeroSettings(sb) {
-  const hero = document.querySelector('.hero');
-  if (!hero) return;
-  try {
-    const { data, error } = await sb.from('daily_word_site_settings')
-      .select('setting_key,setting_value')
-      .in('setting_key', ['dashboard_hero_image_url','dashboard_hero_config']);
-    if (error) throw error;
-    const settings = new Map((data || []).map(row => [row.setting_key, row.setting_value]));
-    const imageUrl = settings.get('dashboard_hero_image_url');
-    if (imageUrl) hero.style.setProperty('--dashboard-hero-image', 'url("' + imageUrl.replace(/["\\]/g, '') + '")');
-    const config = JSON.parse(settings.get('dashboard_hero_config') || '{}');
-    const set = (selector, value) => { const el = hero.querySelector(selector); if (el && value != null) el.textContent = value; };
-    set('[data-dashboard-hero-kicker]', config.kicker);
-    set('[data-dashboard-hero-heading]', config.heading);
-    set('[data-dashboard-hero-description]', config.description);
-    set('[data-dashboard-hero-button]', config.buttonText);
-    const button = hero.querySelector('[data-dashboard-hero-button]');
-    if (button) {
-      if (config.buttonUrl) button.href = config.buttonUrl;
-      if (config.buttonBg) button.style.backgroundColor = config.buttonBg;
-      if (config.buttonColor) button.style.color = config.buttonColor;
-    }
-    if (config.align) { hero.style.setProperty('--dashboard-hero-align', config.align); hero.dataset.align = config.align; }
-    if (config.position) hero.dataset.position = config.position;
-    if (config.headingSize) hero.style.setProperty('--dashboard-hero-heading-size', config.headingSize + 'px');
-    if (config.descriptionSize) hero.style.setProperty('--dashboard-hero-description-size', config.descriptionSize + 'px');
-    if (config.overlay != null) { const opacity = Math.max(0, Math.min(95, Number(config.overlay))) / 100; hero.style.setProperty('--dashboard-hero-overlay', opacity); hero.style.setProperty('--dashboard-hero-overlay-mid', opacity * .82); hero.style.setProperty('--dashboard-hero-overlay-low', opacity * .48); }
-  } catch (error) {
-    console.warn('Dashboard hero settings could not be loaded:', error.message);
+ const hero=document.querySelector('.hero');if(!hero)return;
+ try {
+  const {data,error}=await sb.from('daily_word_site_settings').select('setting_key,setting_value').in('setting_key',['dashboard_hero_image_url','dashboard_hero_config']);
+  if(error)throw error;
+  const settings=new Map((data||[]).map(x=>[x.setting_key,x.setting_value]));
+  const imageUrl=settings.get('dashboard_hero_image_url');
+  const config=JSON.parse(settings.get('dashboard_hero_config')||'{}');
+  const image=hero.querySelector('.hero-image');
+  const overlay=Math.max(0,Math.min(95,Number(config.overlay??94)))/100;
+  if(image){
+   const fallback='https://images.unsplash.com/photo-1504052434569-70ad5836ab65?w=1200&auto=format&fit=crop&q=85';
+   const url=(imageUrl||fallback).replace(/["\\]/g,'');
+   image.style.backgroundImage='linear-gradient(90deg,rgba(83,35,8,'+overlay+'),rgba(65,28,8,'+(overlay*.766)+' ) 55%,rgba(35,15,7,'+(overlay*.553)+')),url("'+url+'")';
   }
+  const set=(selector,value)=>{const el=hero.querySelector(selector);if(el&&value!=null)el.textContent=value;};
+  set('[data-dashboard-hero-kicker]',config.kicker);
+  set('[data-dashboard-hero-heading]',config.heading);
+  set('[data-dashboard-hero-description]',config.description);
+  set('[data-dashboard-hero-button]',config.buttonText);
+  const id='dashboard-hero-admin-responsive-style';
+  let style=document.getElementById(id);if(!style){style=document.createElement('style');style.id=id;document.head.appendChild(style);}
+  const cssFor=s=>{
+   if(!s)return '';
+   const rule=(sel,props)=>sel+'{'+props+'}';
+   const props=(o,keys)=>keys.filter(([k])=>o[k]!=null).map(([k,v])=>k+':'+v).join(';');
+   return rule('.hero .hero-content',props(s,[['text-align',s.align]]))+
+    rule('.hero .hero-kicker',props(s,[['color',s.kickerColor]]))+
+    rule('.hero h2',props(s,[['color',s.headingColor],['font-size',s.headingSize+'px'],['font-weight',s.headingWeight],['max-width',s.headingWidth+'%'],['line-height',s.headingLineHeight],['min-height',s.headingMinHeight+'px']]))+
+    rule('.hero p',props(s,[['color',s.descriptionColor],['font-size',s.descriptionSize+'px']]))+
+    rule('.hero .white-btn',props(s,[['background-color',s.buttonBg],['color',s.buttonColor]]));
+  };
+  const styles=config.styles||{};
+  style.textContent=(styles.all?cssFor(styles.all):'')+
+   (styles.desktop?'@media(min-width:701px){'+cssFor(styles.desktop)+'}':'')+
+   (styles.mobile?'@media(max-width:700px){'+cssFor(styles.mobile)+'}':'');
+ }catch(error){console.warn('Dashboard hero settings could not be loaded:',error.message);}
 }
 
 /* Dashboard initialisation */
