@@ -2,6 +2,25 @@ const SUPABASE_URL='https://rziqsnbvitjjhxqofvrb.supabase.co';
 const SUPABASE_KEY='sb_publishable_dqL3EKKl3zZdfqhpoBHqwA_WjJntbih';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let currentAdmin=null,currentRole=null,memberCache=[],confirmAction=null;
+
+const ADMIN_IDLE_KEY='dailyword_last_activity_v1';
+const ADMIN_IDLE_LIMIT=3*60*60*1000;
+let adminIdleTimer=null;
+function resetAdminIdleTimer(){
+  localStorage.setItem(ADMIN_IDLE_KEY,String(Date.now()));
+  clearTimeout(adminIdleTimer);
+  adminIdleTimer=setTimeout(async()=>{
+    const last=Number(localStorage.getItem(ADMIN_IDLE_KEY)||0);
+    if(Date.now()-last<ADMIN_IDLE_LIMIT){resetAdminIdleTimer();return;}
+    await sb.auth.signOut({scope:'local'});
+    $('appView').hidden=true;$('loginView').hidden=false;
+    $('loginPassword').value='';
+    $('loginError').textContent='You were signed out after three hours of inactivity. Please sign in again.';
+  },ADMIN_IDLE_LIMIT);
+}
+['pointerdown','pointermove','keydown','scroll','touchstart','click','input','change'].forEach(type=>document.addEventListener(type,resetAdminIdleTimer,{passive:true}));
+window.addEventListener('storage',e=>{if(e.key===ADMIN_IDLE_KEY){clearTimeout(adminIdleTimer);const remaining=ADMIN_IDLE_LIMIT-(Date.now()-Number(e.newValue||0));if(remaining<=0)sb.auth.signOut({scope:'local'});else adminIdleTimer=setTimeout(()=>sb.auth.signOut({scope:'local'}),remaining);}});
+
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dateLabel=d=>d?new Date(d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'—';
@@ -9,7 +28,7 @@ function notice(message,bad=false){$('notice').textContent=message;$('notice').c
 function setPage(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.page===page));$('pageTitle').textContent=({overview:'Overview',members:'Members',verse:'Verse of the Day',comments:'Daily comments',community:'Community',activity:'Reading & attendance',engagement:'Verse engagement',records:'Notes & quiz records',homepage:'Homepage image'})[page]||'Overview';if(page==='overview')loadOverview();if(page==='members')loadMembers();if(page==='verse')loadVerses();if(page==='comments')loadComments();if(page==='community')loadCommunity();if(page==='activity')loadActivity();if(page==='engagement')loadEngagement();if(page==='records')loadRecords();if(page==='homepage')loadHomepageImage();}
 async function adminFetch(action,payload={}){const {data,error}=await sb.functions.invoke('admin-users',{body:{action,...payload}});if(error)throw error;if(data?.error)throw new Error(data.error);return data;}
 async function checkAdmin(user){const {data,error}=await sb.from('daily_word_admins').select('role,active').eq('user_id',user.id).maybeSingle();if(error)throw error;if(!data||!data.active)throw new Error('This account is not authorised to access administration.');currentAdmin=user;currentRole=data.role;$('adminIdentity').textContent=user.email||'Administrator';$('adminRole').textContent=data.role==='super_admin'?'SUPER ADMIN':'ADMIN';}
-async function showApp(user){await checkAdmin(user);$('loginView').hidden=true;$('appView').hidden=false;$('todayLabel').textContent=new Intl.DateTimeFormat('en-NG',{dateStyle:'full',timeZone:'Africa/Lagos'}).format(new Date());setPage('overview');}
+async function showApp(user){await checkAdmin(user);resetAdminIdleTimer();$('loginView').hidden=true;$('appView').hidden=false;$('todayLabel').textContent=new Intl.DateTimeFormat('en-NG',{dateStyle:'full',timeZone:'Africa/Lagos'}).format(new Date());setPage('overview');}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginButton').disabled=true;$('loginError').textContent='';try{const {data,error}=await sb.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginPassword').value});if(error)throw error;await showApp(data.user);}catch(err){$('loginError').textContent=err.message;await sb.auth.signOut();}finally{$('loginButton').disabled=false;}});
 $('logoutButton').addEventListener('click',async()=>{await sb.auth.signOut();currentAdmin=null;$('appView').hidden=true;$('loginView').hidden=false;$('loginPassword').value='';});
 sb.auth.onAuthStateChange(async(event,session)=>{if(event==='SIGNED_IN'&&session?.user&&$('appView').hidden){try{await showApp(session.user);}catch(e){$('loginError').textContent=e.message;await sb.auth.signOut();}}if(event==='SIGNED_OUT'){$('appView').hidden=true;$('loginView').hidden=false;}});
