@@ -419,6 +419,38 @@ async function loadDailyVerse(sb) {
   renderVerseArtwork();
 }
 
+async function loadDashboardVerseActionCounts(sb) {
+  if (!currentVerseDate || !currentVerse) return;
+  try {
+    const [comments, shares] = await Promise.all([
+      sb.from('daily_verse_comments').select('id', { count: 'exact', head: true }).eq('verse_date', currentVerseDate),
+      sb.from('daily_verse_shares').select('id', { count: 'exact', head: true }).eq('verse_date', currentVerseDate).eq('verse_reference', currentVerse.reference)
+    ]);
+    if (comments.error) throw comments.error;
+    if (shares.error) throw shares.error;
+    if ($('dailyVerseCommentCount')) $('dailyVerseCommentCount').textContent = comments.count || 0;
+    if ($('dailyVerseShareCount')) $('dailyVerseShareCount').textContent = shares.count || 0;
+  } catch (error) {
+    console.warn('Daily verse action counts:', error);
+  }
+}
+
+async function recordDashboardVerseShare() {
+  if (!currentVerseDate || !currentVerse) return;
+  try {
+    const sb = await getSupabase();
+    const { error } = await sb.from('daily_verse_shares').insert({
+      verse_date: currentVerseDate,
+      verse_reference: currentVerse.reference,
+      user_id: currentUser?.id || null
+    });
+    if (error) throw error;
+    await loadDashboardVerseActionCounts(sb);
+  } catch (error) {
+    console.warn('Unable to record dashboard verse share:', error);
+  }
+}
+
 /* Likes */
 
 let dailyVerseLikePending = false;
@@ -883,7 +915,7 @@ async function shareDailyVerse() {
           text: caption,
           files: [file]
         });
-
+        await recordDashboardVerseShare();
         return;
       }
     } catch (error) {
@@ -900,7 +932,7 @@ async function shareDailyVerse() {
         text: caption,
         url: window.location.href
       });
-
+      await recordDashboardVerseShare();
       return;
     } catch (error) {
       if (error.name === 'AbortError') return;
@@ -911,6 +943,7 @@ async function shareDailyVerse() {
     await navigator.clipboard.writeText(
       `${caption}\n\n${window.location.href}`
     );
+    await recordDashboardVerseShare();
 
     toast(
       'Verse caption and link copied. You can share the artwork from the preview.'
@@ -1244,7 +1277,9 @@ async function initDashboard() {
 
     await Promise.all([
       loadDashboardData(sb, user),
-      loadDailyVerse(sb).then(() => loadDailyVerseLikes(sb)),
+      loadDailyVerse(sb).then(async () => {
+        await Promise.all([loadDailyVerseLikes(sb), loadDashboardVerseActionCounts(sb)]);
+      }),
       loadCommunityReflections(sb)
     ]);
 
