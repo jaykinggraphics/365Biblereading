@@ -642,15 +642,30 @@ function getDailyPosterSvgDataUrl(poster = currentDailyPoster) {
 
         if (dayNumber < 1 || dayNumber > 365) return null;
 
-        const entry = window.VerseBG.entryForDay(dayNumber);
         const expectedReference = poster?.chapterReference || todayPlanReference();
+        let entry;
+
+        /*
+         * The public site previews Genesis 1 until the 2027 plan begins.
+         * Pin that preview directly to day one so a date/cache mismatch
+         * cannot silently replace its illustration with a stock photograph.
+         */
+        if (String(expectedReference).trim().toLowerCase() === 'genesis 1') {
+            entry = window.VerseBG.entryForDay(1);
+        } else {
+            entry = window.VerseBG.entryForDay(dayNumber);
+        }
 
         if (entry.ref !== expectedReference) {
             console.warn('Daily Word illustration plan mismatch:', entry.ref, expectedReference);
             return null;
         }
 
-        const svgMarkup = window.VerseBG.svg(entry.scene, {
+        const sceneName = String(expectedReference).trim().toLowerCase() === 'genesis 1'
+            ? 'light'
+            : entry.scene;
+
+        const svgMarkup = window.VerseBG.svg(sceneName, {
             width: 1080,
             height: 1350
         });
@@ -668,8 +683,17 @@ function getDailyPosterSvgBackground(poster = currentDailyPoster) {
 }
 
 function getDailyPosterBackgroundValue(poster = currentDailyPoster) {
-    return getDailyPosterSvgBackground(poster) ||
-        `url("${getDailyPosterBackgroundUrl(poster)}")`;
+    const svgBackground = getDailyPosterSvgBackground(poster);
+    const chapterReference = String(
+        poster?.chapterReference || todayPlanReference()
+    ).trim().toLowerCase();
+
+    /* Genesis 1 must always use its dedicated SVG art, never a stock-photo fallback. */
+    if (chapterReference === 'genesis 1') {
+        return svgBackground || 'linear-gradient(145deg,#101a31 0%,#315d72 48%,#e5b96f 100%)';
+    }
+
+    return svgBackground || `url("${getDailyPosterBackgroundUrl(poster)}")`;
 }
 
 function getDailyPosterFallbackUrl(poster = currentDailyPoster) {
@@ -1563,7 +1587,16 @@ function createDailyPosterCanvas() {
         const background = new Image();
         background.onload = () => drawPoster(background);
         background.onerror = () => {
-            /* If the SVG cannot be drawn, retain the original photo fallback. */
+            const chapterReference = String(
+                currentDailyPoster?.chapterReference || todayPlanReference()
+            ).trim().toLowerCase();
+
+            /* Never replace the Genesis 1 illustration with an unrelated photo. */
+            if (chapterReference === 'genesis 1') {
+                drawPoster(null);
+                return;
+            }
+
             const fallback = new Image();
             fallback.crossOrigin = 'anonymous';
             fallback.onload = () => drawPoster(fallback);
@@ -1574,6 +1607,11 @@ function createDailyPosterCanvas() {
         const svgBackground = getDailyPosterSvgDataUrl(currentDailyPoster);
         if (svgBackground) {
             background.src = svgBackground;
+        } else if (
+            String(currentDailyPoster?.chapterReference || todayPlanReference())
+                .trim().toLowerCase() === 'genesis 1'
+        ) {
+            drawPoster(null);
         } else {
             background.crossOrigin = 'anonymous';
             background.src = getDailyPosterBackgroundUrl(currentDailyPoster);
