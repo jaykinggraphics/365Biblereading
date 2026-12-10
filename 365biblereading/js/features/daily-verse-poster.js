@@ -2,7 +2,7 @@
  * Both the public homepage and dashboard call this same renderer so
  * structural poster changes are made once and appear in both places.
  */
-export function createDailyVersePoster({
+function createDailyVersePoster({
   verse,
   reference,
   full = false,
@@ -42,3 +42,5 @@ export function createDailyVersePoster({
   wrapper.append(brand, verseArea);
   return wrapper;
 }
+
+window.createDailyVersePoster = createDailyVersePoster;
