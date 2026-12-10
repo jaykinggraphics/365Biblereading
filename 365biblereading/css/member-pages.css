@@ -1,0 +1,59 @@
+/* Shared Daily Word member-page layout */
+.page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:0 0 22px}
+.page-heading h1{font:800 29px 'Ranade',sans-serif;margin:7px 0}
+.page-heading p{color:var(--muted);margin:0;line-height:1.65}
+.study-panel,.notes-compose,.notes-list-panel,.community-compose{margin-bottom:18px}
+.study-panel textarea,.notes-compose textarea,.community-compose textarea,.notes-compose input,.community-compose input,.notes-list-panel input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);margin:8px 0 12px}
+.study-panel textarea,.notes-compose textarea,.community-compose textarea{resize:vertical;line-height:1.65}
+.primary-btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:11px;padding:12px 17px;background:var(--burnt);color:#fff;font-weight:750;cursor:pointer}
+.primary-btn:disabled{opacity:.6;cursor:wait}
+.study-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.study-panel blockquote{margin:0;padding:16px 18px;border-left:3px solid var(--blue);background:var(--bg);border-radius:0 12px 12px 0;line-height:1.8}
+.study-panel ol{padding-left:22px;line-height:1.8}
+.study-panel li{margin:8px 0}
+.note-card{padding:16px 0;border-bottom:1px solid var(--line)}
+.note-card:last-child{border-bottom:0}
+.note-card-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.note-reference{display:block;color:var(--blue);font-weight:800}
+.note-date{display:block;color:var(--muted);margin-top:4px}
+.note-actions{display:flex;gap:7px}
+.note-actions button,.secondary-btn{border:1px solid var(--line);border-radius:9px;padding:8px 12px;background:var(--blue-pale);color:var(--ink);font-weight:650;cursor:pointer}
+.note-content{line-height:1.75;overflow-wrap:anywhere}
+#notesSearch{max-width:260px;margin:0}
+.community-compose{display:grid;gap:6px}
+.community-entry{background:var(--surface)!important;color:var(--ink)!important;border-color:var(--line)!important}
+.community-modal-panel{background:var(--surface)!important;color:var(--ink)!important}
+.quiz-form{display:grid;gap:15px}
+.quiz-form .question{margin:0}
+.quiz-form legend{padding:0 6px;line-height:1.6}
+.answer-option{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;margin:8px 0;border:1px solid var(--line);border-radius:11px;cursor:pointer;line-height:1.55}
+.answer-option:has(input:checked){background:var(--blue-pale);border-color:var(--blue)}
+.answer-option input{margin-top:4px;accent-color:var(--blue)}
+.answer-letter{font-weight:800;color:var(--blue)}
+.submit-quiz{width:100%;margin-bottom:25px}
+.bible-modal{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(20,12,7,.62);backdrop-filter:blur(5px)}
+.bible-modal.show{display:flex}
+.bible-modal-panel{width:min(900px,100%);max-height:90vh;overflow:auto;padding:22px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink)}
+.bible-modal[aria-hidden="false"]{display:flex}
+.translation-tabs{display:flex;gap:7px;overflow-x:auto;padding:10px 0}
+.translation-tabs button{flex:none;border:1px solid var(--line);border-radius:20px;padding:8px 12px;background:var(--bg);color:var(--ink)}
+.reader-selects,.reader-tools{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0}
+.reader-selects select,.reader-tools select{padding:9px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink)}
+.reader-tools button{border:1px solid var(--line);border-radius:9px;background:var(--blue-pale);color:var(--ink);padding:8px 13px}
+.reader-body{font-size:19px;line-height:1.9;padding:14px 2px;overflow-wrap:anywhere}
+#readerCopyright{display:block;color:var(--muted);margin:10px 0}
+#quizResult .result-card{position:relative;padding:22px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink)}
+#quizResult .result-score{font-size:42px;font-weight:850;color:var(--blue)}
+#quizResult .review-row{padding:13px 0;border-top:1px solid var(--line);line-height:1.6}
+#quizResult .close-result{float:right}
+@media(max-width:700px){.page-heading{align-items:flex-start;flex-direction:column}.page-heading h1{font-size:25px}.note-card-header{align-items:flex-start;flex-direction:column}.notes-list-panel .section-heading{align-items:flex-start;flex-direction:column}#notesSearch{max-width:none;width:100%}.bible-modal{padding:7px}.bible-modal-panel{padding:15px;max-height:94vh}}
+/* The same floating navigation remains available on every viewport. */
+.bottom-nav{display:flex!important;position:fixed;z-index:997;left:50%;bottom:18px;transform:translateX(-50%);width:min(590px,calc(100% - 32px));min-height:76px;align-items:center;justify-content:space-around;gap:10px;padding:9px 15px;border:1px solid var(--line);border-radius:24px;background:color-mix(in srgb,var(--surface) 86%,transparent);backdrop-filter:blur(18px) saturate(155%);-webkit-backdrop-filter:blur(18px) saturate(155%);box-shadow:0 12px 34px rgba(30,16,7,.16)}
+.main{padding-bottom:100px}
+.content{padding-bottom:115px}
+.sidebar{padding-bottom:120px}
+.topbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--surface) 78%,transparent);backdrop-filter:blur(16px) saturate(155%);-webkit-backdrop-filter:blur(16px) saturate(155%);border-bottom:1px solid color-mix(in srgb,var(--line) 75%,transparent);box-shadow:0 5px 20px rgba(30,16,7,.045)}
+:root[data-theme="dark"] .topbar{background:rgba(35,22,15,.78);border-bottom-color:rgba(225,190,155,.14);box-shadow:0 5px 22px rgba(0,0,0,.22)}
+:root[data-theme="dark"] .bottom-nav{background:rgba(43,27,18,.84);border-color:rgba(225,190,155,.18);box-shadow:0 12px 34px rgba(0,0,0,.38)}
+@media(max-width:700px){.bottom-nav{left:0;right:0;bottom:0;transform:none;width:100%;min-height:72px;border-radius:20px 20px 0 0;border-left:0;border-right:0;border-bottom:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:5px}.bottom-plus{width:50px;height:50px;flex-basis:50px}.main{margin-left:0;padding-bottom:90px}.content{padding:22px 15px 115px}.sidebar{display:none}.topbar{height:68px;padding:0 15px}.top-brand-mobile{display:block}.top-brand-mobile img{width:110px;height:46px;object-fit:contain}.top-title{display:none}.top-actions{gap:8px}.top-logout{padding:9px 10px;font-size:11px}.theme-toggle{width:36px;height:36px}}
+@media(min-width:701px){.bottom-nav{left:calc(50% + 125px)}}
