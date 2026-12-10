@@ -214,6 +214,3 @@
   outline:0!important;
 }
 
-/* The dashboard uses the same poster edge treatment and removes the preview frame. */
-#dashboardVersePosterHost .daily-poster-verse-area,
-#versePreviewArtwork.daily-poster-full .daily-poster-verse-area{border:0!important;box-shadow:none!important;outline:0!important;}
