@@ -50,7 +50,7 @@ const bibleState = {
   currentChapter: null,
   loading: false,
   requestNumber: 0,
-  fontSize: 18,
+  fontSize: 19,
   fontFamily: 'Ranade'
 };
 
