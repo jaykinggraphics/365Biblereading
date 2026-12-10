@@ -318,64 +318,56 @@ function updateArtworkLogos() {
   });
 }
 
-function renderVerseArtwork() {
-  if (!currentVerse) return;
-
-  const quote = `“${currentVerse.text}”`;
-  const reference = currentVerse.reference;
-  const imageUrl = currentArtwork?.image_url || '';
-
-  setText(
-    ['dashboardVerseText', 'versePreviewText', 'dailyVerseModalText'],
-    quote
-  );
-
-  setText(
-    ['dashboardVerseReference', 'versePreviewReference', 'dailyVerseModalReference'],
-    reference
-  );
-
-  setText('dashboardVerseDate', getVerseDateLabel(currentVerseDate));
-
-  const dashboardArtwork = firstElement(
-    'dashboardVerseArtwork',
-    'openDailyVerse'
-  );
-
-  const previewArtwork = firstElement(
-    'versePreviewArtwork',
-    'dailyVersePreview'
-  );
-
-  applyArtwork(dashboardArtwork, imageUrl);
-  applyArtwork(previewArtwork, imageUrl);
-
-  updateArtworkLogos();
-
-  const dashboardTrigger = firstElement(
-    'dashboardVerseOpen',
-    'openDailyVerse'
-  );
-
-  if (dashboardTrigger) {
-    dashboardTrigger.dataset.artworkSource =
-      getArtworkSource() || 'fallback';
-  }
-
-  const preview = $('versePreviewModal');
-
-  if (preview) {
-    preview.dataset.artworkSource =
-      getArtworkSource() || 'fallback';
-  }
-
-  document.querySelectorAll(
-    '.verse-artwork-label, .daily-verse-label'
-  ).forEach(label => {
-    label.textContent = 'BIBLE VERSE OF THE DAY';
-  });
+const DASHBOARD_POSTER_APPEARANCE_KEY = 'dailyWord.posterAppearance';
+function dashboardPosterAppearance(){try{return localStorage.getItem(DASHBOARD_POSTER_APPEARANCE_KEY)==='light'?'light':'dark';}catch(_){return 'dark';}}
+function dashboardPosterBackground(){
+ try{
+  if(!window.VerseBG||typeof window.VerseBG.entryForDay!=='function'||typeof window.VerseBG.svg!=='function')return 'linear-gradient(145deg,#101a31 0%,#315d72 48%,#e5b96f 100%)';
+  const p=String(currentVerseDate||getLagosDate()).split('-').map(Number),y=p[0],m=p[1],d=p[2];
+  let day=1;if(y===2027&&m>=1&&m<=12&&d>=1&&d<=31)day=Math.floor((Date.UTC(y,m-1,d)-Date.UTC(2027,0,1))/86400000)+1;
+  if(day<1||day>365)day=1;
+  const expected=currentVerse.chapterReference||todayPlanReference();
+  const entry=String(expected).trim().toLowerCase()==='genesis 1'?window.VerseBG.entryForDay(1):window.VerseBG.entryForDay(day);
+  if(entry.ref!==expected)return 'linear-gradient(145deg,#101a31 0%,#315d72 48%,#e5b96f 100%)';
+  const scene=String(expected).trim().toLowerCase()==='genesis 1'?'light':entry.scene;
+  return 'url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(window.VerseBG.svg(scene,{width:2160,height:2700}))+'")';
+ }catch(e){console.warn('Dashboard poster illustration:',e);return 'linear-gradient(145deg,#101a31 0%,#315d72 48%,#e5b96f 100%)';}
 }
-
+function buildDashboardPoster(full){
+ const appearance=dashboardPosterAppearance(),poster=document.createElement('div');
+ poster.className=(full?'daily-poster-full':'daily-verse-preview')+' daily-poster-'+appearance;
+ poster.style.setProperty('--daily-poster-background',dashboardPosterBackground());
+ const brand=document.createElement('div');brand.className='daily-poster-brand';
+ const logo=document.createElement('img');logo.src=appearance==='light'?'../assets/logo2.png':'../assets/logo1.png';logo.alt='Daily Word';brand.appendChild(logo);
+ const area=document.createElement('div');area.className='daily-poster-verse-area';
+ const quote=document.createElement('span');quote.className='daily-poster-quote';quote.textContent='“'+currentVerse.text+'”';
+ const ref=document.createElement('span');ref.className='daily-poster-reference';ref.textContent=currentVerse.reference;
+ const label=document.createElement('span');label.className='daily-poster-label';label.textContent='VERSE OF THE DAY';
+ area.append(quote,ref,label);poster.append(brand,area);requestAnimationFrame(()=>fitDashboardPosterText(poster));return poster;
+}
+function fitDashboardPosterText(poster){
+ if(!poster||!poster.isConnected)return;const area=poster.querySelector('.daily-poster-verse-area'),brand=poster.querySelector('.daily-poster-brand');if(!area||!brand)return;
+ const mobile=window.matchMedia('(max-width:700px)').matches,min=mobile?14:16;let size=poster.classList.contains('daily-poster-full')?(mobile?24:25):(mobile?20:22);
+ const style=getComputedStyle(poster),pad=parseFloat(style.paddingTop)+parseFloat(style.paddingBottom),gap=parseFloat(style.rowGap||style.gap)||0;
+ const available=Math.max(90,poster.clientHeight-brand.getBoundingClientRect().height-pad-gap*2-8);
+ for(;size>=min;size--){poster.style.setProperty('--daily-poster-fit-size',size+'px');if(area.getBoundingClientRect().height<=available)break;}
+ const dense=area.getBoundingClientRect().height>available;poster.classList.toggle('daily-poster-dense',dense);if(dense)poster.style.setProperty('--daily-poster-fit-size',min+'px');
+}
+function applyDashboardPosterAppearance(value){
+ const selected=value==='light'?'light':'dark';try{localStorage.setItem(DASHBOARD_POSTER_APPEARANCE_KEY,selected);}catch(_){}
+ document.querySelectorAll('#dashboardVersePosterHost .daily-verse-preview,#versePreviewArtwork.daily-poster-full').forEach(p=>{p.classList.toggle('daily-poster-light',selected==='light');p.classList.toggle('daily-poster-dark',selected==='dark');const logo=p.querySelector('.daily-poster-brand img');if(logo)logo.src=selected==='light'?'../assets/logo2.png':'../assets/logo1.png';requestAnimationFrame(()=>fitDashboardPosterText(p));});
+}
+function renderVerseArtwork(){
+ if(!currentVerse)return;setText('dashboardVerseDate',getVerseDateLabel(currentVerseDate));
+ const host=$('dashboardVersePosterHost');if(host){host.replaceChildren();const trigger=document.createElement('button');trigger.type='button';trigger.id='dashboardVerseOpen';trigger.className='dashboard-poster-trigger';trigger.setAttribute('aria-label',"Open today's Bible verse poster");trigger.appendChild(buildDashboardPoster(false));trigger.addEventListener('click',openVerseModal);host.appendChild(trigger);renderDashboardVerseActions();}
+ const old=$('versePreviewArtwork');if(old){const poster=buildDashboardPoster(true);poster.id='versePreviewArtwork';old.replaceWith(poster);}
+}
+function renderDashboardVerseActions(){
+ const card=$('dashboardVerseCard');if(!card||card.querySelector('.daily-verse-social'))return;
+ const actions=document.createElement('div');actions.className='daily-verse-social';
+ actions.innerHTML='<div class="daily-verse-action"><button type="button" id="dailyVerseLike" aria-label="Like this verse">♡</button><span class="daily-verse-action-count" id="dailyVerseLikeCount">0</span><span class="daily-verse-action-label">Like</span></div><div class="daily-verse-action"><button type="button" id="dailyVerseCommentsToggle" aria-label="Comment on this verse">◯</button><span class="daily-verse-action-count" id="dailyVerseCommentCount">0</span><span class="daily-verse-action-label">Comment</span></div><div class="daily-verse-action"><button type="button" id="dailyVerseShare" aria-label="Share this verse">↗</button><span class="daily-verse-action-count" id="dailyVerseShareCount">0</span><span class="daily-verse-action-label">Share</span></div><div class="daily-verse-action daily-verse-more"><button type="button" id="dailyVerseMore" aria-label="More verse options" aria-expanded="false">•••</button><span class="daily-verse-action-count">&nbsp;</span><span class="daily-verse-action-label">More</span><div class="daily-verse-more-menu" id="dailyVerseMoreMenu"><button type="button" id="readFullDailyVerse">Read full chapter</button><button type="button" id="compareDailyVerse">Compare versions</button></div></div>';
+ card.appendChild(actions);$('dailyVerseCommentsToggle')?.addEventListener('click',toggleComments);$('dailyVerseShare')?.addEventListener('click',shareDailyVerse);$('dailyVerseMore')?.addEventListener('click',toggleMoreMenu);$('readFullDailyVerse')?.addEventListener('click',readFullDailyVerse);$('compareDailyVerse')?.addEventListener('click',compareDailyVerseVersions);
+}
 async function loadArtwork(sb, date) {
   const { data, error } = await sb
     .from('daily_verse_artworks')
