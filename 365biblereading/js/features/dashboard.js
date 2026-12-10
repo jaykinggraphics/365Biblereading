@@ -440,6 +440,7 @@ function setupLogout() {
 
     try {
       const sb = await getSupabase();
+    await loadDashboardHeroSettings(sb);
 
       const { error } = await sb.auth.signOut();
 
@@ -454,6 +455,40 @@ function setupLogout() {
       button.textContent = 'Log out';
     }
   });
+}
+
+/* Independently managed dashboard hero presentation */
+async function loadDashboardHeroSettings(sb) {
+  const hero = document.querySelector('.hero');
+  if (!hero) return;
+  try {
+    const { data, error } = await sb.from('daily_word_site_settings')
+      .select('setting_key,setting_value')
+      .in('setting_key', ['dashboard_hero_image_url','dashboard_hero_config']);
+    if (error) throw error;
+    const settings = new Map((data || []).map(row => [row.setting_key, row.setting_value]));
+    const imageUrl = settings.get('dashboard_hero_image_url');
+    if (imageUrl) hero.style.setProperty('--dashboard-hero-image', 'url("' + imageUrl.replace(/["\\]/g, '') + '")');
+    const config = JSON.parse(settings.get('dashboard_hero_config') || '{}');
+    const set = (selector, value) => { const el = hero.querySelector(selector); if (el && value != null) el.textContent = value; };
+    set('[data-dashboard-hero-kicker]', config.kicker);
+    set('[data-dashboard-hero-heading]', config.heading);
+    set('[data-dashboard-hero-description]', config.description);
+    set('[data-dashboard-hero-button]', config.buttonText);
+    const button = hero.querySelector('[data-dashboard-hero-button]');
+    if (button) {
+      if (config.buttonUrl) button.href = config.buttonUrl;
+      if (config.buttonBg) button.style.backgroundColor = config.buttonBg;
+      if (config.buttonColor) button.style.color = config.buttonColor;
+    }
+    if (config.align) hero.style.setProperty('--dashboard-hero-align', config.align);
+    if (config.position) hero.dataset.position = config.position;
+    if (config.headingSize) hero.style.setProperty('--dashboard-hero-heading-size', config.headingSize + 'px');
+    if (config.descriptionSize) hero.style.setProperty('--dashboard-hero-description-size', config.descriptionSize + 'px');
+    if (config.overlay != null) hero.style.setProperty('--dashboard-hero-overlay', String(Math.max(0, Math.min(95, Number(config.overlay))) / 100));
+  } catch (error) {
+    console.warn('Dashboard hero settings could not be loaded:', error.message);
+  }
 }
 
 /* Dashboard initialisation */
