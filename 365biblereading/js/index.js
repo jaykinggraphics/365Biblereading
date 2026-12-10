@@ -791,8 +791,7 @@ function ensureDailyPosterStyles() {
             color:white;
             cursor:pointer;
             background:
-                linear-gradient(90deg,rgba(15,10,7,.76),rgba(15,10,7,.35)),
-                linear-gradient(0deg,rgba(15,10,7,.65),transparent 60%),
+                linear-gradient(90deg,rgba(8,10,14,.06),rgba(8,10,14,.06)),
                 var(--daily-poster-background) center/cover;
             box-shadow:0 8px 25px rgba(0,0,0,.16);
         }
@@ -1513,13 +1512,13 @@ function createDailyPosterCanvas() {
 
             const overlay = ctx.createLinearGradient(0, 0, 0, height);
             if (isLight) {
-                overlay.addColorStop(0, 'rgba(248,237,219,.72)');
-                overlay.addColorStop(.45, 'rgba(244,226,199,.58)');
-                overlay.addColorStop(1, 'rgba(248,235,214,.84)');
+                overlay.addColorStop(0, 'rgba(255,255,255,.05)');
+                overlay.addColorStop(.45, 'rgba(255,255,255,.05)');
+                overlay.addColorStop(1, 'rgba(255,255,255,.05)');
             } else {
-                overlay.addColorStop(0, 'rgba(48,25,12,.70)');
-                overlay.addColorStop(.35, 'rgba(55,31,17,.42)');
-                overlay.addColorStop(1, 'rgba(39,19,9,.82)');
+                overlay.addColorStop(0, 'rgba(8,10,14,.06)');
+                overlay.addColorStop(.35, 'rgba(8,10,14,.06)');
+                overlay.addColorStop(1, 'rgba(8,10,14,.06)');
             }
 
             ctx.fillStyle = overlay;
@@ -1529,11 +1528,11 @@ function createDailyPosterCanvas() {
             ctx.fillStyle = textColor;
 
             /* Leave the upper section open for the logo. The Scripture starts below it. */
-            ctx.font = '500 58px Ranade, sans-serif';
+            ctx.font = '500 42px Ranade, sans-serif';
             ctx.fillStyle = textColor;
 
             const verseStartY = 365;
-            const verseLineHeight = 76;
+            const verseLineHeight = 58;
             const verseLines = wrapCanvasText(
                 ctx,
                 `“${currentDailyPoster.verse}”`,
@@ -1544,7 +1543,7 @@ function createDailyPosterCanvas() {
             );
 
             /* Put the Bible reference immediately beneath the Scripture text. */
-            ctx.font = 'bold 43px Arial';
+            ctx.font = 'bold 32px Arial';
             ctx.fillStyle = textColor;
             const referenceY = verseStartY + verseLines * verseLineHeight + 48;
             wrapCanvasText(
