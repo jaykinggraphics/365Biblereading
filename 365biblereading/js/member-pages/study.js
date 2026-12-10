@@ -35,7 +35,8 @@ import {
 } from '../helpers.js';
 
 import {
-  getStudyDetails
+  getStudyDetails,
+  getLagosDate
 } from '../bible/reading-plan.js';
 
 
@@ -54,7 +55,17 @@ let loadingStudy = false;
 
 function getCurrentStudy() {
 
-  const details = getStudyDetails();
+  const params = new URLSearchParams(window.location.search);
+  let details;
+
+  if (!params.has('m') && !params.has('d')) {
+    const today = getLagosDate();
+    details = today.year === 2027
+      ? getStudyDetails(`?m=${today.month - 1}&d=${today.day}`)
+      : getStudyDetails();
+  } else {
+    details = getStudyDetails();
+  }
 
   return {
     ...details,
