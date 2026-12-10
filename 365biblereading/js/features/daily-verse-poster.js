@@ -8,11 +8,13 @@ function createDailyVersePoster({
   full = false,
   appearance = 'dark',
   background = 'linear-gradient(145deg,#101a31 0%,#315d72 48%,#e5b96f 100%)',
-  logo = 'assets/logo1.png'
+  logo = 'assets/logo1.png',
+  assetPrefix = ''
 } = {}) {
   const wrapper = document.createElement('div');
   wrapper.className = `${full ? 'daily-poster-full' : 'daily-verse-preview'} daily-poster-${appearance === 'light' ? 'light' : 'dark'}`;
   wrapper.style.setProperty('--daily-poster-background', background);
+  if (assetPrefix) wrapper.dataset.posterAssetPrefix = assetPrefix;
 
   const brand = document.createElement('div');
   brand.className = 'daily-poster-brand';
