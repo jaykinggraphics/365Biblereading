@@ -720,6 +720,84 @@ function getDailyPosterLogo(appearance = getDailyPosterAppearance()) {
     return appearance === 'light' ? 'assets/logo2.png' : 'assets/logo1.png';
 }
 
+/* Select the logo from the actual artwork behind it, not just the theme toggle. */
+function getPosterBackgroundLuminance(image) {
+    const sample = document.createElement('canvas');
+    sample.width = 32;
+    sample.height = 20;
+    const sampleContext = sample.getContext('2d', { willReadFrequently: true });
+    if (!sampleContext) return null;
+
+    const scale = Math.max(sample.width / image.naturalWidth, sample.height / image.naturalHeight);
+    const drawWidth = image.naturalWidth * scale;
+    const drawHeight = image.naturalHeight * scale;
+    sampleContext.drawImage(image, (sample.width - drawWidth) / 2, (sample.height - drawHeight) / 2, drawWidth, drawHeight);
+
+    const pixels = sampleContext.getImageData(0, 0, sample.width, sample.height).data;
+    let total = 0;
+    let count = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+        total += (0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2]) / 255;
+        count++;
+    }
+    return count ? total / count : null;
+}
+
+function updateDailyPosterLogoForBackground(poster) {
+    if (!poster) return;
+    const logo = poster.querySelector('.daily-poster-brand img');
+    if (!logo) return;
+
+    const request = String(Number(logo.dataset.logoRequest || 0) + 1);
+    logo.dataset.logoRequest = request;
+    const fallbackAppearance = poster.classList.contains('daily-poster-light') ? 'light' : 'dark';
+    const source = getDailyPosterSvgDataUrl(currentDailyPoster) || getDailyPosterBackgroundUrl(currentDailyPoster);
+    const background = new Image();
+    if (!source.startsWith('data:')) background.crossOrigin = 'anonymous';
+
+    background.onload = () => {
+        if (logo.dataset.logoRequest !== request) return;
+        let luminance = null;
+        try { luminance = getPosterBackgroundLuminance(background); } catch {}
+        const useLightLogo = luminance === null ? fallbackAppearance === 'dark' : luminance < 0.48;
+        logo.src = useLightLogo ? 'assets/logo1.png' : 'assets/logo2.png';
+    };
+    background.onerror = () => {
+        if (logo.dataset.logoRequest === request) logo.src = getDailyPosterLogo(fallbackAppearance);
+    };
+    background.src = source;
+}
+
+/* Reduce long verses gradually while keeping the reference and label in the panel. */
+function fitDailyPosterText(poster) {
+    if (!poster || !poster.isConnected) return;
+    const verseArea = poster.querySelector('.daily-poster-verse-area');
+    const quote = poster.querySelector('.daily-poster-quote');
+    const brand = poster.querySelector('.daily-poster-brand');
+    if (!verseArea || !quote || !brand) return;
+
+    const mobile = window.matchMedia('(max-width:700px)').matches;
+    const baseSize = poster.classList.contains('daily-poster-full') ? (mobile ? 24 : 25) : (mobile ? 20 : 22);
+    const minimumSize = mobile ? 14 : 16;
+    const style = getComputedStyle(poster);
+    const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+    const gap = parseFloat(style.rowGap || style.gap) || 0;
+    const available = Math.max(90, poster.clientHeight - brand.getBoundingClientRect().height - padding - gap * 2 - 8);
+
+    let size = baseSize;
+    for (; size >= minimumSize; size--) {
+        poster.style.setProperty('--daily-poster-fit-size', size + 'px');
+        if (verseArea.getBoundingClientRect().height <= available) break;
+    }
+
+    if (verseArea.getBoundingClientRect().height > available) {
+        poster.classList.add('daily-poster-dense');
+        poster.style.setProperty('--daily-poster-fit-size', minimumSize + 'px');
+    } else {
+        poster.classList.remove('daily-poster-dense');
+    }
+}
+
 function applyDailyPosterAppearance(appearance, poster = null) {
     const selected = appearance === 'light' ? 'light' : 'dark';
     localStorage.setItem(DAILY_POSTER_APPEARANCE_KEY, selected);
@@ -732,8 +810,8 @@ function applyDailyPosterAppearance(appearance, poster = null) {
         element.classList.toggle('daily-poster-light', selected === 'light');
         element.classList.toggle('daily-poster-dark', selected === 'dark');
 
-        const logo = element.querySelector('.daily-poster-brand img');
-        if (logo) logo.src = getDailyPosterLogo(selected);
+        updateDailyPosterLogoForBackground(element);
+        requestAnimationFrame(() => fitDailyPosterText(element));
     });
 
     const modal = document.getElementById('dailyPosterModal');
@@ -1371,6 +1449,11 @@ function buildDailyPosterMarkup(verse, reference, full = false) {
     verseArea.append(quote, referenceText, label);
     wrapper.append(brand, verseArea);
 
+    requestAnimationFrame(() => {
+        fitDailyPosterText(wrapper);
+        updateDailyPosterLogoForBackground(wrapper);
+    });
+
     return wrapper;
 }
 
@@ -1614,7 +1697,12 @@ function createDailyPosterCanvas() {
             };
 
             logo.onerror = () => resolve(canvas);
-            logo.src = getDailyPosterLogo(appearance);
+            let useLightLogo = appearance === 'dark';
+            try {
+                const luminance = getPosterBackgroundLuminance(background);
+                if (luminance !== null) useLightLogo = luminance < 0.48;
+            } catch {}
+            logo.src = useLightLogo ? 'assets/logo1.png' : 'assets/logo2.png';
         };
 
         const background = new Image();
