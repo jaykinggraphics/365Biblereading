@@ -440,6 +440,7 @@ function renderVerseArtwork() {
       }
     });
     host.appendChild(preview);
+    host.setAttribute('aria-busy', 'false');
     renderDashboardVerseActions();
     const verseCard = $('dashboardVerseCard');
     verseCard?.classList.add('verse-is-ready');
