@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#542407"><title>Daily Word — Administration</title>
+<link rel="icon" href="../assets/Logo%20Extension.png"><link rel="stylesheet" href="admin.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<section id="loginView" class="login-shell">
+  <form id="loginForm" class="login-card">
+    <img src="../assets/logo2.png" alt="Daily Word" class="login-logo">
+    <p class="eyebrow">SECURE ADMINISTRATION</p><h1>Welcome back</h1><p class="muted">Sign in with an authorised administrator account.</p>
+    <label>Email address<input id="loginEmail" type="email" autocomplete="username" required></label>
+    <label>Password<input id="loginPassword" type="password" autocomplete="current-password" required></label>
+    <button class="primary" id="loginButton">Sign in</button><p id="loginError" class="error" role="alert"></p>
+    <small>Administrator accounts are created privately. Public registration is disabled.</small>
+  </form>
+</section>
+<div id="appView" class="app-shell" hidden>
+  <aside class="sidebar">
+    <a class="brand" href="#"><img src="../assets/logo2.png" alt="Daily Word"></a>
+    <div class="side-label">WORKSPACE</div>
+    <nav id="nav">
+      <button class="nav-item active" data-page="overview">Overview</button>
+      <button class="nav-item" data-page="members">Members</button>
+      <button class="nav-item" data-page="verse">Verse of the Day</button>
+      <button class="nav-item" data-page="comments">Daily comments</button>
+      <button class="nav-item" data-page="community">Community</button>
+      <button class="nav-item" data-page="activity">Reading & attendance</button>
+    </nav>
+    <div class="side-bottom"><span id="adminIdentity">Administrator</span><span id="adminRole" class="role-chip"></span><button id="logoutButton" class="logout">Sign out</button></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div><p class="eyebrow">DAILY WORD CONTROL CENTRE</p><h1 id="pageTitle">Overview</h1></div><span class="secure-label">● Secure session</span></header>
+    <div id="notice" class="notice" hidden></div>
+    <section class="page active" id="page-overview">
+      <div class="welcome"><div><p class="eyebrow">ADMINISTRATION</p><h2>Good to see you.</h2><p class="muted">Monitor the reading community and manage the platform.</p></div><div class="date-pill" id="todayLabel"></div></div>
+      <div class="stats-grid">
+        <article class="stat"><span>Total members</span><strong id="statMembers">—</strong><small>Registered profiles</small></article>
+        <article class="stat"><span>Daily verse likes</span><strong id="statLikes">—</strong><small>All recorded likes</small></article>
+        <article class="stat"><span>Daily comments</span><strong id="statComments">—</strong><small>All recorded comments</small></article>
+        <article class="stat"><span>Public reflections</span><strong id="statReflections">—</strong><small>Community posts</small></article>
+      </div>
+      <div class="panel"><div class="panel-head"><div><h3>Quick access</h3><p class="muted">Common administration tasks</p></div></div><div class="quick-grid"><button data-go="members">Review members <b>→</b></button><button data-go="verse">Edit daily verse <b>→</b></button><button data-go="comments">Moderate comments <b>→</b></button><button data-go="activity">View reading activity <b>→</b></button></div></div>
+      <div class="panel security-note"><h3>Account security</h3><p>Current passwords are never visible to administrators. You can send a password-reset email or update an account through the secure administration function. Never request or store a member's password.</p></div>
+    </section>
+    <section class="page" id="page-members">
+      <div class="toolbar"><input id="memberSearch" placeholder="Search name, username or email…"><button class="secondary" id="refreshMembers">Refresh</button></div>
+      <div class="panel table-panel"><div class="panel-head"><div><h3>Member accounts</h3><p class="muted">Review profiles and manage member access.</p></div><span id="memberTotal" class="muted"></span></div><div class="table-wrap"><table><thead><tr><th>Member</th><th>Email</th><th>Joined</th><th>Actions</th></tr></thead><tbody id="membersBody"><tr><td colspan="4">Open Members to load records.</td></tr></tbody></table></div></div>
+      <div id="memberEditor" class="panel editor" hidden><div class="panel-head"><div><h3>Edit member</h3><p class="muted">Profile details are stored in the member profile.</p></div><button class="icon-btn" id="closeEditor">×</button></div><form id="memberForm" class="form-grid"><input type="hidden" id="editUserId"><label>Full name<input id="editFullName" required></label><label>Username<input id="editUsername" required></label><label>Email address<input id="editEmail" type="email" required></label><div class="form-actions"><button class="primary">Save profile</button><button type="button" class="secondary" id="sendReset">Send password reset</button><button type="button" class="danger" id="deleteMember">Delete member account</button></div></form></div>
+    </section>
+    <section class="page" id="page-verse">
+      <div class="panel"><div class="panel-head"><div><h3>Daily Bible verse</h3><p class="muted">Save a date-specific verse override for the public experience.</p></div></div>
+        <form id="verseForm" class="form-grid"><label>Date<input id="verseDate" type="date" required></label><label>Reference<input id="verseReference" placeholder="John 3:16" required></label><label class="wide">Verse text<textarea id="verseText" rows="5" required></textarea></label><label>Translation<input id="verseVersion" value="NKJV" required></label><div class="form-actions"><button class="primary">Save verse override</button><button type="button" class="secondary" id="loadVerse">Load saved verse</button></div></form>
+      </div>
+      <div class="panel"><h3>Saved verse overrides</h3><p class="muted">The member-facing site must be connected to the override table before these changes appear publicly. That integration is intentionally kept separate from this admin build.</p><div class="table-wrap"><table><thead><tr><th>Date</th><th>Reference</th><th>Translation</th><th>Action</th></tr></thead><tbody id="versesBody"><tr><td colspan="4">No records loaded.</td></tr></tbody></table></div></div>
+    </section>
+    <section class="page" id="page-comments">
+      <div class="toolbar"><input id="commentDate" type="date"><button class="secondary" id="loadComments">Load date</button><button class="secondary" id="allComments">Recent comments</button></div>
+      <div class="panel table-panel"><div class="panel-head"><div><h3>Daily verse discussion</h3><p class="muted">Comments, authors and individual comment likes.</p></div><span id="commentTotal" class="muted"></span></div><div class="table-wrap"><table><thead><tr><th>Comment</th><th>Member</th><th>Verse date</th><th>Likes</th><th>Action</th></tr></thead><tbody id="commentsBody"><tr><td colspan="5">Load comments to begin.</td></tr></tbody></table></div></div>
+    </section>
+    <section class="page" id="page-community">
+      <div class="panel table-panel"><div class="panel-head"><div><h3>Community reflections</h3><p class="muted">Public written reflections and their visibility.</p></div><button class="secondary" id="refreshCommunity">Refresh</button></div><div class="table-wrap"><table><thead><tr><th>Reflection</th><th>Member</th><th>Chapter</th><th>Likes</th><th>Visibility</th></tr></thead><tbody id="communityBody"><tr><td colspan="5">Open Community to load posts.</td></tr></tbody></table></div></div>
+    </section>
+    <section class="page" id="page-activity">
+      <div class="toolbar"><input id="activityUser" placeholder="Filter by member UUID (optional)"><button class="secondary" id="loadActivity">Refresh activity</button></div>
+      <div class="stats-grid compact"><article class="stat"><span>Completed readings</span><strong id="activityProgress">—</strong></article><article class="stat"><span>Attendance records</span><strong id="activityAttendance">—</strong></article><article class="stat"><span>Private notes</span><strong id="activityNotes">—</strong></article><article class="stat"><span>Quiz attempts</span><strong id="activityQuiz">—</strong></article></div>
+      <div class="panel"><h3>Activity data</h3><p class="muted">Counts cover the whole platform unless a member UUID is supplied.</p><div id="activityDetails" class="activity-details">Load activity to view totals.</div></div>
+    </section>
+  </main>
+</div>
+<div id="confirmModal" class="modal" hidden><div class="modal-card"><h3 id="confirmTitle">Please confirm</h3><p id="confirmText"></p><div class="form-actions"><button id="confirmCancel" class="secondary">Cancel</button><button id="confirmAccept" class="danger">Continue</button></div></div></div>
+<script type="module" src="admin.js"></script>
+</body></html>
