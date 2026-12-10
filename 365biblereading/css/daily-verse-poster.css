@@ -214,3 +214,20 @@
   outline:0!important;
 }
 
+
+
+/* Match the homepage's Verse of the Day action row on the dashboard. */
+.daily-verse-social{display:flex!important;align-items:flex-start!important;justify-content:center!important;gap:clamp(22px,5vw,42px)!important;padding:14px 8px 5px!important;margin:0 auto!important;flex-wrap:nowrap!important}
+.daily-verse-action{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:5px!important;min-width:44px!important;position:relative!important}
+.daily-verse-social .daily-verse-action>button{appearance:none!important;-webkit-appearance:none!important;display:flex!important;align-items:center!important;justify-content:center!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;outline:none!important;background:transparent!important;box-shadow:none!important;color:var(--ink)!important;cursor:pointer;-webkit-tap-highlight-color:transparent!important;transition:none!important}
+.daily-verse-social .daily-verse-action>button:hover,.daily-verse-social .daily-verse-action>button:active,.daily-verse-social .daily-verse-action>button:focus,.daily-verse-social .daily-verse-action>button:focus-visible{background:transparent!important;box-shadow:none!important;outline:none!important;transform:none!important}
+.daily-verse-social .daily-verse-action>button svg{display:block;width:23px!important;height:23px!important;stroke:currentColor!important;fill:none!important;stroke-width:1.9!important}
+.daily-verse-social .daily-verse-action>button.active{color:var(--blue)!important}
+.daily-verse-social .daily-verse-action>button.active svg{fill:currentColor!important}
+.daily-verse-action-count,.daily-verse-action-label{display:block!important;min-height:15px!important;color:var(--muted)!important;font-size:11px!important;line-height:1.2!important;font-weight:600!important;text-align:center!important;font-variant-numeric:tabular-nums}
+.daily-verse-action-label{font-weight:500!important}
+:root[data-theme="dark"] .daily-verse-social .daily-verse-action>button{color:#e7c49f!important}
+:root[data-theme="dark"] .daily-verse-social .daily-verse-action>button.active{color:#e7a96c!important}
+:root[data-theme="dark"] .daily-verse-action-count,:root[data-theme="dark"] .daily-verse-action-label{color:#c7b7a5!important}
+.daily-verse-more-menu{bottom:48px!important}
+@media(max-width:700px){.daily-verse-social{gap:clamp(22px,5vw,42px)!important;padding:14px 8px 5px!important}}
