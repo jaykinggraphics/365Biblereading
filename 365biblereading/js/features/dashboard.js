@@ -16,9 +16,9 @@ const TRANSLATIONS = [
   'NIV',
   'CEV',
   'WEB',
-  'Yoruba',
-  'Igbo',
-  'Hausa'
+  'YORUBA',
+  'IGBO',
+  'HAUSA'
 ];
 
 let currentUser = null;
@@ -371,8 +371,8 @@ function renderDashboardVerseActions(){
  $('dailyVerseCommentsToggle').addEventListener('click',()=>{openVerseModal();const area=$('verseCommentArea');if(area)area.hidden=false;});
  $('dailyVerseShare').addEventListener('click',shareDashboardVersePoster);
  $('dailyVerseMore').addEventListener('click',()=>{const menu=$('dailyVerseMoreMenu');menu.classList.toggle('show');$('dailyVerseMore').setAttribute('aria-expanded',String(menu.classList.contains('show')));});
- $('readFullDailyVerse').addEventListener('click',()=>{ $('dailyVerseMoreMenu').classList.remove('show');openVerseModal();readFullDailyVerse();});
- $('compareDailyVerse').addEventListener('click',()=>{ $('dailyVerseMoreMenu').classList.remove('show');compareDailyVerseVersions();});
+ $('readFullDailyVerse').addEventListener('click',()=>{ $('dailyVerseMoreMenu').classList.remove('show');$('dailyVerseMore').setAttribute('aria-expanded','false');openVerseModal();readFullDailyVerse();});
+ $('compareDailyVerse').addEventListener('click',()=>{ $('dailyVerseMoreMenu').classList.remove('show');$('dailyVerseMore').setAttribute('aria-expanded','false');compareDailyVerseVersions();});
 }
 async function loadArtwork(sb, date) {
   const { data, error } = await sb
@@ -705,6 +705,11 @@ function closeVerseModal() {
 
   modal.classList.remove('is-open');
   modal.setAttribute('aria-hidden', 'true');
+  document.querySelector('.verse-preview-panel')?.classList.remove('is-reading-full');
+  const heading = $('versePreviewHeading');
+  if (heading) heading.textContent = 'Bible Verse of the Day';
+  const fullHeading = $('verseFullText')?.querySelector('h3');
+  if (fullHeading) fullHeading.hidden = false;
 
   document.body.classList.remove('daily-verse-modal-open');
 
@@ -770,6 +775,8 @@ async function compareDailyVerseVersions() {
 
   container.innerHTML =
     '<p>Loading Bible translations...</p>';
+
+  const translationNames = { KJV: 'King James Version', NKJV: 'New King James Version', NIV: 'New International Version', CEV: 'Contemporary English Version', WEB: 'World English Bible', YORUBA: 'Yoruba Bible', IGBO: 'Igbo Bible', HAUSA: 'Hausa Bible' };
 
   const results = await Promise.all(
     TRANSLATIONS.map(async key => {
@@ -840,6 +847,14 @@ async function readFullDailyVerse() {
     panel.classList.add('is-open');
   }
 
+  const previewPanel = document.querySelector('.verse-preview-panel');
+  previewPanel?.classList.add('is-reading-full');
+  const modalHeading = $('versePreviewHeading');
+  if (modalHeading) modalHeading.textContent = `Read ${currentVerse.chapterReference || 'Bible chapter'}`;
+  const modal = firstElement('versePreviewModal', 'dailyVerseModal');
+  const moreMenu = firstElement('verseMoreMenu', 'dailyVerseMoreMenu');
+  if (moreMenu) moreMenu.hidden = true;
+
   const versionKey = String(
     currentVerse.translation || DEFAULT_TRANSLATION
   ).trim();
@@ -862,15 +877,9 @@ async function readFullDailyVerse() {
     currentVerse.chapterReference || currentVerse.reference || 'Daily reading';
 
   const heading = panel?.querySelector('h3');
+  if (heading) heading.hidden = true;
 
-  if (heading) {
-    heading.textContent = `Read ${chapterReference}`;
-  }
-
-  setText(
-    'verseFullTextReference',
-    `${chapterReference} · ${versionLabel}`
-  );
+  setText('verseFullTextReference', `${chapterReference} · ${versionLabel}`);
 
   content.innerHTML =
     '<p class="verse-full-text-loading">Loading the full chapter...</p>';
@@ -994,6 +1003,14 @@ async function shareDashboardVersePoster(){
 /* Connect verse buttons */
 
 function setupVerseInteractions() {
+  document.addEventListener('click', event => {
+    const menu = $('dailyVerseMoreMenu');
+    const button = $('dailyVerseMore');
+    if (!menu || !button || menu.contains(event.target) || button.contains(event.target)) return;
+    menu.classList.remove('show');
+    button.setAttribute('aria-expanded', 'false');
+  });
+
   const openButton = firstElement(
     'dashboardVerseOpen',
     'openDailyVerse'
