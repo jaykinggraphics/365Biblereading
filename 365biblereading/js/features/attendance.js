@@ -1,6 +1,7 @@
 
 import { getSupabase } from '../supabase.js';
 import { toast, friendlyAuthError } from '../helpers.js';
+import { getStudyDetails } from '../bible/reading-plan.js';
 
 const TIME_ZONE = 'Africa/Lagos';
 
