@@ -366,7 +366,7 @@ function renderDashboardVerseActions(){
  const card=$('dashboardVerseCard');if(!card||card.querySelector('.daily-verse-social'))return;
  const actions=document.createElement('div');actions.className='daily-verse-social';
  actions.innerHTML='<div class="daily-verse-action"><button type="button" id="dailyVerseLike" aria-label="Like this verse">♡</button><span class="daily-verse-action-count" id="dailyVerseLikeCount">0</span><span class="daily-verse-action-label">Like</span></div><div class="daily-verse-action"><button type="button" id="dailyVerseCommentsToggle" aria-label="Comment on this verse">◯</button><span class="daily-verse-action-count" id="dailyVerseCommentCount">0</span><span class="daily-verse-action-label">Comment</span></div><div class="daily-verse-action"><button type="button" id="dailyVerseShare" aria-label="Share this verse">↗</button><span class="daily-verse-action-count" id="dailyVerseShareCount">0</span><span class="daily-verse-action-label">Share</span></div><div class="daily-verse-action daily-verse-more"><button type="button" id="dailyVerseMore" aria-label="More verse options" aria-expanded="false">•••</button><span class="daily-verse-action-count">&nbsp;</span><span class="daily-verse-action-label">More</span><div class="daily-verse-more-menu" id="dailyVerseMoreMenu"><button type="button" id="readFullDailyVerse">Read full chapter</button><button type="button" id="compareDailyVerse">Compare versions</button></div></div>';
- card.appendChild(actions);$('dailyVerseCommentsToggle')?.addEventListener('click',toggleComments);$('dailyVerseShare')?.addEventListener('click',shareDailyVerse);$('dailyVerseMore')?.addEventListener('click',toggleMoreMenu);$('readFullDailyVerse')?.addEventListener('click',readFullDailyVerse);$('compareDailyVerse')?.addEventListener('click',compareDailyVerseVersions);
+ card.appendChild(actions);$('dailyVerseLike')?.addEventListener('click',async()=>{try{await toggleDailyVerseLike();}catch(error){toast(friendlyAuthError(error));}});$('dailyVerseCommentsToggle')?.addEventListener('click',toggleComments);$('dailyVerseShare')?.addEventListener('click',shareDailyVerse);$('dailyVerseMore')?.addEventListener('click',toggleMoreMenu);$('readFullDailyVerse')?.addEventListener('click',readFullDailyVerse);$('compareDailyVerse')?.addEventListener('click',compareDailyVerseVersions);
 }
 async function loadArtwork(sb, date) {
   const { data, error } = await sb
@@ -447,34 +447,18 @@ async function loadDailyVerseLikes(sb) {
     row => row.user_id === currentUser.id
   );
 
-  const button = firstElement(
-    'verseLikeButton',
-    'dailyVerseLike'
-  );
-
-  const count = firstElement(
-    'verseLikeCount',
-    'dailyVerseLikeCount'
-  );
-
-  if (button) {
+  const buttons = [$('verseLikeButton'), $('dailyVerseLike')].filter(Boolean);
+  buttons.forEach(button => {
     button.classList.toggle('active', mine);
     button.setAttribute('aria-pressed', String(mine));
-
     if (button.id === 'dailyVerseLike') {
-      button.innerHTML =
-        `${mine ? '♥' : '♡'} <span id="dailyVerseLikeCount">${rows.length}</span> Like`;
+      button.innerHTML = `${mine ? '♥' : '♡'} <span id="dailyVerseLikeCount">${rows.length}</span>`;
     }
-  }
-
-  const updatedCount = firstElement(
-    'verseLikeCount',
-    'dailyVerseLikeCount'
-  );
-
-  if (updatedCount) {
-    updatedCount.textContent = rows.length;
-  }
+  });
+  ['verseLikeCount', 'dailyVerseLikeCount'].forEach(id => {
+    const count = $(id);
+    if (count) count.textContent = rows.length;
+  });
 }
 
 async function toggleDailyVerseLike() {
