@@ -26,7 +26,7 @@ const clean = v => String(v).replace(/[{}<>]/g, '');
 function declarations(map) {
   return Object.entries(map || {})
     .filter(([, v]) => v !== '' && v != null)
-    .map(([k, v]) => `${kebab(k)}:${clean(v)}`)
+    .map(([k, v]) => `${kebab(k)}:${clean(v)} !important`)
     .join(';');
 }
 
