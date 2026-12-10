@@ -88,12 +88,64 @@ async function loadVerseBackground() {
 }
 
 
+
+async function loadAdminHomepageHeroImage() {
+    try {
+        const sb = await getSupabase();
+        const { data, error } = await sb.from('daily_word_site_settings')
+            .select('setting_value').eq('setting_key', 'homepage_hero_image_url').maybeSingle();
+        if (error) throw error;
+        if (data?.setting_value) {
+            document.querySelectorAll('[data-homepage-hero-image]').forEach(img => {
+                img.src = data.setting_value;
+            });
+        }
+    } catch (error) {
+        console.warn('Using the default homepage hero image:', error.message);
+    }
+}
+
+function startHomepageInactivityGuard(sb) {
+    const key = 'dailyword_last_activity_v1';
+    const limit = 3 * 60 * 60 * 1000;
+    let timer = null;
+    const path = location.pathname;
+    const privatePage = path.includes('/pages/') || path.includes('/auth/');
+    const logoutIfIdle = async () => {
+        if (Date.now() - Number(localStorage.getItem(key) || 0) < limit) return false;
+        await sb.auth.signOut({ scope: 'local' });
+        if (privatePage) location.replace(path.includes('/auth/') ? 'login.html' : 'login.html');
+        return true;
+    };
+    const arm = async () => {
+        clearTimeout(timer);
+        const remaining = limit - (Date.now() - Number(localStorage.getItem(key) || Date.now()));
+        if (remaining <= 0) { await logoutIfIdle(); return; }
+        timer = setTimeout(logoutIfIdle, remaining);
+    };
+    const activity = () => { localStorage.setItem(key, String(Date.now())); arm(); };
+    const events = ['pointerdown','pointermove','keydown','scroll','touchstart','click','input','change'];
+    events.forEach(name => document.addEventListener(name, activity, {passive:true}));
+    window.addEventListener('storage', event => { if (event.key === key) arm(); });
+    sb.auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_IN' && session?.user) activity();
+        if (event === 'SIGNED_OUT') clearTimeout(timer);
+    });
+    (async () => {
+        const { data } = await sb.auth.getSession();
+        if (!data.session) return;
+        if (!localStorage.getItem(key)) localStorage.setItem(key, String(Date.now()));
+        if (!(await logoutIfIdle())) arm();
+    })();
+}
+
 async function getSupabase() {
     if (supabaseClient) return supabaseClient;
 
     await loadSupabaseLibrary();
 
     supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    startHomepageInactivityGuard(supabaseClient);
     return supabaseClient;
 }
 
@@ -2675,6 +2727,7 @@ async function checkHomepageSession() {
             ?.addEventListener('click', performLogout);
     }
 
+    if (session) startHomepageInactivityGuard(sb);
     setupTheme();
     return session;
 }
@@ -3299,6 +3352,7 @@ async function handleCommunityOwnerAction(button) {
 
 async function startHomepage() {
     setupTheme();
+    loadAdminHomepageHeroImage();
 
     document.addEventListener('click', handleCommunityAction);
 
