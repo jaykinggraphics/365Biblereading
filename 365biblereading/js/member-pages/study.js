@@ -428,8 +428,15 @@ async function loadDailyChapterStudy() {
     const passage=await fetchChapterData(details.chapter,'KJV');
     currentPassage=passage;
     const sb=await getSupabase();
-    const {data:lesson,error}=await sb.from('daily_studies').select('*').eq('study_date',details.studyDate).eq('published',true).maybeSingle();
+    const {data:lessonData,error}=await sb.from('daily_studies').select('*').eq('study_date',details.studyDate).eq('published',true).maybeSingle();
     if(error)throw error;
+    let lesson=lessonData;
+    if(!lesson){
+      const result=await sb.functions.invoke('daily-content',{body:{action:'generate_study',studyDate:details.studyDate,chapterReference:details.chapter,verses:passage.verses}});
+      if(result.error)throw new Error(result.error.message||'Automatic Bible study could not be prepared.');
+      if(result.data?.error)throw new Error(result.data.error);
+      lesson=result.data?.content||null;
+    }
     renderPublishedLesson(passage,lesson);
   }catch(error){
     target.textContent=error.message||'Unable to load today’s Bible study.';
