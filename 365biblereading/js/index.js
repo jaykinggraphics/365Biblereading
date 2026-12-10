@@ -116,25 +116,29 @@ function setHomepageHeroImage(url) {
     })));
 }
 
+
 function applyHomepageHeroConfig(config = {}) {
-    const hero = document.querySelector('.public-hero');
-    if (!hero) return;
-    const set = (selector, value) => { const el = document.querySelector(selector); if (el && value != null) el.textContent = value; };
-    set('[data-home-hero-kicker]', config.kicker);
-    set('[data-home-hero-heading]', config.heading);
-    set('[data-home-hero-description]', config.description);
-    set('[data-home-hero-button-text]', config.buttonText);
-    const button = document.querySelector('[data-home-hero-button]');
-    if (button) {
-        if (config.buttonUrl) button.href = config.buttonUrl;
-        if (config.buttonBg) button.style.backgroundColor = config.buttonBg;
-        if (config.buttonColor) button.style.color = config.buttonColor;
-    }
-    if (config.align) { hero.style.setProperty('--hero-text-align', config.align); hero.dataset.align = config.align; }
-    if (config.position) hero.dataset.position = config.position;
-    if (config.headingSize) hero.style.setProperty('--hero-heading-size', config.headingSize + 'px');
-    if (config.descriptionSize) hero.style.setProperty('--hero-description-size', config.descriptionSize + 'px');
-    if (config.overlay != null) { const opacity = Math.max(0, Math.min(95, Number(config.overlay))) / 100; hero.style.setProperty('--hero-overlay-opacity', opacity); hero.style.setProperty('--hero-overlay-mid', opacity * .82); hero.style.setProperty('--hero-overlay-low', opacity * .48); }
+ const hero=document.querySelector('.public-hero');if(!hero)return;
+ const set=(selector,value)=>{const el=hero.querySelector(selector);if(el&&value!=null)el.textContent=value;};
+ set('[data-home-hero-kicker]',config.kicker);set('[data-home-hero-heading]',config.heading);set('[data-home-hero-description]',config.description);set('[data-home-hero-button-text]',config.buttonText);
+ const image=hero.querySelector('.public-image');
+ if(image&&config.overlay!=null)image.style.setProperty('--homepage-image-overlay',String(Math.max(0,Math.min(95,Number(config.overlay)))/100));
+ const id='homepage-hero-admin-responsive-style';
+ let style=document.getElementById(id);if(!style){style=document.createElement('style');style.id=id;document.head.appendChild(style);}
+ const cssFor=s=>{
+  if(!s)return '';
+  const rule=(sel,props)=>sel+'{'+props+'}';
+  const props=(o,keys)=>keys.filter(([k])=>o[k]!=null).map(([k,v])=>k+':'+v).join(';');
+  return rule('.public-hero .public-copy',props(s,[['text-align',s.align]]))+
+   rule('.public-hero .public-copy h1',props(s,[['color',s.headingColor],['font-size',s.headingSize+'px'],['font-weight',s.headingWeight],['max-width',s.headingWidth+'%'],['line-height',s.headingLineHeight],['min-height',s.headingMinHeight+'px']]))+
+   rule('.public-hero .public-copy>p',props(s,[['color',s.descriptionColor],['font-size',s.descriptionSize+'px']]))+
+   rule('.public-hero .public-copy .eyebrow',props(s,[['color',s.kickerColor]]))+
+   rule('.public-hero .public-copy .primary-btn',props(s,[['background-color',s.buttonBg],['color',s.buttonColor]]));
+ };
+ const styles=config.styles||{};
+ style.textContent=(styles.all?cssFor(styles.all):'')+
+  (styles.desktop?'@media(min-width:701px){'+cssFor(styles.desktop)+'}':'')+
+  (styles.mobile?'@media(max-width:700px){'+cssFor(styles.mobile)+'}':'');
 }
 async function loadAdminHomepageHeroImage() {
     const images = [...document.querySelectorAll('[data-homepage-hero-image]')];
