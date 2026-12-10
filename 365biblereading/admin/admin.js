@@ -107,7 +107,7 @@ async function loadRecords(){const uid=$('recordsUser').value.trim();$('notesBod
 
 
 const HERO_DEFAULTS={
- homepageHero:{kicker:'A 365-DAY JOURNEY THROUGH SCRIPTURE',heading:"Grow deeper in God's Word, one day at a time.",description:'Make space for Scripture every day. Read a chapter, understand its message, reflect honestly and grow alongside a community of fellow readers.',buttonText:'Create your account',overlay:19,award:{heading:'Award of Excellence',description:'In recognition of your outstanding contribution to the growth and development of the Church of God.',align:'left',textColor:'#ffffff',headingSize:32,headingWeight:800,textWidth:92,textHeight:0,descriptionSize:15,overlayColor:'#4b210b',overlayOpacity:58,blendMode:'multiply',position:'bottom',padding:30},styles:{all:{align:'left',headingColor:'#26170f',headingSize:58,headingWeight:800,headingWidth:100,headingLineHeight:1.12,headingMinHeight:0,descriptionColor:'#74675b',descriptionSize:16,descriptionWeight:400,descriptionWidth:100,descriptionLineHeight:1.8,kickerColor:'#78370f',buttonBg:'#873b13',buttonColor:'#fffaf2'}}},
+ homepageHero:{kicker:'A 365-DAY JOURNEY THROUGH SCRIPTURE',heading:"Grow deeper in God's Word, one day at a time.",description:'Make space for Scripture every day. Read a chapter, understand its message, reflect honestly and grow alongside a community of fellow readers.',buttonText:'Create your account',secondaryButtonText:'I already have an account',overlay:19,award:{heading:'Award of Excellence',description:'In recognition of your outstanding contribution to the growth and development of the Church of God.',align:'left',textColor:'#ffffff',headingSize:32,headingWeight:800,textWidth:92,textHeight:0,descriptionSize:15,overlayColor:'#4b210b',overlayOpacity:58,blendMode:'multiply',position:'bottom',padding:30},styles:{all:{align:'left',headingColor:'#26170f',headingSize:58,headingWeight:800,headingWidth:100,headingLineHeight:1.12,headingMinHeight:0,descriptionColor:'#74675b',descriptionSize:16,descriptionWeight:400,descriptionWidth:100,descriptionLineHeight:1.8,kickerColor:'#78370f',buttonBg:'#873b13',buttonColor:'#fffaf2'}}},
  dashboardHero:{kicker:'YOUR DAILY ENCOUNTER',heading:'Grow deeper\nin the Word.',description:"Today's reading is waiting for you. Take a moment, be still, and let Scripture speak.",buttonText:'Explore Bible study',overlay:94,styles:{all:{align:'left',headingColor:'#ffffff',headingSize:27,headingWeight:800,headingWidth:100,headingLineHeight:1.15,headingMinHeight:0,descriptionColor:'#f5e7d2',descriptionSize:15,descriptionWeight:400,descriptionWidth:100,descriptionLineHeight:1.8,kickerColor:'#f5e7d2',buttonBg:'#fffdfa',buttonColor:'#4b210b'}}}
 };
 
@@ -143,7 +143,7 @@ function fillHeroElements(key,config={}){
  for(const [name,defaults] of Object.entries(HERO_ELEMENT_DEFAULTS[key])){
   const item={...defaults,...(config[name]||{})};
   for(const prop of Object.keys(defaults)){
-   const suffix=prop[0].toUpperCase()+prop.slice(1),el=$(key+name[0].toUpperCase()+name.slice(1)+suffix);
+   const suffix=prop[0].toUpperCase()+prop.slice(1),base=key+(name==='primaryButton'?'PrimaryButton':name==='secondaryButton'?'SecondaryButton':name[0].toUpperCase()+name.slice(1)),el=$(base+suffix);
    if(el)el.value=item[prop]??defaults[prop];
   }
  }
@@ -165,7 +165,7 @@ function writeHeroStyle(key,style={}){
 }
 function fillHeroForm(key,value){
  const d={...HERO_DEFAULTS[key],...(value||{})};
- for(const prop of ['kicker','heading','description','buttonText'])$(key+prop[0].toUpperCase()+prop.slice(1)).value=d[prop]??'';
+ for(const prop of ['kicker','heading','description','buttonText','secondaryButtonText']){const el=$(key+prop[0].toUpperCase()+prop.slice(1));if(el)el.value=d[prop]??'';}
  const styles={...HERO_DEFAULTS[key].styles,...(d.styles||{})};
  const target=$(key+'Target')?.value||'all';
  writeHeroStyle(key,styles[target]||styles.all||{});
@@ -173,8 +173,13 @@ function fillHeroForm(key,value){
  $(key+'Overlay').value=d.overlay??HERO_DEFAULTS[key].overlay;
  if(key==='homepageHero'){
   const a={...HERO_DEFAULTS.homepageHero.award,...(d.award||{})};
-  const awardFields={Heading:'heading',Description:'description',Align:'align',TextColor:'textColor',HeadingSize:'headingSize',HeadingWeight:'headingWeight',TextWidth:'textWidth',TextHeight:'textHeight',DescriptionSize:'descriptionSize',OverlayColor:'overlayColor',OverlayOpacity:'overlayOpacity',BlendMode:'blendMode',Position:'position',Padding:'padding'};
-  for(const [suffix,prop] of Object.entries(awardFields)){const el=$('homepageHeroAward'+suffix);if(el)el.value=a[prop]??'';}
+  const setAward=(id,value)=>{const el=$(id);if(el)el.value=value??'';};
+  setAward('homepageHeroAwardHeading',a.heading);
+  setAward('homepageHeroAwardDescription',a.description);
+  const hs={align:a.align||'left',color:a.textColor||'#ffffff',size:a.headingSize||32,weight:a.headingWeight||800,width:a.textWidth||92,lineHeight:1.12,...(a.headingStyle||{})};
+  const ds={align:a.align||'left',color:a.textColor||'#ffffff',size:a.descriptionSize||15,weight:500,width:a.textWidth||92,lineHeight:1.6,...(a.descriptionStyle||{})};
+  for(const [suffix,prop] of Object.entries({Align:'align',Color:'color',Size:'size',Weight:'weight',Width:'width',LineHeight:'lineHeight'})){setAward('homepageHeroAwardHeading'+suffix,hs[prop]);setAward('homepageHeroAwardDescription'+suffix,ds[prop]);}
+  for(const [suffix,prop] of Object.entries({OverlayColor:'overlayColor',OverlayOpacity:'overlayOpacity',TextWidth:'textWidth',TextHeight:'textHeight',BlendMode:'blendMode',Position:'position',Padding:'padding'}))setAward('homepageHeroAward'+suffix,a[prop]);
  }
  heroValuesCache[key]=d;
 }
@@ -190,26 +195,11 @@ async function loadHeroManager(key){
 }
 async function saveHeroSettings(key,event){
  event.preventDefault();
- const target=$(key+'Target').value||'all';
  const current=heroValuesCache[key]||HERO_DEFAULTS[key];
- const styles={...(current.styles||{})};
- const shared=styles.all||HERO_DEFAULTS[key].styles.all;
- if(target==='desktop'){
-  styles.mobile=styles.mobile||shared;
-  styles.desktop=readHeroStyle(key);
-  delete styles.all;
- }else if(target==='mobile'){
-  styles.desktop=styles.desktop||shared;
-  styles.mobile=readHeroStyle(key);
-  delete styles.all;
- }else{
-  styles.all=readHeroStyle(key);
-  delete styles.desktop;
-  delete styles.mobile;
- }
+ const styles=current.styles||HERO_DEFAULTS[key].styles;
  const value={...current,...{
   kicker:$(key+'Kicker').value,heading:$(key+'Heading').value,
-  description:$(key+'Description').value,buttonText:$(key+'ButtonText').value,
+  description:$(key+'Description').value,buttonText:$(key+'ButtonText').value,secondaryButtonText:$(key+'SecondaryButtonText')?.value||current.secondaryButtonText||'I already have an account',
   overlay:Number($(key+'Overlay').value),styles,elements:readHeroElements(key),
   ...(key==='homepageHero'?{award:{
    heading:$('homepageHeroAwardHeading').value,
@@ -263,10 +253,6 @@ async function publishHeroImage(key){
 }
 ['homepageHero','dashboardHero'].forEach(key=>{
  $(key+'Form').addEventListener('submit',e=>saveHeroSettings(key,e));
- $(key+'Target').addEventListener('change',()=>{
-  const styles=heroValuesCache[key]?.styles||HERO_DEFAULTS[key].styles;
-  writeHeroStyle(key,styles[$(key+'Target').value]||styles.all||{});
- });
  $(key+'File').addEventListener('change',async()=>{
   const file=$(key+'File').files?.[0];if(!file)return;
   if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024){$(key+'ImageStatus').textContent='Choose a JPG, PNG or WEBP image no larger than 8 MB.';$(key+'File').value='';return;}
