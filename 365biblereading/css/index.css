@@ -81,3 +81,34 @@
 :root[data-theme="dark"] .daily-feature-panel button {
     border-color: #6b4b35;
 }
+
+
+/* DAILY WORD — private pre-launch preview presentation */
+.public-verse-card .prelaunch-message{
+  display:block;
+  max-width:720px;
+  margin:12px 0 2px;
+  color:var(--muted);
+  font-size:16px;
+  font-weight:500;
+  line-height:1.75;
+}
+
+/* Keep the illustration in charge: no heavy brown/cream wash over the SVG. */
+.daily-verse-preview,
+.daily-poster-full,
+.daily-poster-dark,
+.daily-poster-light{
+  background-image:linear-gradient(rgba(8,10,14,.06),rgba(8,10,14,.06)),var(--daily-poster-background)!important;
+  background-position:center!important;
+  background-size:cover!important;
+}
+.daily-poster-quote{
+  font-size:clamp(16px,2.1vw,22px)!important;
+  line-height:1.45!important;
+  text-shadow:0 2px 12px rgba(0,0,0,.28);
+}
+.daily-poster-full .daily-poster-quote{
+  font-size:clamp(17px,3vw,22px)!important;
+  line-height:1.45!important;
+}
