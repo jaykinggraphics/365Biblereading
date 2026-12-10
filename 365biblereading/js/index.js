@@ -130,7 +130,7 @@ function applyHomepageHeroConfig(config = {}) {
         if (config.buttonBg) button.style.backgroundColor = config.buttonBg;
         if (config.buttonColor) button.style.color = config.buttonColor;
     }
-    if (config.align) hero.style.setProperty('--hero-text-align', config.align);
+    if (config.align) { hero.style.setProperty('--hero-text-align', config.align); hero.dataset.align = config.align; }
     if (config.position) hero.dataset.position = config.position;
     if (config.headingSize) hero.style.setProperty('--hero-heading-size', config.headingSize + 'px');
     if (config.descriptionSize) hero.style.setProperty('--hero-description-size', config.descriptionSize + 'px');
