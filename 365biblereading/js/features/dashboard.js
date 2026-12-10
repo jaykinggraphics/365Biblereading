@@ -569,6 +569,7 @@ async function loadDailyVerseComments(sb) {
   if (error) throw error;
 
   const comments = data || [];
+  if ($('dailyVerseCommentCount')) $('dailyVerseCommentCount').textContent = comments.length;
 
   if (!comments.length) {
     list.innerHTML = `
