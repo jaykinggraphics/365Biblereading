@@ -280,7 +280,7 @@ function getLagosDate() {
 function todayPlanReference() {
     const today = getLagosDate();
 
-    if (today.year !== 2027) return 'Genesis 1'; // Used only by the private pre-launch preview.
+    if (today.year !== 2027) return isPrivatePreviewMode ? 'Genesis 1' : null;
 
     const dayOfYear = Math.floor(
         (
