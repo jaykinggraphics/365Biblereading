@@ -44,6 +44,44 @@ function createDailyVersePoster({
 }
 
 
+/* One artwork selector shared by the homepage and dashboard. */
+function getDailyVersePosterSvgDataUrl({ dateKey, chapterReference } = {}) {
+  try {
+    if (!window.VerseBG ||
+        typeof window.VerseBG.entryForDay !== 'function' ||
+        typeof window.VerseBG.svg !== 'function') return null;
+
+    const parts = String(dateKey || '').split('-').map(Number);
+    const year = parts[0], month = parts[1], day = parts[2];
+    let dayNumber = 1;
+
+    if (year === 2027 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      dayNumber = Math.floor(
+        (Date.UTC(year, month - 1, day) - Date.UTC(2027, 0, 1)) / 86400000
+      ) + 1;
+    }
+    if (dayNumber < 1 || dayNumber > 365) return null;
+
+    const expected = String(chapterReference || '').trim();
+    if (!expected) return null;
+    const entry = expected.toLowerCase() === 'genesis 1'
+      ? window.VerseBG.entryForDay(1)
+      : window.VerseBG.entryForDay(dayNumber);
+
+    if (!entry || String(entry.ref).trim() !== expected) {
+      console.warn('Daily Word illustration plan mismatch:', entry?.ref, expected);
+      return null;
+    }
+
+    const scene = expected.toLowerCase() === 'genesis 1' ? 'light' : entry.scene;
+    const svg = window.VerseBG.svg(scene, { width: 2160, height: 2700 });
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  } catch (error) {
+    console.warn('Daily Word SVG poster background:', error);
+    return null;
+  }
+}
+
 /* Shared action row used by the public homepage and signed-in dashboard. */
 function createDailyVerseActions() {
   const actions = document.createElement('div');
