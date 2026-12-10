@@ -466,7 +466,7 @@ async function loadDashboardHeroSettings(sb) {
   const imageUrl=settings.get('dashboard_hero_image_url');
   const config=JSON.parse(settings.get('dashboard_hero_config')||'{}');
   const image=hero.querySelector('.hero-image');
-  const overlay=Math.max(0,Math.min(95,Number(config.overlay??94)))/100;
+  const overlay=Math.max(0,Math.min(95,Number(config.styles?(config.overlay??94):94)))/100;
   if(image){
    const fallback='https://images.unsplash.com/photo-1504052434569-70ad5836ab65?w=1200&auto=format&fit=crop&q=85';
    const url=(imageUrl||fallback).replace(/["\\]/g,'');
