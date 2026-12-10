@@ -195,7 +195,16 @@ async function loadDailyQuizzes(){
  }catch(e){body.innerHTML='<tr><td colspan="6">'+esc(e.message)+'</td></tr>';}
 }
 $('quizDate').addEventListener('change',loadQuizEditor);
-$('quizQuestionCount').addEventListener('change',()=>buildQuizQuestionFields(readQuizQuestionFields()));
+$('quizQuestionCount').addEventListener('change',()=>{
+ const existing=[...document.querySelectorAll('[data-q-prompt]')].map((el,i)=>({
+  question:el.value,
+  options:[...document.querySelectorAll('[data-q-option="'+i+'"]')].sort((a,b)=>Number(a.dataset.optionIndex)-Number(b.dataset.optionIndex)).map(x=>x.value),
+  correct:Number($('[data-q-correct="'+i+'"]').value),
+  explanation:$('[data-q-explanation="'+i+'"]').value,
+  reference:$('[data-q-reference="'+i+'"]').value
+ }));
+ buildQuizQuestionFields(existing);
+});
 $('loadDailyQuiz').addEventListener('click',loadQuizEditor);
 $('dailyQuizForm').addEventListener('submit',async e=>{
  e.preventDefault();const date=$('quizDate').value,details=studyPlanForDate(date);if(!details?.chapter){notice('Choose a valid date in the 2027 reading plan.',true);return;}
