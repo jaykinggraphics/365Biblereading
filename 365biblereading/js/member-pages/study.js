@@ -388,8 +388,7 @@ function renderPublishedLesson(passage, lesson) {
   const overview=document.getElementById('dailyChapterOverview');
   if(overview){
     overview.innerHTML='<p class="reading-reference">'+escapeHTML(passage.reference)+' · '+passage.verses.length+' verses</p>'+
-      (lesson?.introduction?'<p>'+escapeHTML(lesson.introduction).replace(/\n/g,'<br>')+'</p>':'')+
-      (lesson?.background?'<p>'+escapeHTML(lesson.background).replace(/\n/g,'<br>')+'</p>':'');
+      (lesson?.introduction?'<p>'+escapeHTML(lesson.introduction).replace(/\n/g,'<br>')+'</p>':'');
   }
   const key=document.getElementById('dailyKeyVerse');
   const ref=document.getElementById('dailyKeyVerseReference');
