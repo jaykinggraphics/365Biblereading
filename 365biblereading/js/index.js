@@ -839,7 +839,7 @@ function applyDailyPosterAppearance(appearance, poster = null) {
  * Chapters not yet curated temporarily use the editorial fallback below.
  */
 const CURATED_KEY_VERSES = Object.freeze({
-    'Genesis 1': 27
+    'Genesis 1': 3
 });
 
 function selectKeyVerse(verses, chapterReference = '') {
