@@ -215,125 +215,44 @@ export function buildChapterQuiz(passage) {
    LOAD DAILY QUIZ
    ========================================================= */
 
+
 export async function loadDailyQuiz() {
-
   const loading = getElement('quizLoading');
-
   const form = getElement('quizForm');
-
   if (!form) return;
-
   form.hidden = true;
-
-  if (loading) {
-
-    loading.hidden = false;
-
-    loading.textContent = 'Preparing your Bible quiz...';
-
-  }
-
+  if (loading) { loading.hidden = false; loading.textContent = 'Loading today’s chapter-specific quiz...'; }
   try {
-
-    const {
-      chapter: reference
-    } = getStudyDetails();
-
-    const passage = await fetchChapterData(
-      reference,
-      'KJV'
-    );
-
-    activeQuizQuestions = buildChapterQuiz(passage);
-
-    if (!activeQuizQuestions.length) {
-      throw new Error('No quiz questions could be generated.');
+    const details = getStudyDetails();
+    const { sb } = await getCurrentUser();
+    const { data: saved, error } = await sb.from('daily_quizzes').select('*').eq('quiz_date', details.studyDate).eq('published', true).maybeSingle();
+    if (error) throw error;
+    let quiz = saved;
+    if (!quiz) {
+      const passage = await fetchChapterData(details.chapter, 'KJV');
+      const result = await sb.functions.invoke('daily-content', { body: { action: 'generate_quiz', studyDate: details.studyDate, chapterReference: details.chapter, verses: passage.verses } });
+      if (result.error) throw new Error(result.error.message || 'The automatic Bible quiz could not be prepared.');
+      if (result.data?.error) throw new Error(result.data.error);
+      quiz = result.data?.content || null;
     }
-
-
-    form.innerHTML = activeQuizQuestions.map(
-      (question, index) => `
-
-        <fieldset class="card question">
-
-          <div class="question-prompt"><b>
-              ${String(index + 1).padStart(2, '0')}.
-            </b>
-
-            ${escapeHTML(question.question)}</div>
-
-          ${question.options.map(
-            (answer, optionIndex) => `
-
-              <label class="answer-option">
-
-                <input
-                  type="radio"
-                  name="q${index}"
-                  value="${optionIndex}"
-                  required
-                >
-
-                <span class="answer-letter">
-                  ${'ABCD'[optionIndex]}
-                </span>
-
-                <span class="answer-text">
-                  ${escapeHTML(answer)}
-                </span>
-
-              </label>
-
-            `
-          ).join('')}
-
-          <small
-            class="answer-ref"
-            data-correct="${question.correct}"
-            data-reference="${escapeAttribute(question.reference)}"
-          ></small>
-
-        </fieldset>
-
-      `
-    ).join('') + `
-
-      <button
-        class="primary-btn submit-quiz"
-        type="submit"
-        id="submitQuizButton"
-      >
-        Submit my answers
-      </button>
-
-    `;
-
-
+    activeQuizQuestions = Array.isArray(quiz?.questions) ? quiz.questions : [];
+    if (![10,20].includes(activeQuizQuestions.length)) throw new Error('Today’s quiz is not ready yet. Please check back shortly.');
+    form.innerHTML = activeQuizQuestions.map((question, index) => `
+      <fieldset class="card question">
+        <div class="question-prompt"><b>${String(index + 1).padStart(2, '0')}.</b> ${escapeHTML(question.question)}</div>
+        ${question.options.map((answer, optionIndex) => `
+          <label class="answer-option"><input type="radio" name="q${index}" value="${optionIndex}" required><span class="answer-letter">${'ABCD'[optionIndex]}</span><span class="answer-text">${escapeHTML(answer)}</span></label>`).join('')}
+        <small class="answer-ref" data-correct="${question.correct}" data-reference="${escapeAttribute(question.reference || details.chapter)}"></small>
+      </fieldset>`).join('') + `
+      <button class="primary-btn submit-quiz" type="submit" id="submitQuizButton">Submit my answers</button>`;
     form.hidden = false;
-
-    if (loading) {
-      loading.hidden = true;
-    }
-
+    if (loading) loading.hidden = true;
     quizSubmitting = false;
-
   } catch (error) {
-
     console.error('Daily quiz:', error);
-
-    if (loading) {
-
-      loading.hidden = false;
-
-      loading.textContent =
-        error.message || 'Unable to prepare this chapter quiz.';
-
-    }
-
+    if (loading) { loading.hidden = false; loading.textContent = error.message || 'Unable to prepare this chapter quiz.'; }
   }
-
 }
-
 
 /* =========================================================
    SAVE QUIZ ATTEMPT
