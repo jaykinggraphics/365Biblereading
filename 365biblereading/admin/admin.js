@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dateLabel=d=>d?new Date(d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'—';
 function notice(message,bad=false){$('notice').textContent=message;$('notice').classList.toggle('bad',bad);$('notice').hidden=false;window.scrollTo({top:0,behavior:'smooth'});}
-function setPage(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.page===page));$('pageTitle').textContent=({overview:'Overview',members:'Members',verse:'Verse of the Day',comments:'Daily comments',community:'Community',activity:'Reading & attendance',engagement:'Verse engagement',records:'Notes & quiz records'})[page]||'Overview';if(page==='overview')loadOverview();if(page==='members')loadMembers();if(page==='verse')loadVerses();if(page==='comments')loadComments();if(page==='community')loadCommunity();if(page==='activity')loadActivity();if(page==='engagement')loadEngagement();if(page==='records')loadRecords();}
+function setPage(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.page===page));$('pageTitle').textContent=({overview:'Overview',members:'Members',verse:'Verse of the Day',comments:'Daily comments',community:'Community',activity:'Reading & attendance',engagement:'Verse engagement',records:'Notes & quiz records',homepage:'Homepage image'})[page]||'Overview';if(page==='overview')loadOverview();if(page==='members')loadMembers();if(page==='verse')loadVerses();if(page==='comments')loadComments();if(page==='community')loadCommunity();if(page==='activity')loadActivity();if(page==='engagement')loadEngagement();if(page==='records')loadRecords();if(page==='homepage')loadHomepageImage();}
 async function adminFetch(action,payload={}){const {data,error}=await sb.functions.invoke('admin-users',{body:{action,...payload}});if(error)throw error;if(data?.error)throw new Error(data.error);return data;}
 async function checkAdmin(user){const {data,error}=await sb.from('daily_word_admins').select('role,active').eq('user_id',user.id).maybeSingle();if(error)throw error;if(!data||!data.active)throw new Error('This account is not authorised to access administration.');currentAdmin=user;currentRole=data.role;$('adminIdentity').textContent=user.email||'Administrator';$('adminRole').textContent=data.role==='super_admin'?'SUPER ADMIN':'ADMIN';}
 async function showApp(user){await checkAdmin(user);$('loginView').hidden=true;$('appView').hidden=false;$('todayLabel').textContent=new Intl.DateTimeFormat('en-NG',{dateStyle:'full',timeZone:'Africa/Lagos'}).format(new Date());setPage('overview');}
@@ -49,3 +49,43 @@ $('loadEngagement').addEventListener('click',()=>loadEngagement());
 async function loadEngagement(){const day=$('engagementDate').value;if(!day){notice('Choose a date first.',true);return;}const body=$('engagementBody');body.innerHTML='<tr><td colspan="5">Loading…</td></tr>';try{const [likes,shares,comments]=await Promise.all([sb.from('daily_verse_likes').select('id,user_id,verse_date,verse_reference,created_at').eq('verse_date',day).order('created_at',{ascending:false}),sb.from('daily_verse_shares').select('id,user_id,verse_date,verse_reference,created_at').eq('verse_date',day).order('created_at',{ascending:false}),sb.from('daily_verse_comments').select('id,user_id,verse_date,verse_reference,created_at,content').eq('verse_date',day).order('created_at',{ascending:false})]);for(const r of [likes,shares,comments])if(r.error)throw r.error;const idsComments=(comments.data||[]).map(x=>x.id);const cl=idsComments.length?await sb.from('daily_verse_comment_likes').select('comment_id').in('comment_id',idsComments):{data:[],error:null};if(cl.error)throw cl.error;$('dayLikes').textContent=(likes.data||[]).length;$('dayShares').textContent=(shares.data||[]).length;$('dayComments').textContent=(comments.data||[]).length;$('dayCommentLikes').textContent=(cl.data||[]).length;const rows=[...(likes.data||[]).map(x=>({...x,kind:'Liked the verse'})),...(shares.data||[]).map(x=>({...x,kind:'Shared the verse'})),...(comments.data||[]).map(x=>({...x,kind:'Commented: '+(x.content||'').slice(0,160)}))].sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));const ids=[...new Set(rows.map(x=>x.user_id).filter(Boolean))];const p=ids.length?await sb.from('profiles').select('id,full_name,username').in('id',ids):{data:[],error:null};if(p.error)throw p.error;const names=new Map((p.data||[]).map(x=>[x.id,x.username||x.full_name||x.id]));body.innerHTML=rows.map(x=>'<tr><td>'+esc(names.get(x.user_id)||(x.user_id?'Member':'Guest'))+'</td><td>'+esc(x.kind)+'</td><td>'+esc(x.verse_date||day)+'</td><td>'+esc(x.verse_reference||'—')+'</td><td>'+esc(dateLabel(x.created_at))+'</td></tr>').join('')||'<tr><td colspan="5">No engagement recorded for this date.</td></tr>';}catch(e){body.innerHTML='<tr><td colspan="5">'+esc(e.message)+'</td></tr>';notice('Engagement could not load: '+e.message,true);}}
 $('loadRecords').addEventListener('click',loadRecords);
 async function loadRecords(){const uid=$('recordsUser').value.trim();$('notesBody').innerHTML='<tr><td colspan="5">Loading…</td></tr>';$('quizBody').innerHTML='<tr><td colspan="6">Loading…</td></tr>';try{let nq=sb.from('notes').select('id,user_id,study_date,chapter_reference,content,updated_at').order('study_date',{ascending:false}).limit(300);let qq=sb.from('quiz_attempts').select('id,user_id,study_date,chapter_reference,total_questions,correct_answers,score,passed').order('study_date',{ascending:false}).limit(300);if(uid){nq=nq.eq('user_id',uid);qq=qq.eq('user_id',uid);}const [n,q]=await Promise.all([nq,qq]);if(n.error)throw new Error('Notes: '+n.error.message);if(q.error)throw new Error('Quiz attempts: '+q.error.message);$('notesTotal').textContent=(n.data||[]).length+' records';$('quizTotal').textContent=(q.data||[]).length+' attempts';$('notesBody').innerHTML=(n.data||[]).map(x=>'<tr><td>'+esc(x.user_id)+'</td><td>'+esc(x.study_date)+'</td><td>'+esc(x.chapter_reference)+'</td><td>'+esc(x.content)+'</td><td>'+esc(dateLabel(x.updated_at))+'</td></tr>').join('')||'<tr><td colspan="5">No notes found.</td></tr>';$('quizBody').innerHTML=(q.data||[]).map(x=>'<tr><td>'+esc(x.user_id)+'</td><td>'+esc(x.study_date)+'</td><td>'+esc(x.chapter_reference)+'</td><td>'+esc(x.score)+'%</td><td>'+esc(x.correct_answers)+' / '+esc(x.total_questions)+'</td><td>'+(x.passed?'PASSED':'RETAKE')+'</td></tr>').join('')||'<tr><td colspan="6">No quiz attempts found.</td></tr>';}catch(e){$('notesBody').innerHTML='<tr><td colspan="5">'+esc(e.message)+'</td></tr>';$('quizBody').innerHTML='<tr><td colspan="6">'+esc(e.message)+'</td></tr>';notice('Records could not load: '+e.message,true);}}
+
+
+async function loadHomepageImage(){
+  try{
+    const {data,error}=await sb.from('daily_word_site_settings').select('setting_value').eq('setting_key','homepage_hero_image_url').maybeSingle();
+    if(error)throw error;
+    if(data?.setting_value)$('heroImagePreview').src=data.setting_value;
+    $('heroImageStatus').textContent=data?.setting_value?'Current published homepage image.':'No custom image published; the default image is in use.';
+  }catch(e){$('heroImageStatus').textContent='Could not load image settings: '+e.message;}
+}
+$('heroImageFile').addEventListener('change',()=>{
+  const file=$('heroImageFile').files?.[0];
+  if(!file)return;
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024){
+    $('heroImageStatus').textContent='Choose a JPG, PNG or WEBP image no larger than 8 MB.';
+    $('heroImageFile').value='';
+    return;
+  }
+  $('heroImagePreview').src=URL.createObjectURL(file);
+  $('heroImageStatus').textContent='Image selected. Publish it to update the homepage.';
+});
+$('publishHeroImage').addEventListener('click',async()=>{
+  const file=$('heroImageFile').files?.[0];
+  if(!file){notice('Choose an image first.',true);return;}
+  const button=$('publishHeroImage');button.disabled=true;button.textContent='Publishing…';
+  try{
+    const safeName=file.name.toLowerCase().replace(/[^a-z0-9.-]+/g,'-');
+    const path='homepage/'+Date.now()+'-'+safeName;
+    const {error:uploadError}=await sb.storage.from('daily-word-site-assets').upload(path,file,{cacheControl:'3600',contentType:file.type,upsert:false});
+    if(uploadError)throw uploadError;
+    const {data}=sb.storage.from('daily-word-site-assets').getPublicUrl(path);
+    const {error:saveError}=await sb.from('daily_word_site_settings').upsert({setting_key:'homepage_hero_image_url',setting_value:data.publicUrl,updated_by:currentAdmin.id,updated_at:new Date().toISOString()},{onConflict:'setting_key'});
+    if(saveError)throw saveError;
+    $('heroImagePreview').src=data.publicUrl;
+    $('heroImageFile').value='';
+    $('heroImageStatus').textContent='Published successfully. Refresh the public homepage to see the new image.';
+    notice('Homepage hero image published.');
+  }catch(e){notice('Image could not be published: '+e.message,true);$('heroImageStatus').textContent=e.message;}
+  finally{button.disabled=false;button.textContent='Publish homepage image';}
+});
