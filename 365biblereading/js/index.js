@@ -122,7 +122,7 @@ function applyHomepageHeroConfig(config = {}) {
  const set=(selector,value)=>{const el=hero.querySelector(selector);if(el&&value!=null){el.textContent=value;if(String(value).includes('\n'))el.style.whiteSpace='pre-line';}};
  set('[data-home-hero-kicker]',config.kicker);set('[data-home-hero-heading]',config.heading);set('[data-home-hero-description]',config.description);set('[data-home-hero-button-text]',config.buttonText);
  const image=hero.querySelector('.public-image');
- if(image&&config.overlay!=null)image.style.setProperty('--homepage-image-overlay',String(Math.max(0,Math.min(95,Number(config.overlay)))/100));
+ if(image){const overlay=config.styles?Number(config.overlay??19):19;image.style.setProperty('--homepage-image-overlay',String(Math.max(0,Math.min(95,overlay))/100));}
  const id='homepage-hero-admin-responsive-style';
  let style=document.getElementById(id);if(!style){style=document.createElement('style');style.id=id;document.head.appendChild(style);}
  const cssFor=s=>{
