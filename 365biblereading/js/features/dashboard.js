@@ -1,5 +1,6 @@
 
 import { getSupabase } from '../supabase.js';
+import { createDailyVersePoster } from './daily-verse-poster.js';
 import { toast, friendlyAuthError } from '../helpers.js';
 import {
   fetchChapterData,
@@ -334,16 +335,16 @@ function dashboardPosterBackground(){
  }catch(e){console.warn('Dashboard poster illustration:',e);return 'linear-gradient(145deg,#101a31 0%,#315d72 48%,#e5b96f 100%)';}
 }
 function buildDashboardPoster(full){
- const appearance=dashboardPosterAppearance(),poster=document.createElement('div');
- poster.className=(full?'daily-poster-full':'daily-verse-preview')+' daily-poster-'+appearance;
- poster.style.setProperty('--daily-poster-background',dashboardPosterBackground());
- const brand=document.createElement('div');brand.className='daily-poster-brand';
- const logo=document.createElement('img');logo.src=appearance==='light'?'../assets/logo2.png':'../assets/logo1.png';logo.alt='Daily Word';brand.appendChild(logo);
- const area=document.createElement('div');area.className='daily-poster-verse-area';
- const quote=document.createElement('span');quote.className='daily-poster-quote';quote.textContent='“'+currentVerse.text+'”';
- const ref=document.createElement('span');ref.className='daily-poster-reference';ref.textContent=currentVerse.reference;
- const label=document.createElement('span');label.className='daily-poster-label';label.textContent='VERSE OF THE DAY';
- area.append(quote,ref,label);poster.append(brand,area);requestAnimationFrame(()=>fitDashboardPosterText(poster));return poster;
+ const poster=createDailyVersePoster({
+  verse:currentVerse?.text,
+  reference:currentVerse?.reference,
+  full,
+  appearance:dashboardPosterAppearance(),
+  background:dashboardPosterBackground(),
+  logo:dashboardPosterAppearance()==='light'?'../assets/logo2.png':'../assets/logo1.png'
+ });
+ requestAnimationFrame(()=>fitDashboardPosterText(poster));
+ return poster;
 }
 function fitDashboardPosterText(poster){
  if(!poster||!poster.isConnected)return;const area=poster.querySelector('.daily-poster-verse-area'),brand=poster.querySelector('.daily-poster-brand');if(!area||!brand)return;
