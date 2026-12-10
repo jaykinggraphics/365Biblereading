@@ -193,39 +193,70 @@ async function loadHeroManager(key){
   $(key+'ImageStatus').textContent=url?'Current published image.':'No custom image published; the original image is in use.';
  }catch(e){$(key+'ImageStatus').textContent='Could not load settings: '+e.message;fillHeroForm(key,null);}
 }
-async function saveHeroSettings(key,event){
- event.preventDefault();
+function collectHeroConfig(key){
  const current=heroValuesCache[key]||HERO_DEFAULTS[key];
- const styles=current.styles||HERO_DEFAULTS[key].styles;
- const value={...current,...{
+ const value={...current,
   kicker:$(key+'Kicker').value,heading:$(key+'Heading').value,
-  description:$(key+'Description').value,buttonText:$(key+'ButtonText').value,secondaryButtonText:$(key+'SecondaryButtonText')?.value||current.secondaryButtonText||'I already have an account',
-  overlay:Number($(key+'Overlay').value),styles,elements:readHeroElements(key),
-  ...(key==='homepageHero'?{award:{
+  description:$(key+'Description').value,buttonText:$(key+'ButtonText').value,
+  secondaryButtonText:$(key+'SecondaryButtonText')?.value||current.secondaryButtonText||'I already have an account',
+  overlay:Number($(key+'Overlay').value),styles:current.styles||HERO_DEFAULTS[key].styles,
+  elements:readHeroElements(key)
+ };
+ if(key==='homepageHero'){
+  value.award={
+   ...(current.award||{}),
    heading:$('homepageHeroAwardHeading').value,
    description:$('homepageHeroAwardDescription').value,
    align:$('homepageHeroAwardHeadingAlign').value,
    textColor:$('homepageHeroAwardHeadingColor').value,
    headingStyle:{align:$('homepageHeroAwardHeadingAlign').value,color:$('homepageHeroAwardHeadingColor').value,size:Number($('homepageHeroAwardHeadingSize').value),weight:Number($('homepageHeroAwardHeadingWeight').value),width:Number($('homepageHeroAwardHeadingWidth').value),lineHeight:Number($('homepageHeroAwardHeadingLineHeight').value)},
    descriptionStyle:{align:$('homepageHeroAwardDescriptionAlign').value,color:$('homepageHeroAwardDescriptionColor').value,size:Number($('homepageHeroAwardDescriptionSize').value),weight:Number($('homepageHeroAwardDescriptionWeight').value),width:Number($('homepageHeroAwardDescriptionWidth').value),lineHeight:Number($('homepageHeroAwardDescriptionLineHeight').value)},
-   headingSize:Number($('homepageHeroAwardHeadingSize').value),
-   headingWeight:Number($('homepageHeroAwardHeadingWeight').value),
-   textWidth:Number($('homepageHeroAwardHeadingWidth').value),
-   textHeight:Number($('homepageHeroAwardTextHeight').value),
+   headingSize:Number($('homepageHeroAwardHeadingSize').value),headingWeight:Number($('homepageHeroAwardHeadingWeight').value),
+   textWidth:Number($('homepageHeroAwardTextWidth').value),textHeight:Number($('homepageHeroAwardTextHeight').value),
    descriptionSize:Number($('homepageHeroAwardDescriptionSize').value),
-   overlayColor:$('homepageHeroAwardOverlayColor').value,
-   overlayOpacity:Number($('homepageHeroAwardOverlayOpacity').value),
-   blendMode:$('homepageHeroAwardBlendMode').value,
-   position:$('homepageHeroAwardPosition').value,
+   overlayColor:$('homepageHeroAwardOverlayColor').value,overlayOpacity:Number($('homepageHeroAwardOverlayOpacity').value),
+   blendMode:$('homepageHeroAwardBlendMode').value,position:$('homepageHeroAwardPosition').value,
    padding:Number($('homepageHeroAwardPadding').value)
-  }}:{})
- }};
+  };
+ }
+ return value;
+}
+function mergeHeroGroup(current,next,group){
+ const merged={...current,elements:{...(current.elements||{})},award:{...(current.award||{})}};
+ const copyElement=name=>{merged.elements[name]=next.elements[name];};
+ if(['kicker','heading','description','primaryButton','secondaryButton'].includes(group)){
+  if(group==='kicker'||group==='heading'||group==='description'){merged[group]=next[group];copyElement(group);}
+  else {merged[group==='primaryButton'?'buttonText':'secondaryButtonText']=next[group==='primaryButton'?'buttonText':'secondaryButtonText'];copyElement(group);}
+ }else if(group==='awardHeading'){
+  merged.award={...merged.award,heading:next.award.heading,align:next.award.align,textColor:next.award.textColor,headingSize:next.award.headingSize,headingWeight:next.award.headingWeight,headingStyle:next.award.headingStyle};
+ }else if(group==='awardDescription'){
+  merged.award={...merged.award,description:next.award.description,descriptionSize:next.award.descriptionSize,descriptionStyle:next.award.descriptionStyle};
+ }else if(group==='awardImage'){
+  merged.award={...merged.award,textWidth:next.award.textWidth,textHeight:next.award.textHeight,overlayColor:next.award.overlayColor,overlayOpacity:next.award.overlayOpacity,blendMode:next.award.blendMode,position:next.award.position,padding:next.award.padding};
+ }else if(group==='image'){merged.overlay=next.overlay;}
+ else {return next;}
+ return merged;
+}
+async function persistHeroConfig(key,value,statusEl){
+ const {error}=await sb.from('daily_word_site_settings').upsert({setting_key:heroSettingKey(key),setting_value:JSON.stringify(value),updated_by:currentAdmin.id,updated_at:new Date().toISOString()},{onConflict:'setting_key'});
+ if(error)throw error;
+ heroValuesCache[key]=value;
+ if(statusEl)statusEl.textContent='Saved';
+ notice((key==='homepageHero'?'Homepage':'Dashboard')+' '+(statusEl?'section':'hero settings')+' saved.');
+}
+async function saveHeroSettings(key,event,group){
+ if(event)event.preventDefault();
+ const current=heroValuesCache[key]||HERO_DEFAULTS[key];
+ const next=collectHeroConfig(key);
+ const value=group?mergeHeroGroup(current,next,group):next;
+ const statusEl=group?document.querySelector('[data-preview-for="'+key+'"]')?.closest('.hero-editor')?.querySelector('[data-save-hero="'+group+'"]')?.parentElement.querySelector('.group-save-status'):null;
+ const button=group?document.querySelector('[data-preview-for="'+key+'"]')?.closest('.hero-editor')?.querySelector('[data-save-hero="'+group+'"]'):null;
  try{
-  const {error}=await sb.from('daily_word_site_settings').upsert({setting_key:heroSettingKey(key),setting_value:JSON.stringify(value),updated_by:currentAdmin.id,updated_at:new Date().toISOString()},{onConflict:'setting_key'});
-  if(error)throw error;
-  heroValuesCache[key]=value;
-  notice((key==='homepageHero'?'Homepage':'Dashboard')+' hero settings saved.');
- }catch(e){notice('Hero settings could not be saved: '+e.message,true);}
+  if(button){button.disabled=true;button.textContent='Saving…';}
+  await persistHeroConfig(key,value,statusEl);
+  if(button)button.textContent='Saved';
+ }catch(e){if(statusEl)statusEl.textContent='Not saved';notice('Hero settings could not be saved: '+e.message,true);if(button)button.textContent='Save section';}
+ finally{if(button)button.disabled=false;}
 }
 async function publishHeroImage(key){
  const file=$(key+'File').files?.[0],status=$(key+'ImageStatus'),button=$(key+'PublishImage');
@@ -251,6 +282,24 @@ async function publishHeroImage(key){
  }catch(e){status.textContent=e.message;notice('Image could not be published: '+e.message,true);}
  finally{button.disabled=false;button.textContent='Publish '+(key==='homepageHero'?'homepage':'dashboard')+' image';}
 }
+function sendHeroPreview(key){
+ const panel=document.querySelector('[data-preview-for="'+key+'"]');if(!panel)return;
+ const frame=panel.querySelector('iframe');if(!frame||!frame.contentWindow)return;
+ const config=collectHeroConfig(key);
+ frame.contentWindow.postMessage({type:'daily-word-admin-preview',config,imageUrl:$(key+'Preview')?.src||''},location.origin);
+}
+document.querySelectorAll('[data-preview-for]').forEach(panel=>{
+ const key=panel.dataset.previewFor,frame=panel.querySelector('iframe'),deviceFrame=panel.querySelector('[data-preview-frame]');
+ panel.querySelectorAll('[data-preview-device]').forEach(button=>button.addEventListener('click',()=>{
+  panel.querySelectorAll('[data-preview-device]').forEach(b=>{const active=b===button;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
+  deviceFrame.classList.remove('desktop','tablet','mobile');deviceFrame.classList.add(button.dataset.previewDevice);
+ }));
+ frame.addEventListener('load',()=>sendHeroPreview(key));
+ const form=$(key+'Form');
+ form.addEventListener('input',()=>sendHeroPreview(key));
+ form.addEventListener('change',()=>sendHeroPreview(key));
+});
+document.querySelectorAll('[data-save-hero]').forEach(button=>button.addEventListener('click',()=>saveHeroSettings(button.closest('.hero-editor').querySelector('form').id.replace('Form',''),null,button.dataset.saveHero)));
 ['homepageHero','dashboardHero'].forEach(key=>{
  $(key+'Form').addEventListener('submit',e=>saveHeroSettings(key,e));
  $(key+'File').addEventListener('change',async()=>{
@@ -259,7 +308,7 @@ async function publishHeroImage(key){
   const bitmap=await createImageBitmap(file),expected=key==='homepageHero'?{width:1920,height:1350}:{width:1920,height:1080};
   const valid=bitmap.width===expected.width&&bitmap.height===expected.height;bitmap.close?.();
   if(!valid){$(key+'ImageStatus').textContent='Required image dimensions: '+expected.width+' × '+expected.height+' pixels.';return;}
-  $(key+'Preview').src=URL.createObjectURL(file);
+  $(key+'Preview').src=URL.createObjectURL(file);sendHeroPreview(key);
   $(key+'ImageStatus').textContent='Correct dimensions. Ready to publish.';
  });
  $(key+'PublishImage').addEventListener('click',()=>publishHeroImage(key));
