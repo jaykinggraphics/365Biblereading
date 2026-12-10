@@ -1742,3 +1742,25 @@ html[data-theme="dark"] .attendance-link-button {
 /* Bible Verse of the Day card styling is shared with the homepage:
    css/daily-verse-poster.css + js/features/daily-verse-card.js.
    Do not add verse-card overrides here. */
+
+
+/* Homepage-style frosted glass header: remains translucent while scrolling */
+.topbar{
+  position:sticky;
+  top:0;
+  z-index:1000;
+  background:rgba(250,246,238,.76);
+  -webkit-backdrop-filter:blur(18px) saturate(160%);
+  backdrop-filter:blur(18px) saturate(160%);
+  border-bottom:1px solid rgba(120,85,55,.16);
+  box-shadow:0 8px 28px rgba(40,20,8,.07);
+  transition:background .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+:root[data-theme="dark"] .topbar{
+  background:rgba(27,16,11,.74);
+  border-bottom-color:rgba(224,190,155,.13);
+  box-shadow:0 8px 28px rgba(0,0,0,.22);
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .topbar{background:var(--bg)}
+}
