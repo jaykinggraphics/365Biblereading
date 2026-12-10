@@ -17,6 +17,51 @@ import {
 let supabaseClient = null;
 let supabaseLoadingPromise = null;
 
+let inactivityGuardStarted = false;
+function startInactivityGuard(client) {
+  if (inactivityGuardStarted) return;
+  inactivityGuardStarted = true;
+  const storageKey = 'dailyword_last_activity_v1';
+  const idleLimit = 3 * 60 * 60 * 1000;
+  let timeoutId = null;
+  const isMemberPage = location.pathname.includes('/pages/');
+  const signOutForIdle = async () => {
+    const last = Number(localStorage.getItem(storageKey) || Date.now());
+    const remaining = idleLimit - (Date.now() - last);
+    if (remaining > 0) { schedule(); return; }
+    await client.auth.signOut({ scope: 'local' });
+    if (isMemberPage) location.replace('/auth/login.html');
+  };
+  const schedule = () => {
+    clearTimeout(timeoutId);
+    const last = Number(localStorage.getItem(storageKey) || Date.now());
+    timeoutId = setTimeout(signOutForIdle, Math.max(0, idleLimit - (Date.now() - last)));
+  };
+  const markActivity = () => {
+    localStorage.setItem(storageKey, String(Date.now()));
+    schedule();
+  };
+  ['pointerdown','pointermove','keydown','scroll','touchstart','click','input','change'].forEach(type =>
+    document.addEventListener(type, markActivity, { passive: true })
+  );
+  window.addEventListener('storage', event => {
+    if (event.key === storageKey) schedule();
+  });
+  client.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_IN' && session?.user) markActivity();
+    if (event === 'SIGNED_OUT') clearTimeout(timeoutId);
+  });
+  (async () => {
+    const { data } = await client.auth.getSession();
+    if (!data.session) return;
+    const last = Number(localStorage.getItem(storageKey) || 0);
+    if (!last) localStorage.setItem(storageKey, String(Date.now()));
+    await signOutForIdle();
+  })();
+}
+
+
+
 
 /* =========================================================
    LOAD SUPABASE LIBRARY
