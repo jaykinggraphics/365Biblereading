@@ -285,3 +285,25 @@
     letter-spacing:1.8px!important;
   }
 }
+
+
+/* DAILY WORD — automatic verse fitting and artwork-aware logo contrast */
+.daily-poster-quote{
+  font-size:var(--daily-poster-fit-size,clamp(18px,2.35vw,25px))!important;
+}
+.daily-poster-full .daily-poster-quote{
+  font-size:var(--daily-poster-fit-size,clamp(20px,5.6vw,24px))!important;
+}
+.daily-poster-dense .daily-poster-verse-area{
+  gap:8px!important;
+  padding:12px!important;
+}
+.daily-poster-dense .daily-poster-reference{
+  font-size:11px!important;
+  padding:5px 9px!important;
+}
+.daily-poster-dense .daily-poster-verse-area>.daily-poster-label{
+  margin-top:2px!important;
+  font-size:9px!important;
+  letter-spacing:1.4px!important;
+}
