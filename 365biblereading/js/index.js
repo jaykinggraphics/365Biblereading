@@ -1,9 +1,10 @@
+
 (() => {
 'use strict';
 
 /* =========================================
    365 BIBLE READING — HOMEPAGE JAVASCRIPT
-   Connected to verse-backgrounds.js
+   Independent of app.js
 ========================================= */
 
 /* 1. SUPABASE CONNECTION */
@@ -13,6 +14,8 @@ const SUPABASE_KEY = 'sb_publishable_dqL3EKKl3zZdfqhpoBHqwA_WjJntbih';
 
 let supabaseClient = null;
 let currentUser = null;
+
+/* 2. LOAD SUPABASE LIBRARY */
 
 async function loadSupabaseLibrary() {
     if (window.supabase?.createClient) return;
@@ -36,6 +39,47 @@ async function loadSupabaseLibrary() {
         document.head.appendChild(script);
     });
 }
+
+/* 3. LOAD VERSE BACKGROUND ENGINE */
+
+async function loadVerseBackground() {
+    if (window.VerseBG) return;
+
+    return new Promise((resolve, reject) => {
+        const existing = document.querySelector('script[data-verse-background]');
+
+        if (existing) {
+            if (window.VerseBG) return resolve();
+
+            existing.addEventListener('load', () => {
+                if (window.VerseBG) resolve();
+                else reject(new Error('Verse Background engine loaded but VerseBG was not found.'));
+            }, { once: true });
+
+            existing.addEventListener('error', () => {
+                reject(new Error('Unable to load js/verse-background.js.'));
+            }, { once: true });
+
+            return;
+        }
+
+        const script = document.createElement('script');
+        script.src = 'js/verse-background.js';
+        script.dataset.verseBackground = 'true';
+
+        script.onload = () => {
+            if (window.VerseBG) resolve();
+            else reject(new Error('Verse Background engine loaded but VerseBG was not found.'));
+        };
+
+        script.onerror = () => {
+            reject(new Error('Unable to load js/verse-background.js. Check the file path.'));
+        };
+
+        document.head.appendChild(script);
+    });
+}
+
 
 async function getSupabase() {
     if (supabaseClient) return supabaseClient;
@@ -226,10 +270,10 @@ function getLagosDate() {
     };
 }
 
-function todayPlanDayNumber() {
+function todayPlanReference() {
     const today = getLagosDate();
 
-    if (today.year !== 2027) return 1;
+    if (today.year !== 2027) return 'Genesis 1';
 
     const dayOfYear = Math.floor(
         (
@@ -238,16 +282,9 @@ function todayPlanDayNumber() {
         ) / 86400000
     ) + 1;
 
-    return dayOfYear >= 1 && dayOfYear <= 365 ? dayOfYear : 1;
-}
-
-function todayPlanReference() {
-    if (window.VerseBG?.entryForDay) {
-        const entry = window.VerseBG.entryForDay(todayPlanDayNumber());
-        if (entry?.ref) return entry.ref;
-    }
-
-    return chapterAt(todayPlanDayNumber());
+    return dayOfYear >= 1 && dayOfYear <= 365
+        ? chapterAt(dayOfYear)
+        : 'Genesis 1';
 }
 
 
@@ -478,101 +515,113 @@ async function fetchChapterData(reference, translationKey = 'NKJV') {
 
 /* =========================================
    6. DAILY VERSE POSTER AND INTERACTIONS
-   Delegates SVG scene generation to verse-backgrounds.js (window.VerseBG)
 ========================================= */
 
+/*
+ * Daily photographic backgrounds.
+ * A stable date + reading-chapter lock gives each reading day its own
+ * repeatable photograph instead of reusing one fixed image all year.
+ */
+const DAILY_POSTER_THEME_TAGS = {
+    genesis: 'nature,landscape,garden,stars,river',
+    exodus: 'desert,mountain,wilderness,rocky-landscape',
+    leviticus: 'ancient-architecture,desert,stone-temple',
+    numbers: 'desert,wilderness,mountain,landscape',
+    deuteronomy: 'mountain,river,wide-landscape,sunrise',
+    joshua: 'mountain,valley,ancient-landscape',
+    judges: 'ancient-landscape,forest,mountain',
+    ruth: 'wheat-field,harvest,countryside,sunrise',
+    samuel: 'ancient-city,mountain,olive-grove,landscape',
+    kings: 'ancient-city,palace,desert,mountain',
+    chronicles: 'ancient-architecture,stone-city,mountain',
+    ezra: 'ancient-ruins,stone-architecture,desert',
+    nehemiah: 'ancient-city,stone-wall,desert-landscape',
+    esther: 'ancient-palace,Persian-architecture,garden',
+    job: 'stormy-sky,mountain,desert,dramatic-landscape',
+    psalms: 'mountain,sea,sunrise,starry-sky,river',
+    proverbs: 'forest,pathway,olive-tree,sunrise',
+    ecclesiastes: 'sunrise,old-tree,wide-landscape,sea',
+    song: 'flower-garden,rose,greenery,sunlight',
+    isaiah: 'mountain,desert,sunrise,dramatic-sky',
+    jeremiah: 'ancient-city,stormy-sky,desert-landscape',
+    lamentations: 'ancient-ruins,stormy-sky,stone-city',
+    ezekiel: 'dramatic-sky,desert,mountain,ancient-ruins',
+    daniel: 'starry-sky,mountain,ancient-city,desert',
+    hosea: 'olive-grove,desert,sunrise,countryside',
+    joel: 'storm-clouds,field,sunrise,landscape',
+    amos: 'countryside,field,mountain,sunrise',
+    obadiah: 'mountain,rocky-landscape,desert',
+    jonah: 'ocean,sea,waves,coastline',
+    micah: 'mountain,village,countryside,landscape',
+    nahum: 'stormy-sky,mountain,ancient-ruins',
+    habakkuk: 'mountain,sunrise,dramatic-sky,landscape',
+    zephaniah: 'stormy-sky,ancient-city,mountain',
+    haggai: 'ancient-architecture,stone-city,mountain',
+    zechariah: 'ancient-city,olive-grove,desert',
+    malachi: 'sunrise,ancient-architecture,landscape',
+    matthew: 'galilee,olive-grove,ancient-stone-village,sea',
+    mark: 'galilee,sea,rocky-shore,olive-grove',
+    luke: 'ancient-village,olive-grove,landscape,sunrise',
+    john: 'galilee,sea,olive-grove,starry-sky',
+    acts: 'ancient-city,stone-street,mediterranean-sea',
+    romans: 'mountain-path,sunrise,ancient-city',
+    corinthians: 'mediterranean-sea,ancient-city,sunrise',
+    galatians: 'mountain-path,green-hills,landscape',
+    ephesians: 'ancient-city,stone-architecture,sunrise',
+    philippians: 'mountain-path,green-hills,sunrise',
+    colossians: 'mountain,forest,wide-landscape',
+    thessalonians: 'sunrise,coastline,mountain-landscape',
+    timothy: 'open-bible,wooden-table,sunlight',
+    titus: 'mediterranean-coast,ancient-village,landscape',
+    philemon: 'ancient-home,stone-architecture,sunlight',
+    hebrews: 'mountain,ancient-temple,dramatic-sky',
+    james: 'mountain-path,river,green-landscape',
+    peter: 'sea,rocky-shore,mountain,sunrise',
+    jude: 'desert,mountain,dramatic-sky',
+    revelation: 'starry-sky,dramatic-clouds,ocean,night-sky'
+};
+
 let currentDailyPoster = null;
+
+function getDailyPosterThemeTags(chapterReference = '') {
+    const book = String(chapterReference).trim().toLowerCase()
+        .replace(/^[123]\s+/, '')
+        .replace(/\s+\d+$/, '');
+    const normalized = book.replace(/[^a-z]/g, '');
+
+    for (const [key, tags] of Object.entries(DAILY_POSTER_THEME_TAGS)) {
+        if (normalized === key || normalized.startsWith(key)) return tags;
+    }
+
+    return 'nature,landscape,mountain,sunrise';
+}
+
+function getDailyPosterBackgroundSeed(poster = currentDailyPoster) {
+    const dateKey = poster?.dateKey || dailyVerseDateKey();
+    const chapterReference = poster?.chapterReference || todayPlanReference();
+    const identity = `${dateKey}|${chapterReference}`;
+
+    /* A positive deterministic seed keeps the same image for the same reading day. */
+    let seed = 2166136261;
+    for (let i = 0; i < identity.length; i++) {
+        seed ^= identity.charCodeAt(i);
+        seed = Math.imul(seed, 16777619);
+    }
+    return (seed >>> 0) || 1;
+}
+
+function getDailyPosterBackgroundUrl(poster = currentDailyPoster) {
+    const chapterReference = poster?.chapterReference || todayPlanReference();
+    const tags = getDailyPosterThemeTags(chapterReference);
+    return `https://loremflickr.com/1600/2000/${tags}?lock=${getDailyPosterBackgroundSeed(poster)}`;
+}
+
+function getDailyPosterFallbackUrl(poster = currentDailyPoster) {
+    /* Even the emergency fallback is date-seeded, never one fixed photograph. */
+    return `https://picsum.photos/seed/dailyword-${getDailyPosterBackgroundSeed(poster)}/1600/2000`;
+}
+
 const DAILY_POSTER_APPEARANCE_KEY = 'dailyWord.posterAppearance';
-const VERSE_BG_SCRIPT_SRC = 'js/verse-backgrounds.js';
-
-function ensureVerseBackgroundLibrary() {
-    if (window.VerseBG?.render) return Promise.resolve(window.VerseBG);
-
-    return new Promise(resolve => {
-        const existing = Array.from(document.scripts).find(script =>
-            (script.getAttribute('src') || '').includes('verse-backgrounds.js')
-        );
-
-        if (existing) {
-            if (window.VerseBG?.render) return resolve(window.VerseBG);
-            existing.addEventListener('load', () => resolve(window.VerseBG || null), { once: true });
-            existing.addEventListener('error', () => resolve(null), { once: true });
-            return;
-        }
-
-        const script = document.createElement('script');
-        script.src = VERSE_BG_SCRIPT_SRC;
-        script.onload = () => resolve(window.VerseBG || null);
-        script.onerror = () => resolve(null);
-        document.head.appendChild(script);
-    });
-}
-
-function getVerseBgDayNumber(poster = currentDailyPoster) {
-    const targetRef = (poster?.chapterReference || todayPlanReference()).trim().toLowerCase();
-
-    if (window.VerseBG?._plan) {
-        const plan = window.VerseBG._plan();
-        const idx = plan.findIndex(
-            item => `${item.book} ${item.chapter}`.toLowerCase() === targetRef
-        );
-        if (idx >= 0) return idx + 1;
-    }
-
-    return todayPlanDayNumber();
-}
-
-function getVerseBgEntry(poster = currentDailyPoster) {
-    const day = getVerseBgDayNumber(poster);
-    return window.VerseBG?.entryForDay ? window.VerseBG.entryForDay(day) : null;
-}
-
-function syncPosterAppearanceTint(element, appearance) {
-    if (!element) return;
-    const scrimEl = element.querySelector('.vbg-layer > div:last-child');
-    if (!scrimEl) return;
-
-    if (appearance === 'light') {
-        scrimEl.style.background =
-            'linear-gradient(180deg, rgba(248,237,219,.78) 0%, rgba(244,226,199,.68) 55%, rgba(248,235,214,.86) 100%)';
-    } else {
-        scrimEl.style.background =
-            'linear-gradient(180deg, rgba(24,13,7,.58) 0%, rgba(24,13,7,.36) 45%, rgba(12,8,5,.84) 100%)';
-    }
-}
-
-function renderVerseSvgBackground(container, poster = currentDailyPoster, appearance = getDailyPosterAppearance()) {
-    if (!container) return;
-
-    const applyRender = () => {
-        if (!window.VerseBG?.render) return;
-        const day = getVerseBgDayNumber(poster);
-        window.VerseBG.render(container, day, { scrim: true });
-        syncPosterAppearanceTint(container, appearance);
-    };
-
-    if (window.VerseBG?.render) {
-        applyRender();
-    } else {
-        ensureVerseBackgroundLibrary().then(applyRender);
-    }
-}
-
-function loadVerseBgImage(width, height) {
-    return new Promise(async resolve => {
-        const vbg = await ensureVerseBackgroundLibrary();
-        if (!vbg?.svg) return resolve(null);
-
-        const entry = getVerseBgEntry(currentDailyPoster);
-        const sceneName = entry?.scene || 'light';
-        const markup = vbg.svg(sceneName, { width, height });
-        const img = new Image();
-
-        img.onload = () => resolve(img);
-        img.onerror = () => resolve(null);
-        img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
-    });
-}
 
 function getDailyPosterAppearance() {
     return localStorage.getItem(DAILY_POSTER_APPEARANCE_KEY) === 'light'
@@ -595,7 +644,6 @@ function applyDailyPosterAppearance(appearance, poster = null) {
     targets.forEach(element => {
         element.classList.toggle('daily-poster-light', selected === 'light');
         element.classList.toggle('daily-poster-dark', selected === 'dark');
-        syncPosterAppearanceTint(element, selected);
 
         const logo = element.querySelector('.daily-poster-brand img');
         if (logo) logo.src = getDailyPosterLogo(selected);
@@ -648,15 +696,11 @@ function ensureDailyPosterStyles() {
             text-align:center;
             color:white;
             cursor:pointer;
-            background:#1b100b;
+            background:
+                linear-gradient(90deg,rgba(15,10,7,.76),rgba(15,10,7,.35)),
+                linear-gradient(0deg,rgba(15,10,7,.65),transparent 60%),
+                var(--daily-poster-background) center/cover;
             box-shadow:0 8px 25px rgba(0,0,0,.16);
-        }
-
-        .daily-verse-preview .vbg-layer svg,
-        .daily-poster-full .vbg-layer svg {
-            width:100% !important;
-            height:100% !important;
-            display:block;
         }
 
         .daily-poster-brand {
@@ -969,11 +1013,19 @@ function ensureDailyPosterStyles() {
             overflow:hidden;
             border-radius:15px;
             color:white;
-            background:#1b100b;
+            background:
+                linear-gradient(90deg,rgba(12,9,7,.72),rgba(12,9,7,.25)),
+                linear-gradient(0deg,rgba(12,9,7,.72),transparent 75%),
+                var(--daily-poster-background) center/cover;
         }
 
+        /* Dark appearance: retain the photograph with a warm chocolate-brown treatment. */
         .daily-poster-dark {
             color:#fff8ef !important;
+            background:
+                linear-gradient(90deg,rgba(48,25,12,.70),rgba(55,31,17,.38)),
+                linear-gradient(0deg,rgba(39,19,9,.78),rgba(56,31,17,.10) 78%),
+                var(--daily-poster-background) center/cover !important;
         }
 
         .daily-poster-dark .daily-poster-quote,
@@ -982,8 +1034,13 @@ function ensureDailyPosterStyles() {
             color:#fff8ef !important;
         }
 
+        /* Light appearance: the same photograph is softened with a warm cream overlay. */
         .daily-poster-light {
             color:#452817 !important;
+            background:
+                linear-gradient(90deg,rgba(248,237,219,.76),rgba(244,226,199,.58)),
+                linear-gradient(0deg,rgba(248,235,214,.82),rgba(248,235,214,.38) 78%),
+                var(--daily-poster-background) center/cover !important;
         }
 
         .daily-poster-light .daily-poster-quote,
@@ -1167,18 +1224,19 @@ function ensureDailyPosterStyles() {
 /* CREATE POSTER MARKUP */
 
 function buildDailyPosterMarkup(verse, reference, full = false) {
-    const appearance = getDailyPosterAppearance();
     const wrapper = document.createElement('div');
 
-    wrapper.className = `${full ? 'daily-poster-full' : 'daily-verse-preview'} daily-poster-${appearance}`;
-
-    renderVerseSvgBackground(wrapper, currentDailyPoster, appearance);
+    wrapper.className = `${full ? 'daily-poster-full' : 'daily-verse-preview'} daily-poster-${getDailyPosterAppearance()}`;
+    wrapper.style.setProperty(
+        '--daily-poster-background',
+        `url("${getDailyPosterBackgroundUrl(currentDailyPoster)}")`
+    );
 
     const brand = document.createElement('div');
     brand.className = 'daily-poster-brand';
 
     const logo = document.createElement('img');
-    logo.src = getDailyPosterLogo(appearance);
+    logo.src = getDailyPosterLogo();
     logo.alt = 'Daily Word';
 
     brand.appendChild(logo);
@@ -1193,6 +1251,7 @@ function buildDailyPosterMarkup(verse, reference, full = false) {
     quote.className = 'daily-poster-quote';
     quote.textContent = `“${verse}”`;
 
+    /* Keep the logo clear at the top; place the Scripture reference below the verse. */
     verseArea.append(quote, referenceText);
 
     const bottom = document.createElement('div');
@@ -1311,7 +1370,7 @@ function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
 }
 
 function createDailyPosterCanvas() {
-    return new Promise(async (resolve, reject) => {
+    return new Promise((resolve, reject) => {
         if (!currentDailyPoster) {
             reject(new Error('No daily poster is available.'));
             return;
@@ -1336,13 +1395,14 @@ function createDailyPosterCanvas() {
             const isLight = appearance === 'light';
             const textColor = isLight ? '#452817' : '#fff8ef';
 
+            /* Use Ranade in the exported image whenever the font is available. */
             try {
                 if (document.fonts?.load) {
                     await document.fonts.load('500 58px Ranade');
                 }
             } catch {}
 
-            ctx.fillStyle = '#1b100b';
+            ctx.fillStyle = '#30251e';
             ctx.fillRect(0, 0, width, height);
 
             if (background?.naturalWidth) {
@@ -1361,13 +1421,13 @@ function createDailyPosterCanvas() {
 
             const overlay = ctx.createLinearGradient(0, 0, 0, height);
             if (isLight) {
-                overlay.addColorStop(0, 'rgba(248,237,219,.78)');
-                overlay.addColorStop(.55, 'rgba(244,226,199,.68)');
-                overlay.addColorStop(1, 'rgba(248,235,214,.86)');
+                overlay.addColorStop(0, 'rgba(248,237,219,.72)');
+                overlay.addColorStop(.45, 'rgba(244,226,199,.58)');
+                overlay.addColorStop(1, 'rgba(248,235,214,.84)');
             } else {
-                overlay.addColorStop(0, 'rgba(24,13,7,.58)');
-                overlay.addColorStop(.45, 'rgba(24,13,7,.36)');
-                overlay.addColorStop(1, 'rgba(12,8,5,.84)');
+                overlay.addColorStop(0, 'rgba(48,25,12,.70)');
+                overlay.addColorStop(.35, 'rgba(55,31,17,.42)');
+                overlay.addColorStop(1, 'rgba(39,19,9,.82)');
             }
 
             ctx.fillStyle = overlay;
@@ -1376,6 +1436,7 @@ function createDailyPosterCanvas() {
             ctx.textAlign = 'center';
             ctx.fillStyle = textColor;
 
+            /* Leave the upper section open for the logo. The Scripture starts below it. */
             ctx.font = '500 58px Ranade, sans-serif';
             ctx.fillStyle = textColor;
 
@@ -1390,6 +1451,7 @@ function createDailyPosterCanvas() {
                 verseLineHeight
             );
 
+            /* Put the Bible reference immediately beneath the Scripture text. */
             ctx.font = 'bold 43px Arial';
             ctx.fillStyle = textColor;
             const referenceY = verseStartY + verseLines * verseLineHeight + 48;
@@ -1402,15 +1464,18 @@ function createDailyPosterCanvas() {
                 52
             );
 
+            /* The label belongs at the bottom centre, matching the on-page poster. */
             ctx.fillStyle = isLight ? 'rgba(69,40,23,.96)' : 'rgba(255,248,239,.96)';
             ctx.font = 'bold 32px Arial';
             ctx.fillText('VERSE OF THE DAY', width / 2, height - 75);
 
+            /* Keep the Daily Word logo centred at the top of the design. */
             const logo = new Image();
             logo.crossOrigin = 'anonymous';
 
             logo.onload = () => {
                 try {
+                    /* Preserve the logo's original aspect ratio when exporting. */
                     const maxLogoWidth = 260;
                     const maxLogoHeight = 105;
                     const logoScale = Math.min(
@@ -1431,8 +1496,18 @@ function createDailyPosterCanvas() {
             logo.src = getDailyPosterLogo(appearance);
         };
 
-        const background = await loadVerseBgImage(canvas.width, canvas.height);
-        await drawPoster(background);
+        const background = new Image();
+        background.crossOrigin = 'anonymous';
+        background.onload = () => drawPoster(background);
+        background.onerror = () => {
+            /* Keep the poster usable if the daily photo provider is unavailable. */
+            const fallback = new Image();
+            fallback.crossOrigin = 'anonymous';
+            fallback.onload = () => drawPoster(fallback);
+            fallback.onerror = () => drawPoster(null);
+            fallback.src = getDailyPosterFallbackUrl(currentDailyPoster);
+        };
+        background.src = getDailyPosterBackgroundUrl(currentDailyPoster);
     });
 }
 
@@ -2185,11 +2260,12 @@ async function loadHomepageVerse() {
 
     try {
         ensureDailyPosterStyles();
-        await ensureVerseBackgroundLibrary();
 
+        // Show today's saved poster immediately, before contacting the Bible API.
         cachedVerse = getCachedDailyVerse(dateKey, chapterReference);
         if (cachedVerse) displayHomepageDailyPoster(cachedVerse);
 
+        // Refresh in the background so the cache stays aligned with the source.
         const passage = await fetchChapterData(chapterReference, 'NKJV');
         const verse = selectKeyVerse(passage.verses || []);
         if (!verse || !verse.text) throw new Error('No verse was returned.');
@@ -2204,6 +2280,7 @@ async function loadHomepageVerse() {
 
         saveCachedDailyVerse(freshPoster, dateKey);
 
+        // Avoid rebuilding the poster (and resetting its interactions) if unchanged.
         if (!cachedVerse || cachedVerse.verse !== freshPoster.verse ||
             cachedVerse.reference !== freshPoster.reference) {
             displayHomepageDailyPoster(freshPoster);
@@ -2211,6 +2288,7 @@ async function loadHomepageVerse() {
             currentDailyPoster = freshPoster;
         }
     } catch (error) {
+        // Keep a previously displayed poster visible if background refresh fails.
         if (!cachedVerse) {
             homeText.hidden = false;
             homeText.textContent = error.message || 'Unable to load today’s verse.';
