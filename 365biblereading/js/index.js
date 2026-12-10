@@ -1555,6 +1555,7 @@ async function handleCommunityOwnerAction(button) {
 
 async function startHomepage() {
     setupTheme();
+    if (new URLSearchParams(location.search).get('adminPreview') === '1') return;
 
     // Start independent homepage resources together; the hero uses its local
     // cache immediately and refreshes from Supabase without blocking the page.
