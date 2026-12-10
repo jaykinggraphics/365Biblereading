@@ -746,7 +746,26 @@ function applyDailyPosterAppearance(appearance, poster = null) {
     }
 }
 
-function selectKeyVerse(verses) {
+/*
+ * Curated key-verse selections.
+ * Add one carefully reviewed verse number for each reading chapter.
+ * Chapters not yet curated temporarily use the editorial fallback below.
+ */
+const CURATED_KEY_VERSES = Object.freeze({
+    'Genesis 1': 27
+});
+
+function selectKeyVerse(verses, chapterReference = '') {
+    const curatedNumber = CURATED_KEY_VERSES[chapterReference];
+
+    if (Number.isInteger(curatedNumber)) {
+        const curatedVerse = verses.find(
+            verse => Number(verse.number) === curatedNumber
+        );
+
+        if (curatedVerse?.text) return curatedVerse;
+    }
+
     const preferred =
         /\b(god|lord|faith|love|mercy|grace|wisdom|trust|hope|salvation|peace|spirit|pray|word|promise|righteous)\b/i;
 
@@ -1333,16 +1352,18 @@ function buildDailyPosterMarkup(verse, reference, full = false) {
     brand.appendChild(logo);
 
     const verseArea = document.createElement('div');
+    verseArea.className = 'daily-poster-verse-area';
+
+    const quote = document.createElement('span');
+    quote.className = 'daily-poster-quote';
+    quote.textContent = `“${verse}”`;
+    quote.dataset.verseLength = String(String(verse).length);
 
     const referenceText = document.createElement('span');
     referenceText.className = 'daily-poster-reference';
     referenceText.textContent = reference;
 
-    const quote = document.createElement('span');
-    quote.className = 'daily-poster-quote';
-    quote.textContent = `“${verse}”`;
-
-    /* Keep the logo clear at the top; place the Scripture reference below the verse. */
+    /* Keep the Scripture together as one balanced, readable text block. */
     verseArea.append(quote, referenceText);
 
     const bottom = document.createElement('div');
@@ -1434,30 +1455,30 @@ function closeDailyPoster() {
 
 /* POSTER CANVAS */
 
-function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+function getCanvasTextLines(ctx, text, maxWidth) {
     const words = String(text).split(/\s+/);
+    const lines = [];
     let line = '';
-    let lines = 0;
 
     for (const word of words) {
-        const testLine = line ? `${line} ${word}` : word;
+        const candidate = line ? `${line} ${word}` : word;
 
-        if (ctx.measureText(testLine).width > maxWidth && line) {
-            ctx.fillText(line, x, y);
+        if (ctx.measureText(candidate).width > maxWidth && line) {
+            lines.push(line);
             line = word;
-            y += lineHeight;
-            lines++;
         } else {
-            line = testLine;
+            line = candidate;
         }
     }
 
-    if (line) {
-        ctx.fillText(line, x, y);
-        lines++;
-    }
-
+    if (line) lines.push(line);
     return lines;
+}
+
+function drawCanvasCenteredLines(ctx, lines, centerX, firstY, lineHeight) {
+    lines.forEach((line, index) => {
+        ctx.fillText(line, centerX, firstY + index * lineHeight);
+    });
 }
 
 function createDailyPosterCanvas() {
@@ -1481,15 +1502,14 @@ function createDailyPosterCanvas() {
         const drawPoster = async background => {
             const width = canvas.width;
             const height = canvas.height;
-            const padding = 90;
             const appearance = getDailyPosterAppearance();
             const isLight = appearance === 'light';
-            const textColor = isLight ? '#452817' : '#fff8ef';
+            const textColor = isLight ? '#382316' : '#fffaf4';
+            const mutedColor = isLight ? '#563923' : '#f6e8d8';
 
-            /* Use Ranade in the exported image whenever the font is available. */
             try {
                 if (document.fonts?.load) {
-                    await document.fonts.load('500 58px Ranade');
+                    await document.fonts.load('600 48px Ranade');
                 }
             } catch {}
 
@@ -1500,7 +1520,6 @@ function createDailyPosterCanvas() {
                 const scale = Math.max(width / background.width, height / background.height);
                 const imageWidth = background.width * scale;
                 const imageHeight = background.height * scale;
-
                 ctx.drawImage(
                     background,
                     (width - imageWidth) / 2,
@@ -1510,55 +1529,68 @@ function createDailyPosterCanvas() {
                 );
             }
 
-            const overlay = ctx.createLinearGradient(0, 0, 0, height);
-            if (isLight) {
-                overlay.addColorStop(0, 'rgba(255,255,255,.05)');
-                overlay.addColorStop(.45, 'rgba(255,255,255,.05)');
-                overlay.addColorStop(1, 'rgba(255,255,255,.05)');
-            } else {
-                overlay.addColorStop(0, 'rgba(8,10,14,.06)');
-                overlay.addColorStop(.35, 'rgba(8,10,14,.06)');
-                overlay.addColorStop(1, 'rgba(8,10,14,.06)');
-            }
-
-            ctx.fillStyle = overlay;
+            /* A gentle edge shade improves contrast without hiding the illustration. */
+            const edgeShade = ctx.createLinearGradient(0, 0, 0, height);
+            edgeShade.addColorStop(0, 'rgba(8,10,14,.18)');
+            edgeShade.addColorStop(.48, 'rgba(8,10,14,.04)');
+            edgeShade.addColorStop(1, 'rgba(8,10,14,.25)');
+            ctx.fillStyle = edgeShade;
             ctx.fillRect(0, 0, width, height);
 
             ctx.textAlign = 'center';
-            ctx.fillStyle = textColor;
+            ctx.textBaseline = 'alphabetic';
 
-            /* Leave the upper section open for the logo. The Scripture starts below it. */
-            ctx.font = '500 42px Ranade, sans-serif';
-            ctx.fillStyle = textColor;
+            /* Reserve clear space for the logo and the footer label. */
+            const quote = `“${currentDailyPoster.verse}”`;
+            const maxTextWidth = 820;
+            let fontSize = quote.length > 260 ? 38 : quote.length > 180 ? 43 : 48;
+            let lineHeight = Math.round(fontSize * 1.42);
+            let lines = [];
 
-            const verseStartY = 365;
-            const verseLineHeight = 58;
-            const verseLines = wrapCanvasText(
-                ctx,
-                `“${currentDailyPoster.verse}”`,
-                width / 2,
-                verseStartY,
-                width - padding * 2,
-                verseLineHeight
-            );
+            do {
+                ctx.font = `600 ${fontSize}px Ranade, sans-serif`;
+                lines = getCanvasTextLines(ctx, quote, maxTextWidth);
+                lineHeight = Math.round(fontSize * 1.42);
+                if (lines.length * lineHeight <= 570 || fontSize <= 32) break;
+                fontSize -= 2;
+            } while (fontSize >= 32);
 
-            /* Put the Bible reference immediately beneath the Scripture text. */
-            ctx.font = 'bold 32px Arial';
-            ctx.fillStyle = textColor;
-            const referenceY = verseStartY + verseLines * verseLineHeight + 48;
-            wrapCanvasText(
+            const referenceFontSize = 30;
+            ctx.font = `700 ${referenceFontSize}px Ranade, sans-serif`;
+            const referenceLines = getCanvasTextLines(
                 ctx,
                 currentDailyPoster.reference,
-                width / 2,
-                referenceY,
-                width - padding * 2,
-                52
+                maxTextWidth
             );
 
-            /* The label belongs at the bottom centre, matching the on-page poster. */
-            ctx.fillStyle = isLight ? 'rgba(69,40,23,.96)' : 'rgba(255,248,239,.96)';
-            ctx.font = 'bold 32px Arial';
-            ctx.fillText('VERSE OF THE DAY', width / 2, height - 75);
+            const quoteHeight = lines.length * lineHeight;
+            const referenceHeight = referenceLines.length * 42;
+            const contentHeight = quoteHeight + 34 + referenceHeight;
+            const contentTop = Math.max(390, Math.round((height + 80 - contentHeight) / 2));
+            const panelX = 90;
+            const panelY = contentTop - 58;
+            const panelWidth = width - 180;
+            const panelHeight = contentHeight + 116;
+
+            /* Subtle translucent panel keeps every verse readable over detailed scenes. */
+            ctx.fillStyle = isLight ? 'rgba(255,248,238,.84)' : 'rgba(19,13,10,.62)';
+            ctx.beginPath();
+            ctx.roundRect(panelX, panelY, panelWidth, panelHeight, 28);
+            ctx.fill();
+
+            ctx.fillStyle = textColor;
+            ctx.font = `600 ${fontSize}px Ranade, sans-serif`;
+            const quoteFirstY = contentTop + fontSize;
+            drawCanvasCenteredLines(ctx, lines, width / 2, quoteFirstY, lineHeight);
+
+            ctx.fillStyle = mutedColor;
+            ctx.font = `700 ${referenceFontSize}px Ranade, sans-serif`;
+            const referenceFirstY = quoteFirstY + quoteHeight + 28;
+            drawCanvasCenteredLines(ctx, referenceLines, width / 2, referenceFirstY, 42);
+
+            ctx.fillStyle = isLight ? 'rgba(69,40,23,.98)' : 'rgba(255,248,239,.98)';
+            ctx.font = '700 25px Ranade, sans-serif';
+            ctx.fillText('VERSE OF THE DAY', width / 2, height - 70);
 
             /* Keep the Daily Word logo centred at the top of the design. */
             const logo = new Image();
@@ -2283,7 +2315,7 @@ document.addEventListener('click', event => {
 
 /* LOAD THE HOMEPAGE VERSE — INSTANT CACHED POSTER */
 
-const DAILY_VERSE_CACHE_KEY = 'dailyWord.homeVersePoster.v1';
+const DAILY_VERSE_CACHE_KEY = 'dailyWord.homeVersePoster.v2';
 
 function getCachedDailyVerse(dateKey, chapterReference) {
     try {
@@ -2401,7 +2433,7 @@ async function loadHomepageVerse() {
 
         // Refresh in the background so the cache stays aligned with the source.
         const passage = await fetchChapterData(chapterReference, 'NKJV');
-        const verse = selectKeyVerse(passage.verses || []);
+        const verse = selectKeyVerse(passage.verses || [], chapterReference);
         if (!verse || !verse.text) throw new Error('No verse was returned.');
 
         const freshPoster = {
