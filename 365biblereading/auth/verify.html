@@ -1,0 +1,132 @@
+
+<!doctype html>
+<html lang="en" data-de-page="verify">
+
+<head>
+<meta charset="utf-8">
+  <script src="../js/site-builder/loader.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#542407">
+
+<title>Verify your email — 365 Bible Reading</title>
+
+<link rel="icon" href="../assets/Logo%20Extension.png">
+<link rel="stylesheet" href="../css/verify.css">
+</head>
+
+<body data-page="verify">
+
+<main class="auth-wrap">
+
+  <a class="brand" href="../index.html">
+    <img
+      data-theme-logo
+      src="../assets/logo2.png"
+      alt="365 Bible Reading"
+    >
+  </a>
+
+  <button
+    class="theme-toggle auth-theme-toggle"
+    id="themeToggle"
+    type="button"
+    aria-label="Switch colour theme"
+  >
+    <span class="sun">☼</span>
+    <span class="moon">☾</span>
+  </button>
+
+  <section class="auth-card">
+
+    <div class="feature-icon" style="margin-bottom:18px">
+      ✉
+    </div>
+
+    <h1>Verify your email</h1>
+
+    <p>
+      We've sent a six-digit verification code to your registered
+      email address. Enter the code below to activate your account.
+    </p>
+
+    <div style="margin:22px 0">
+      <label class="form-label">
+        Verification email
+      </label>
+
+      <p
+        id="verifyEmailDisplay"
+        style="
+          margin:0;
+          padding:13px 14px;
+          border:1px solid var(--line);
+          border-radius:11px;
+          background:var(--bg);
+          color:var(--ink);
+          overflow-wrap:anywhere;
+          font-weight:600;
+        "
+      >
+        Loading email...
+      </p>
+    </div>
+
+    <form id="verifyForm">
+
+      <label class="form-label" for="otpCode">
+        Verification code
+      </label>
+
+      <input
+        class="field"
+        id="otpCode"
+        type="text"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        maxlength="6"
+        minlength="6"
+        pattern="[0-9]{6}"
+        required
+        placeholder="Enter 6-digit code"
+      >
+
+      <p
+        id="verifyMessage"
+        class="auth-message"
+        role="alert"
+        hidden
+      ></p>
+
+      <button
+        class="primary-btn full-btn"
+        id="verifySubmit"
+        type="submit"
+      >
+        Confirm
+      </button>
+
+    </form>
+
+    <div class="auth-switch">
+      Didn't receive the code?
+      <button
+        type="button"
+        class="secondary-btn"
+        id="resendCode"
+      >
+        Resend code
+      </button>
+    </div>
+
+    <div class="auth-switch">
+      <a href="login.html">Back to login</a>
+    </div>
+
+  </section>
+
+</main>
+
+<script src="../js/auth/verification.js" type="text/x-de" data-de-module></script>
+
+</body>
+</html>
