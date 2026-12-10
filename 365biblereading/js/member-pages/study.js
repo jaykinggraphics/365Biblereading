@@ -377,234 +377,56 @@ export function getReflectionQuestions(reference) {
    DISPLAY CHAPTER OVERVIEW
    ========================================================= */
 
-function displayChapterOverview(passage) {
-
-  const target = document.getElementById(
-    'dailyChapterOverview'
-  );
-
-  if (!target) return;
-
-  target.innerHTML = `
-    <p>
-      <b>${escapeHTML(passage.reference)}</b>
-      contains ${passage.verses.length} verses
-      in the ${escapeHTML(passage.translation)}.
-    </p>
-
-    <p>
-      Read the chapter carefully and follow the events
-      from beginning to end. Pay attention to the people
-      involved, the instructions given, the promises made
-      and the lessons communicated.
-    </p>
-
-    <p>
-      Do not rush through the chapter. Read it in context
-      and consider how each part contributes to its overall
-      message.
-    </p>
-
-    <p>
-      <a href="#" id="dailyOpenPassage">
-        Open ${escapeHTML(passage.reference)} in the Bible reader
-      </a>
-    </p>
-  `;
-
-  document
-    .getElementById('dailyOpenPassage')
-    ?.addEventListener('click', event => {
-
-      event.preventDefault();
-
-      document.getElementById('openBible')?.click();
-
-    });
-
+function renderTextBlock(heading, value) {
+  if (!value || !String(value).trim()) return '';
+  return '<section class="lesson-subsection"><h3>'+heading+'</h3><p>'+escapeHTML(value).replace(/\n/g,'<br>')+'</p></section>';
 }
 
-
-/* =========================================================
-   DISPLAY KEY VERSE
-   ========================================================= */
-
-function displayKeyVerse(passage) {
-
-  const verse = selectKeyVerse(passage.verses);
-
-  const key = document.getElementById('dailyKeyVerse');
-
-  const reference = document.getElementById(
-    'dailyKeyVerseReference'
-  );
-
-  if (!verse) {
-
-    if (key) {
-      key.textContent = 'No key verse is available.';
-    }
-
-    return;
-
+function renderPublishedLesson(passage, lesson) {
+  const title=document.getElementById('studyChapterTitle');
+  if(title)title.textContent=lesson?.chapter_reference||passage.reference;
+  const overview=document.getElementById('dailyChapterOverview');
+  if(overview){
+    overview.innerHTML='<p class="reading-reference">'+escapeHTML(passage.reference)+' · '+passage.verses.length+' verses</p>'+
+      (lesson?.introduction?'<p>'+escapeHTML(lesson.introduction).replace(/\n/g,'<br>')+'</p>':'')+
+      (lesson?.background?'<p>'+escapeHTML(lesson.background).replace(/\n/g,'<br>')+'</p>':'');
   }
-
-  if (key) {
-    key.textContent = `“${verse.text}”`;
+  const key=document.getElementById('dailyKeyVerse');
+  const ref=document.getElementById('dailyKeyVerseReference');
+  if(key)key.textContent=lesson?.key_verse_text?'“'+lesson.key_verse_text+'”':'The key verse will appear when this day’s study is published.';
+  if(ref)ref.textContent=lesson?.key_verse_reference?(lesson.key_verse_reference+' · '+(lesson.key_verse_version||'KJV')):'';
+  const explanation=document.getElementById('dailyStudyExplanation');
+  if(explanation){
+    explanation.innerHTML=lesson
+      ? renderTextBlock('Biblical background',lesson.background)+renderTextBlock('Study reflection',lesson.study_reflection)+renderTextBlock('Practical application',lesson.application)+renderTextBlock('Prayer point',lesson.prayer_point)
+      : '<p>This day’s chapter-specific study has not been published yet. The assigned Scripture is available above; please check back for the prepared lesson.</p>';
   }
-
-  if (reference) {
-
-    reference.textContent =
-      `${passage.reference}:${verse.number} · ${passage.translation}`;
-
+  const questions=document.getElementById('dailyReflectionQuestions');
+  if(questions){
+    const items=Array.isArray(lesson?.reflection_questions)?lesson.reflection_questions:[];
+    questions.innerHTML=items.length?'<ol class="reflection-questions">'+items.map(q=>'<li>'+escapeHTML(q)+'</li>').join('')+'</ol>':'<p>Reflection questions will appear here when this day’s study is published.</p>';
   }
-
 }
 
-
-/* =========================================================
-   DISPLAY STUDY EXPLANATION
-   ========================================================= */
-
-function displayStudyExplanation(passage) {
-
-  const target = document.getElementById(
-    'dailyStudyExplanation'
-  );
-
-  if (!target) return;
-
-  const excerpts = passage.verses
-    .filter(verse => verse.text.length > 45)
-    .slice(0, 3);
-
-  target.innerHTML = `
-
-    <p>
-      Use the Bible passage itself as the foundation
-      of your study. Read each verse in its context
-      and consider how it contributes to the chapter.
-    </p>
-
-    ${
-      excerpts.length
-        ? `
-          <h3>Verses to consider</h3>
-
-          <ol>
-            ${excerpts.map(verse => `
-              <li>
-                <b>
-                  ${escapeHTML(passage.reference)}:${verse.number}
-                </b>
-                — ${escapeHTML(verse.text)}
-              </li>
-            `).join('')}
-          </ol>
-        `
-        : ''
-    }
-
-    <p>
-      As you study, distinguish between what the passage
-      actually says and what you understand from it.
-      Consider its original context before drawing
-      personal applications.
-    </p>
-
-  `;
-
+async function loadDailyChapterStudy() {
+  const target=document.getElementById('dailyChapterOverview');
+  if(!target||loadingStudy)return;
+  loadingStudy=true;
+  target.textContent='Loading today’s Bible study...';
+  try{
+    const details=getCurrentStudy();
+    const passage=await fetchChapterData(details.chapter,'KJV');
+    currentPassage=passage;
+    const sb=await getSupabase();
+    const {data:lesson,error}=await sb.from('daily_studies').select('*').eq('study_date',details.studyDate).eq('published',true).maybeSingle();
+    if(error)throw error;
+    renderPublishedLesson(passage,lesson);
+  }catch(error){
+    target.textContent=error.message||'Unable to load today’s Bible study.';
+    console.error('Daily study error:',error);
+    toast(error.message||'Unable to load today’s Bible study.');
+  }finally{loadingStudy=false;}
 }
-
-
-/* =========================================================
-   DISPLAY SIX REFLECTION QUESTIONS
-   ========================================================= */
-
-function displayReflectionQuestions(passage) {
-
-  const target = document.getElementById(
-    'dailyReflectionQuestions'
-  );
-
-  if (!target) return;
-
-  const questions = getReflectionQuestions(
-    passage.reference
-  );
-
-  target.innerHTML = `
-
-    <ol class="reflection-questions">
-
-      ${questions.map(question => `
-        <li>${escapeHTML(question)}</li>
-      `).join('')}
-
-    </ol>
-
-  `;
-
-}
-
-
-/* =========================================================
-   LOAD THE DAILY CHAPTER STUDY
-   ========================================================= */
-
-export async function loadDailyChapterStudy() {
-
-  const target = document.getElementById(
-    'dailyChapterOverview'
-  );
-
-  if (!target || loadingStudy) return;
-
-  loadingStudy = true;
-
-  target.textContent = 'Loading your daily Bible study...';
-
-  try {
-
-    const { chapter } = getCurrentStudy();
-
-    const passage = await fetchChapterData(
-      chapter,
-      'KJV'
-    );
-
-    currentPassage = passage;
-
-    displayChapterOverview(passage);
-
-    displayKeyVerse(passage);
-
-    displayStudyExplanation(passage);
-
-    displayReflectionQuestions(passage);
-
-  } catch (error) {
-
-    target.textContent =
-      error.message ||
-      'Unable to load this chapter. Please try again.';
-
-    console.error('Daily study error:', error);
-
-    toast(
-      error.message ||
-      'Unable to load your daily Bible study.'
-    );
-
-  } finally {
-
-    loadingStudy = false;
-
-  }
-
-}
-
 
 /* =========================================================
    SUPABASE USER
@@ -633,143 +455,6 @@ async function requireUser() {
 
 
 /* =========================================================
-   LOAD DAILY PRIVATE NOTE
-   ========================================================= */
-
-export async function loadDailyNote() {
-
-  const field = document.getElementById('dailyNote');
-
-  if (!field) return;
-
-  try {
-
-    const { sb, user } = await requireUser();
-
-    const { studyDate } = getCurrentStudy();
-
-    if (!studyDate) {
-      throw new Error('The study date could not be determined.');
-    }
-
-    const { data, error } = await sb
-      .from('notes')
-      .select('content')
-      .eq('user_id', user.id)
-      .eq('study_date', studyDate)
-      .maybeSingle();
-
-    if (error) throw error;
-
-    field.value = data?.content || '';
-
-  } catch (error) {
-
-    console.error('Load daily note:', error);
-
-    toast(friendlyAuthError(error));
-
-  }
-
-}
-
-
-/* =========================================================
-   SAVE DAILY PRIVATE NOTE
-
-   Updates the existing daily note if one exists.
-   Otherwise, creates a new note.
-   ========================================================= */
-
-export async function saveDailyNote() {
-
-  const field = document.getElementById('dailyNote');
-
-  const button = document.getElementById('saveDailyNote');
-
-  if (!field || !button) return;
-
-  const content = field.value.trim();
-
-  if (!content) {
-
-    toast('Write your note before saving.');
-
-    return;
-
-  }
-
-  const originalText = button.textContent;
-
-  button.disabled = true;
-  button.textContent = 'Saving...';
-
-  try {
-
-    const { sb, user } = await requireUser();
-
-    const { studyDate, chapter } = getCurrentStudy();
-
-    if (!studyDate) {
-      throw new Error('The study date could not be determined.');
-    }
-
-    const { data: existing, error: findError } = await sb
-      .from('notes')
-      .select('id')
-      .eq('user_id', user.id)
-      .eq('study_date', studyDate)
-      .maybeSingle();
-
-    if (findError) throw findError;
-
-    if (existing) {
-
-      const { error } = await sb
-        .from('notes')
-        .update({
-          chapter_reference: chapter,
-          content,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', existing.id);
-
-      if (error) throw error;
-
-    } else {
-
-      const { error } = await sb
-        .from('notes')
-        .insert({
-          user_id: user.id,
-          study_date: studyDate,
-          chapter_reference: chapter,
-          content
-        });
-
-      if (error) throw error;
-
-    }
-
-    toast('Your daily note has been saved.');
-
-  } catch (error) {
-
-    console.error('Save daily note:', error);
-
-    toast(friendlyAuthError(error));
-
-  } finally {
-
-    button.disabled = false;
-    button.textContent = originalText || 'Save note';
-
-  }
-
-}
-
-
-/* =========================================================
    INITIALISE DAILY STUDY PAGE
    ========================================================= */
 
@@ -780,8 +465,6 @@ export function initDailyStudy() {
   }
 
   loadDailyChapterStudy();
-
-  loadDailyNote();
 
 }
 
@@ -885,4 +568,4 @@ const reader = createBibleReader({
 });
 reader.init();
 initDailyStudy();
-document.getElementById('saveDailyNote')?.addEventListener('click', saveDailyNote);
+
