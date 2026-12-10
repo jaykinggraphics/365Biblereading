@@ -254,3 +254,34 @@
     letter-spacing:1.8px!important;
   }
 }
+
+
+/* DAILY WORD — mobile poster readability and in-panel label */
+.daily-poster-verse-area > .daily-poster-label{
+  display:block!important;
+  align-self:center!important;
+  margin:4px 0 0!important;
+  padding-top:2px!important;
+  font-size:11px!important;
+  line-height:1.35!important;
+  letter-spacing:2px!important;
+  text-align:center!important;
+}
+@media(max-width:700px){
+  .daily-poster-modal-content{
+    width:100%!important;
+    max-width:460px!important;
+  }
+  .daily-poster-full .daily-poster-quote{
+    font-size:clamp(20px,5.6vw,24px)!important;
+    line-height:1.48!important;
+  }
+  .daily-poster-full .daily-poster-reference{
+    font-size:13px!important;
+  }
+  .daily-poster-verse-area > .daily-poster-label{
+    margin-top:5px!important;
+    font-size:10px!important;
+    letter-spacing:1.8px!important;
+  }
+}
