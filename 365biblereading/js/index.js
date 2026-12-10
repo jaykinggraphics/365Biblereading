@@ -125,6 +125,7 @@ function applyHomepageHeroConfig(config = {}) {
  setText('[data-home-hero-heading]',config.heading);
  setText('[data-home-hero-description]',config.description);
  setText('[data-home-hero-button-text]',config.buttonText);
+ setText('[data-home-hero-secondary]',config.secondaryButtonText);
  const defaults={
   kicker:{align:'left',color:'#78370f',size:11,weight:800,width:100,lineHeight:1.4},
   heading:{align:'left',color:'#26170f',size:58,weight:800,width:100,lineHeight:1.12},
@@ -143,7 +144,7 @@ function applyHomepageHeroConfig(config = {}) {
  }
  const styleText=(el,settings)=>{
   if(!el||!settings)return;
-  el.style.textAlign=settings.align||'left';
+  el.style.display='block';el.style.alignSelf=settings.align==='center'?'center':settings.align==='right'?'flex-end':'flex-start';el.style.textAlign=settings.align||'left';
   el.style.color=settings.color||'';
   el.style.fontSize=settings.size?settings.size+'px':'';
   el.style.fontWeight=settings.weight||'';
@@ -156,7 +157,7 @@ function applyHomepageHeroConfig(config = {}) {
  const actionGroup=hero.querySelector('.hero-actions');
  if(actionGroup){
   actionGroup.style.display='grid';
-  actionGroup.style.gridTemplateColumns='repeat(2,minmax(0,max-content))';
+  actionGroup.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';
   actionGroup.style.columnGap='12px';
   actionGroup.style.rowGap='10px';
   actionGroup.style.alignItems='center';
