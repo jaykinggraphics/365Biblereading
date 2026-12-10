@@ -135,7 +135,10 @@ function startHomepageInactivityGuard(sb) {
     (async () => {
         const { data } = await sb.auth.getSession();
         if (!data.session) return;
-        if (!localStorage.getItem(key)) localStorage.setItem(key, String(Date.now()));
+        const storedLast = Number(localStorage.getItem(key) || 0);
+        const signedInAt = Date.parse(data.session.user?.last_sign_in_at || '') || 0;
+        if (signedInAt > storedLast) localStorage.setItem(key, String(signedInAt));
+        else if (!storedLast) localStorage.setItem(key, String(Date.now()));
         if (!(await logoutIfIdle())) arm();
     })();
 }
