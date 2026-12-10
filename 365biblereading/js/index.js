@@ -89,54 +89,84 @@ async function loadVerseBackground() {
 
 
 
+const HOMEPAGE_HERO_CACHE_KEY = 'dailyword_homepage_hero_url_v2';
+
+function setHomepageHeroImage(url) {
+    const images = [...document.querySelectorAll('[data-homepage-hero-image]')];
+    if (!url) return Promise.resolve();
+
+    return Promise.all(images.map(img => new Promise(resolve => {
+        let settled = false;
+        const finish = (show) => {
+            if (settled) return;
+            settled = true;
+            if (show) img.style.visibility = 'visible';
+            resolve();
+        };
+        img.onload = () => finish(true);
+        img.onerror = () => finish(false);
+        if (img.dataset.loadedHeroUrl === url && img.complete && img.naturalWidth > 0) {
+            finish(true);
+            return;
+        }
+        img.style.visibility = 'hidden';
+        img.src = url;
+        if (img.complete && img.naturalWidth > 0) finish(true);
+    })));
+}
+
 async function loadAdminHomepageHeroImage() {
     const images = [...document.querySelectorAll('[data-homepage-hero-image]')];
+    let cachedUrl = '';
 
-    // Keep the image hidden until the latest admin-selected image is loaded.
-    images.forEach(img => {
-        img.style.visibility = 'hidden';
-        img.removeAttribute('src');
-    });
+    // Paint the last successfully published image immediately on repeat visits.
+    try {
+        cachedUrl = String(localStorage.getItem(HOMEPAGE_HERO_CACHE_KEY) || '').trim();
+    } catch (_) {}
 
+    if (cachedUrl) {
+        images.forEach(img => { img.dataset.loadedHeroUrl = cachedUrl; });
+        await setHomepageHeroImage(cachedUrl);
+    } else {
+        images.forEach(img => {
+            img.style.visibility = 'hidden';
+            img.removeAttribute('src');
+        });
+    }
+
+    // Revalidate quietly; a changed admin image replaces the cached image as soon
+    // as the new file has loaded. Admin uploads use unique Storage paths.
     try {
         const sb = await getSupabase();
         const { data, error } = await sb.from('daily_word_site_settings')
             .select('setting_value').eq('setting_key', 'homepage_hero_image_url').maybeSingle();
         if (error) throw error;
 
-        const savedUrl = String(data?.setting_value || '').trim();
-        if (!savedUrl) return;
+        const latestUrl = String(data?.setting_value || '').trim();
+        if (!latestUrl) return;
 
-        // A unique query value bypasses stale browser/CDN copies of a replaced file.
-        const freshUrl = new URL(savedUrl, window.location.href);
-        freshUrl.searchParams.set('_dw_refresh', String(Date.now()));
-
-        await Promise.all(images.map(img => new Promise(resolve => {
-            img.onload = () => {
-                img.style.visibility = 'visible';
-                resolve();
-            };
-            img.onerror = () => {
-                img.removeAttribute('src');
-                img.style.visibility = 'hidden';
-                resolve();
-            };
-            img.src = freshUrl.href;
-            if (img.complete && img.naturalWidth > 0) {
-                img.style.visibility = 'visible';
-                resolve();
+        if (latestUrl === cachedUrl) {
+            if (!cachedUrl) {
+                await setHomepageHeroImage(latestUrl);
+                images.forEach(img => { img.dataset.loadedHeroUrl = latestUrl; });
             }
-        })));
+            try { localStorage.setItem(HOMEPAGE_HERO_CACHE_KEY, latestUrl); } catch (_) {}
+            return;
+        }
+
+        await setHomepageHeroImage(latestUrl);
+        const loaded = images.length > 0 && images.every(img => img.complete && img.naturalWidth > 0);
+        if (loaded) {
+            images.forEach(img => { img.dataset.loadedHeroUrl = latestUrl; });
+            try { localStorage.setItem(HOMEPAGE_HERO_CACHE_KEY, latestUrl); } catch (_) {}
+        } else if (!cachedUrl) {
+            images.forEach(img => { img.style.visibility = 'hidden'; });
+        }
     } catch (error) {
-        // Fail closed: never expose an outdated image when the current setting fails.
-        images.forEach(img => {
-            img.removeAttribute('src');
-            img.style.visibility = 'hidden';
-        });
-        console.warn('The current homepage hero image could not be loaded:', error.message);
+        // Keep a previously cached image visible during a temporary network outage.
+        console.warn('The homepage hero image could not be refreshed:', error.message);
     }
 }
-
 function startHomepageInactivityGuard(sb) {
     const key = 'dailyword_last_activity_v1';
     const limit = 3 * 60 * 60 * 1000;
@@ -3391,7 +3421,12 @@ async function handleCommunityOwnerAction(button) {
 
 async function startHomepage() {
     setupTheme();
-    const heroImageReady = loadAdminHomepageHeroImage();
+
+    // Start independent homepage resources together; the hero uses its local
+    // cache immediately and refreshes from Supabase without blocking the page.
+    loadAdminHomepageHeroImage();
+    const backgroundReady = loadVerseBackground();
+    const sessionReady = checkHomepageSession();
 
     document.addEventListener('click', handleCommunityAction);
 
@@ -3404,27 +3439,19 @@ async function startHomepage() {
     });
 
     try {
-        await Promise.all([loadVerseBackground(), heroImageReady]);
-    } catch (error) {
-        console.warn('Daily Word illustration engine or current hero image could not be loaded.', error);
-    }
-
-    try {
-        /* Resolve the signed-in account before deciding whether to show test mode. */
-        await checkHomepageSession();
+        await Promise.all([backgroundReady, sessionReady]);
 
         const launchYear = getLagosDate().year;
         if (launchYear < 2027 && !isPrivatePreviewMode) {
             displayPublicPrelaunchNotice();
+            await loadCommunity();
         } else {
-            await loadHomepageVerse();
+            // The Verse of the Day and community now load side by side.
+            await Promise.all([loadHomepageVerse(), loadCommunity()]);
         }
-
-        await loadCommunity();
     } catch (error) {
         console.error('Homepage initialization:', error);
 
-        /* A session/network failure must never expose the private test preview. */
         if (getLagosDate().year < 2027 && !isPrivatePreviewMode) {
             displayPublicPrelaunchNotice();
         }
