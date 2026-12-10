@@ -2013,3 +2013,5 @@ html[data-theme="dark"] .attendance-link-button {
 .verse-preview-panel.is-reading-full #verseFullTextContent{max-height:68vh;overflow-y:auto;}
 .verse-preview-panel.is-reading-full #verseFullTextReference{margin:0 0 16px;font-weight:650;}
 .verse-preview-panel.is-reading-full #verseFullTextContent p{padding:0 0 12px;margin:0 0 12px;border-bottom:1px solid var(--line);line-height:1.8;}
+
+.verse-preview-panel.is-reading-comments #versePreviewArtwork,.verse-preview-panel.is-reading-comments .daily-poster-modal-actions{display:none!important}.verse-preview-panel.is-reading-comments #verseCommentArea{display:block!important;padding:4px 0 20px!important;border:0!important}.verse-preview-panel.is-reading-comments #verseFullText{display:none!important}.verse-preview-panel.is-reading-comments #verseCommentsList{max-height:55vh;overflow-y:auto}
