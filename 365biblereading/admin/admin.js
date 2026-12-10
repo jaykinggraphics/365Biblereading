@@ -107,7 +107,7 @@ async function loadRecords(){const uid=$('recordsUser').value.trim();$('notesBod
 
 
 const HERO_DEFAULTS={
- homepageHero:{kicker:'A 365-DAY JOURNEY THROUGH SCRIPTURE',heading:"Grow deeper in God's Word, one day at a time.",description:'Make space for Scripture every day. Read a chapter, understand its message, reflect honestly and grow alongside a community of fellow readers.',buttonText:'Create your account',overlay:19,styles:{all:{align:'left',headingColor:'#26170f',headingSize:58,headingWeight:800,headingWidth:100,headingLineHeight:1.12,headingMinHeight:0,descriptionColor:'#74675b',descriptionSize:16,kickerColor:'#78370f',buttonBg:'#873b13',buttonColor:'#fffaf2'}}},
+ homepageHero:{kicker:'A 365-DAY JOURNEY THROUGH SCRIPTURE',heading:"Grow deeper in God's Word, one day at a time.",description:'Make space for Scripture every day. Read a chapter, understand its message, reflect honestly and grow alongside a community of fellow readers.',buttonText:'Create your account',overlay:19,award:{heading:'Award of Excellence',description:'In recognition of your outstanding contribution to the growth and development of the Church of God.',align:'left',textColor:'#ffffff',headingSize:32,headingWeight:800,textWidth:92,textHeight:0,descriptionSize:15,overlayColor:'#4b210b',overlayOpacity:58,blendMode:'multiply',position:'bottom',padding:30},styles:{all:{align:'left',headingColor:'#26170f',headingSize:58,headingWeight:800,headingWidth:100,headingLineHeight:1.12,headingMinHeight:0,descriptionColor:'#74675b',descriptionSize:16,kickerColor:'#78370f',buttonBg:'#873b13',buttonColor:'#fffaf2'}}},
  dashboardHero:{kicker:'YOUR DAILY ENCOUNTER',heading:'Grow deeper\nin the Word.',description:"Today's reading is waiting for you. Take a moment, be still, and let Scripture speak.",buttonText:'Explore Bible study',overlay:94,styles:{all:{align:'left',headingColor:'#ffffff',headingSize:27,headingWeight:800,headingWidth:100,headingLineHeight:1.15,headingMinHeight:0,descriptionColor:'#f5e7d2',descriptionSize:15,kickerColor:'#f5e7d2',buttonBg:'#fffdfa',buttonColor:'#4b210b'}}}
 };
 const heroValuesCache={};
@@ -131,6 +131,11 @@ function fillHeroForm(key,value){
  const target=$(key+'Target').value||'all';
  writeHeroStyle(key,styles[target]||styles.all||{});
  $(key+'Overlay').value=d.overlay??HERO_DEFAULTS[key].overlay;
+ if(key==='homepageHero'){
+  const a={...HERO_DEFAULTS.homepageHero.award,...(d.award||{})};
+  const awardFields={Heading:'heading',Description:'description',Align:'align',TextColor:'textColor',HeadingSize:'headingSize',HeadingWeight:'headingWeight',TextWidth:'textWidth',TextHeight:'textHeight',DescriptionSize:'descriptionSize',OverlayColor:'overlayColor',OverlayOpacity:'overlayOpacity',BlendMode:'blendMode',Position:'position',Padding:'padding'};
+  for(const [suffix,prop] of Object.entries(awardFields)){const el=$('homepageHeroAward'+suffix);if(el)el.value=a[prop]??'';}
+ }
  heroValuesCache[key]=d;
 }
 async function loadHeroManager(key){
@@ -165,7 +170,23 @@ async function saveHeroSettings(key,event){
  const value={...current,...{
   kicker:$(key+'Kicker').value,heading:$(key+'Heading').value,
   description:$(key+'Description').value,buttonText:$(key+'ButtonText').value,
-  overlay:Number($(key+'Overlay').value),styles
+  overlay:Number($(key+'Overlay').value),styles,
+  ...(key==='homepageHero'?{award:{
+   heading:$('homepageHeroAwardHeading').value,
+   description:$('homepageHeroAwardDescription').value,
+   align:$('homepageHeroAwardAlign').value,
+   textColor:$('homepageHeroAwardTextColor').value,
+   headingSize:Number($('homepageHeroAwardHeadingSize').value),
+   headingWeight:Number($('homepageHeroAwardHeadingWeight').value),
+   textWidth:Number($('homepageHeroAwardTextWidth').value),
+   textHeight:Number($('homepageHeroAwardTextHeight').value),
+   descriptionSize:Number($('homepageHeroAwardDescriptionSize').value),
+   overlayColor:$('homepageHeroAwardOverlayColor').value,
+   overlayOpacity:Number($('homepageHeroAwardOverlayOpacity').value),
+   blendMode:$('homepageHeroAwardBlendMode').value,
+   position:$('homepageHeroAwardPosition').value,
+   padding:Number($('homepageHeroAwardPadding').value)
+  }}:{})
  }};
  try{
   const {error}=await sb.from('daily_word_site_settings').upsert({setting_key:heroSettingKey(key),setting_value:JSON.stringify(value),updated_by:currentAdmin.id,updated_at:new Date().toISOString()},{onConflict:'setting_key'});
