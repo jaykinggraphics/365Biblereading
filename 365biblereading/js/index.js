@@ -1561,7 +1561,7 @@ function ensureDailyPosterStyles() {
 /* CREATE POSTER MARKUP */
 
 function buildDailyPosterMarkup(verse, reference, full = false) {
-    const wrapper = createDailyVersePoster({
+    const wrapper = window.createDailyVersePoster({
         verse,
         reference,
         full,
