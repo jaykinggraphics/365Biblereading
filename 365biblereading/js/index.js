@@ -1363,18 +1363,13 @@ function buildDailyPosterMarkup(verse, reference, full = false) {
     referenceText.className = 'daily-poster-reference';
     referenceText.textContent = reference;
 
-    /* Keep the Scripture together as one balanced, readable text block. */
-    verseArea.append(quote, referenceText);
-
-    const bottom = document.createElement('div');
-    bottom.className = 'daily-poster-bottom';
-
     const label = document.createElement('span');
     label.className = 'daily-poster-label';
-    label.textContent = 'Verse of the Day';
+    label.textContent = 'VERSE OF THE DAY';
 
-    bottom.appendChild(label);
-    wrapper.append(brand, verseArea, bottom);
+    /* Keep the label inside the same main panel, directly below the Scripture. */
+    verseArea.append(quote, referenceText, label);
+    wrapper.append(brand, verseArea);
 
     return wrapper;
 }
@@ -1565,7 +1560,9 @@ function createDailyPosterCanvas() {
 
             const quoteHeight = lines.length * lineHeight;
             const referenceHeight = referenceLines.length * 42;
-            const contentHeight = quoteHeight + 34 + referenceHeight;
+            const labelFontSize = 25;
+            const labelHeight = 36;
+            const contentHeight = quoteHeight + 28 + referenceHeight + 24 + labelHeight;
             const contentTop = Math.max(390, Math.round((height + 80 - contentHeight) / 2));
             const panelX = 90;
             const panelY = contentTop - 58;
@@ -1589,8 +1586,9 @@ function createDailyPosterCanvas() {
             drawCanvasCenteredLines(ctx, referenceLines, width / 2, referenceFirstY, 42);
 
             ctx.fillStyle = isLight ? 'rgba(69,40,23,.98)' : 'rgba(255,248,239,.98)';
-            ctx.font = '700 25px Ranade, sans-serif';
-            ctx.fillText('VERSE OF THE DAY', width / 2, height - 70);
+            ctx.font = `700 ${labelFontSize}px Ranade, sans-serif`;
+            const labelY = referenceFirstY + referenceHeight + 30;
+            ctx.fillText('VERSE OF THE DAY', width / 2, labelY);
 
             /* Keep the Daily Word logo centred at the top of the design. */
             const logo = new Image();
