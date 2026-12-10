@@ -256,15 +256,11 @@ export async function loadDailyQuiz() {
 
         <fieldset class="card question">
 
-          <legend>
-
-            <b>
+          <div class="question-prompt"><b>
               ${String(index + 1).padStart(2, '0')}.
             </b>
 
-            ${escapeHTML(question.question)}
-
-          </legend>
+            ${escapeHTML(question.question)}</div>
 
           ${question.options.map(
             (answer, optionIndex) => `
