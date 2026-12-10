@@ -148,11 +148,8 @@
   object-fit:contain!important;
 }
 .daily-poster-verse-area{
-  position:absolute!important;
+  position:relative;
   z-index:1;
-  left:50%!important;
-  top:var(--daily-poster-verse-top,44%)!important;
-  transform:translate(-50%,-50%)!important;
   display:flex!important;
   flex-direction:column!important;
   align-items:center!important;
@@ -160,7 +157,7 @@
   gap:clamp(12px,2vw,20px)!important;
   width:min(100%,900px)!important;
   max-width:900px!important;
-  margin:0!important;
+  margin:auto!important;
   padding:clamp(18px,3.4vw,34px) clamp(18px,4vw,42px)!important;
   border:1px solid rgba(255,255,255,.22)!important;
   border-radius:18px!important;
@@ -238,7 +235,7 @@
     padding:20px 14px!important;
   }
   .daily-poster-verse-area{
-    width:calc(100% - 30px)!important;
+    width:100%!important;
     padding:17px 15px!important;
     gap:12px!important;
     border-radius:14px!important;
