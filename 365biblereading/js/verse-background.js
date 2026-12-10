@@ -846,11 +846,53 @@
   function svg(name, opts) {
     opts = opts || {};
     if (!SCENES[name]) throw new Error('VerseBG: unknown scene "' + name + '"');
-    var n = ++uid, inner = SCENES[name]()
-      .replace(/id="([^"]+)"/g, 'id="vbg' + n + '-$1"')
-      .replace(/url\(#([^)]+)\)/g, 'url(#vbg' + n + '-$1)');
-    var size = opts.fill ? 'width="100%" height="100%"' : 'width="' + (opts.width || 1080) + '" height="' + (opts.height || 1350) + '"';
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" ' + size + ' preserveAspectRatio="xMidYMid slice" style="display:block">' + inner + '</svg>';
+    var n = ++uid, prefix = 'vbg' + n + '-';
+    var inner = SCENES[name]()
+      .replace(/id="([^"]+)"/g, 'id="' + prefix + '$1"')
+      .replace(/url\(#([^)]+)\)/g, 'url(#' + prefix + '$1)');
+
+    /* Cinematic finishing: warm light, atmospheric haze, film grain and vignette.
+       All original illustrations and chapter-to-scene matching are preserved. */
+    var finish =
+      '<defs>' +
+        '<linearGradient id="' + prefix + 'grade" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0" stop-color="#f6d6a0" stop-opacity=".13"/>' +
+          '<stop offset=".42" stop-color="#8b654e" stop-opacity=".025"/>' +
+          '<stop offset="1" stop-color="#100b12" stop-opacity=".28"/>' +
+        '</linearGradient>' +
+        '<radialGradient id="' + prefix + 'bloom" cx="50%" cy="34%" r="66%">' +
+          '<stop offset="0" stop-color="#fff0c5" stop-opacity=".28"/>' +
+          '<stop offset=".34" stop-color="#f8c98c" stop-opacity=".09"/>' +
+          '<stop offset="1" stop-color="#f8c98c" stop-opacity="0"/>' +
+        '</radialGradient>' +
+        '<radialGradient id="' + prefix + 'vignette" cx="50%" cy="44%" r="72%">' +
+          '<stop offset=".42" stop-color="#090914" stop-opacity="0"/>' +
+          '<stop offset=".78" stop-color="#090914" stop-opacity=".12"/>' +
+          '<stop offset="1" stop-color="#05050b" stop-opacity=".57"/>' +
+        '</radialGradient>' +
+        '<linearGradient id="' + prefix + 'haze" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0" stop-color="#fff0d0" stop-opacity="0"/>' +
+          '<stop offset=".55" stop-color="#fff0d0" stop-opacity=".025"/>' +
+          '<stop offset="1" stop-color="#f5d5a4" stop-opacity=".12"/>' +
+        '</linearGradient>' +
+        '<filter id="' + prefix + 'grain" x="0" y="0" width="100%" height="100%">' +
+          '<feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="2" seed="19" stitchTiles="stitch"/>' +
+          '<feColorMatrix type="saturate" values="0"/>' +
+        '</filter>' +
+      '</defs>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#' + prefix + 'grade)" pointer-events="none"/>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#' + prefix + 'bloom)" pointer-events="none"/>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#' + prefix + 'haze)" pointer-events="none"/>' +
+      '<rect width="' + W + '" height="' + H + '" filter="url(#' + prefix + 'grain)" opacity=".075" style="mix-blend-mode:soft-light" pointer-events="none"/>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#' + prefix + 'vignette)" pointer-events="none"/>' +
+      '<path d="M0 2 H400" stroke="#fff0d1" stroke-opacity=".25" stroke-width="1.2" pointer-events="none"/>' +
+      '<path d="M0 498 H400" stroke="#08070d" stroke-opacity=".35" stroke-width="2" pointer-events="none"/>';
+
+    var size = opts.fill
+      ? 'width="100%" height="100%"'
+      : 'width="' + (opts.width || 1080) + '" height="' + (opts.height || 1350) + '"';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" ' +
+      size + ' preserveAspectRatio="xMidY slice" style="display:block">' + inner + finish + '</svg>';
   }
 
   var SCRIM = 'linear-gradient(to top, rgba(4,6,10,.88) 0%, rgba(4,6,10,.62) 42%, rgba(4,6,10,0) 78%)';
