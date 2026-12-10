@@ -179,9 +179,8 @@ function refreshThemeLogos() {
     });
 
     document.querySelectorAll('.daily-poster-brand img').forEach(img => {
-        const poster = img.closest('.daily-poster-light, .daily-poster-dark');
-        const appearance = poster?.classList.contains('daily-poster-light') ? 'light' : 'dark';
-        img.src = getDailyPosterLogo(appearance);
+        const poster = img.closest('.daily-poster-full, .daily-verse-preview');
+        if (poster) updateDailyPosterLogoForBackground(poster);
     });
 }
 
@@ -1629,9 +1628,9 @@ function createDailyPosterCanvas() {
                 ctx.font = `600 ${fontSize}px Ranade, sans-serif`;
                 lines = getCanvasTextLines(ctx, quote, maxTextWidth);
                 lineHeight = Math.round(fontSize * 1.42);
-                if (lines.length * lineHeight <= 570 || fontSize <= 32) break;
+                if (lines.length * lineHeight <= 570 || fontSize <= 24) break;
                 fontSize -= 2;
-            } while (fontSize >= 32);
+            } while (fontSize >= 24);
 
             const referenceFontSize = 30;
             ctx.font = `700 ${referenceFontSize}px Ranade, sans-serif`;
