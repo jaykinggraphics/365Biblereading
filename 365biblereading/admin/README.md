@@ -10,7 +10,9 @@ A separate administration application under `/admin/`. It does not modify the pu
 - Daily verse override editor by date.
 - Daily verse comment archive with comment-like totals and moderation.
 - Public reflection review and visibility toggle.
-- Platform reading progress, attendance, notes and quiz-attempt counts.
+- Platform reading progress and attendance totals, with optional member filtering.
+- Date-filtered verse engagement: likes, shares, comments and comment-like totals.
+- Private Bible study note review and quiz-attempt performance, with optional member UUID filtering.
 
 ## Setup sequence
 1. Create the two administrator Auth users manually in Supabase Dashboard > Authentication > Users. Disable public registration for this admin route; do not add a signup page.
@@ -27,7 +29,7 @@ A separate administration application under `/admin/`. It does not modify the pu
 - Admin passwords are never readable. Use the password reset action instead.
 
 ## Important integration note
-The verse editor saves date-specific records to `daily_verse_overrides`. The public homepage and dashboard currently calculate the verse from the reading plan. A separate member-site integration is still required before overrides appear on the public site.
+The verse editor saves date-specific records to `daily_verse_overrides`. The public homepage and dashboard currently calculate the verse from the reading plan. A separate member-site integration is still required before overrides appear on the public site. The current quiz questions are generated from the daily Bible chapter in `js/features/quiz.js`; there is not yet a stored question bank for administrators to edit. The new quiz screen therefore reports attempts and scores, not editable questions.
 
 ## Schema compatibility
 The admin UI uses the table/column names found in the current repository code: `profiles`, `attendance`, `reading_progress`, `notes`, `quiz_attempts`, `reflections`, `reflection_likes`, `daily_verse_likes`, `daily_verse_comments`, `daily_verse_comment_likes`, `daily_verse_shares`, and `daily_verse_artworks`. Apply the SQL setup only after checking your existing policies and database backup. The setup adds admin read policies and does not replace member policies.
