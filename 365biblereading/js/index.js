@@ -90,18 +90,50 @@ async function loadVerseBackground() {
 
 
 async function loadAdminHomepageHeroImage() {
+    const images = [...document.querySelectorAll('[data-homepage-hero-image]')];
+
+    // Keep the image hidden until the latest admin-selected image is loaded.
+    images.forEach(img => {
+        img.style.visibility = 'hidden';
+        img.removeAttribute('src');
+    });
+
     try {
         const sb = await getSupabase();
         const { data, error } = await sb.from('daily_word_site_settings')
             .select('setting_value').eq('setting_key', 'homepage_hero_image_url').maybeSingle();
         if (error) throw error;
-        if (data?.setting_value) {
-            document.querySelectorAll('[data-homepage-hero-image]').forEach(img => {
-                img.src = data.setting_value;
-            });
-        }
+
+        const savedUrl = String(data?.setting_value || '').trim();
+        if (!savedUrl) return;
+
+        // A unique query value bypasses stale browser/CDN copies of a replaced file.
+        const freshUrl = new URL(savedUrl, window.location.href);
+        freshUrl.searchParams.set('_dw_refresh', String(Date.now()));
+
+        await Promise.all(images.map(img => new Promise(resolve => {
+            img.onload = () => {
+                img.style.visibility = 'visible';
+                resolve();
+            };
+            img.onerror = () => {
+                img.removeAttribute('src');
+                img.style.visibility = 'hidden';
+                resolve();
+            };
+            img.src = freshUrl.href;
+            if (img.complete && img.naturalWidth > 0) {
+                img.style.visibility = 'visible';
+                resolve();
+            }
+        })));
     } catch (error) {
-        console.warn('Using the default homepage hero image:', error.message);
+        // Fail closed: never expose an outdated image when the current setting fails.
+        images.forEach(img => {
+            img.removeAttribute('src');
+            img.style.visibility = 'hidden';
+        });
+        console.warn('The current homepage hero image could not be loaded:', error.message);
     }
 }
 
@@ -3359,7 +3391,7 @@ async function handleCommunityOwnerAction(button) {
 
 async function startHomepage() {
     setupTheme();
-    loadAdminHomepageHeroImage();
+    const heroImageReady = loadAdminHomepageHeroImage();
 
     document.addEventListener('click', handleCommunityAction);
 
@@ -3372,9 +3404,9 @@ async function startHomepage() {
     });
 
     try {
-        await loadVerseBackground();
+        await Promise.all([loadVerseBackground(), heroImageReady]);
     } catch (error) {
-        console.warn('Daily Word illustration engine could not be loaded; using the photographic fallback.', error);
+        console.warn('Daily Word illustration engine or current hero image could not be loaded.', error);
     }
 
     try {
