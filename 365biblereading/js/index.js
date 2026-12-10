@@ -1942,7 +1942,6 @@ async function loadDailyVerseLikeState() {
                 .from('daily_verse_likes')
                 .select('id')
                 .eq('verse_date', dailyVerseDateKey())
-                .eq('verse_reference', identity.reference)
                 .eq('user_id', user.id)
                 .maybeSingle();
 
@@ -1959,6 +1958,13 @@ async function loadDailyVerseLikeState() {
 
 async function toggleDailyVerseLike() {
     if (!currentDailyPoster) return;
+
+    const likeButton = document.querySelector('[data-daily-action="like"]');
+    if (likeButton?.dataset.busy === 'true') return;
+    if (likeButton) {
+        likeButton.dataset.busy = 'true';
+        likeButton.disabled = true;
+    }
 
     try {
         const sb = await getSupabase();
@@ -1977,7 +1983,6 @@ async function toggleDailyVerseLike() {
             .from('daily_verse_likes')
             .select('id')
             .eq('verse_date', dateKey)
-            .eq('verse_reference', identity.reference)
             .eq('user_id', user.id)
             .maybeSingle();
 
@@ -2007,6 +2012,11 @@ async function toggleDailyVerseLike() {
     } catch (error) {
         console.error('Daily verse like:', error);
         showToast(friendlyAuthError(error));
+    } finally {
+        if (likeButton) {
+            likeButton.dataset.busy = 'false';
+            likeButton.disabled = false;
+        }
     }
 }
 
