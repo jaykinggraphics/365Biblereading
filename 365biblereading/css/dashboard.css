@@ -1649,3 +1649,92 @@ html[data-theme="dark"] .attendance-link-button {
 .verse-versions-list .daily-verse-version,.verse-versions-list .verse-version{padding:17px 18px;border:1px solid var(--line);border-radius:13px;background:var(--surface)}
 .verse-versions-list b{font-size:16px;letter-spacing:.04em}
 .verse-versions-list p{font-size:15px;line-height:1.8}
+
+
+/* Daily Word — full chapter and comparison panel refinements */
+#verseFullText .verse-full-text-content {
+  display: grid;
+  gap: 13px;
+  margin-top: 14px;
+}
+#verseFullText .verse-full-text-content p {
+  margin: 0;
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.9;
+  letter-spacing: .005em;
+}
+#verseFullText .verse-full-text-content p b {
+  display: inline-block;
+  min-width: 1.4em;
+  margin-right: 5px;
+  color: var(--blue);
+  font-size: .88em;
+  font-weight: 800;
+}
+#verseFullTextReference {
+  display: block;
+  margin-top: 13px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .035em;
+  color: var(--muted);
+}
+.verse-versions-panel {
+  width: min(92vw, 860px);
+  max-height: min(88vh, 940px);
+  padding: clamp(20px, 3vw, 32px);
+}
+.verse-versions-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+.verse-versions-list .daily-verse-version {
+  min-width: 0;
+  padding: 19px 20px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--bg);
+  box-shadow: 0 5px 16px rgba(50, 28, 12, .045);
+}
+.daily-verse-version-label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  margin-bottom: 10px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--blue-pale);
+  color: var(--blue-dark);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .07em;
+}
+.verse-versions-list .daily-verse-version p {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.85;
+}
+@media (max-width: 640px) {
+  .verse-versions-modal { padding: 10px; }
+  .verse-versions-panel {
+    width: 100%;
+    max-height: 90vh;
+    padding: 17px 14px;
+    border-radius: 17px;
+  }
+  .verse-versions-list {
+    grid-template-columns: 1fr;
+    gap: 11px;
+  }
+  .verse-versions-list .daily-verse-version {
+    padding: 16px;
+  }
+  #verseFullText .verse-full-text-content p {
+    font-size: 16.5px;
+    line-height: 1.85;
+  }
+}
