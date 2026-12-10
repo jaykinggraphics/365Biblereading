@@ -40,9 +40,10 @@ Deno.serve(async (req) => {
 
     const db = createClient(url, serviceKey);
     const table = action === "generate_quiz" ? "daily_quizzes" : "daily_studies";
-    const { data: existing, error: readError } = await db.from(table).select("*").eq(action === "generate_quiz" ? "quiz_date" : "study_date", studyDate).eq("published", true).maybeSingle();
+    const { data: existing, error: readError } = await db.from(table).select("*").eq(action === "generate_quiz" ? "quiz_date" : "study_date", studyDate).maybeSingle();
     if (readError) throw readError;
-    if (existing) return reply({ success: true, existing: true, content: existing });
+    if (existing?.published) return reply({ success: true, existing: true, content: existing });
+    if (existing && !existing.published) return reply({ error: "An administrator has saved a draft for this date. Please check back after it is published." }, 409);
 
     const schema = action === "generate_quiz"
       ? { type: "object", additionalProperties: false, properties: { questions: { type: "array", minItems: 20, maxItems: 20, items: { type: "object", additionalProperties: false, properties: { question: { type: "string" }, options: { type: "array", minItems: 4, maxItems: 4, items: { type: "string" } }, correct: { type: "integer", minimum: 0, maximum: 3 }, reference: { type: "string" }, explanation: { type: "string" } }, required: ["question","options","correct","reference","explanation"] } } }, required: ["questions"] }
