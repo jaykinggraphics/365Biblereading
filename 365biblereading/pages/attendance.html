@@ -11,8 +11,11 @@
   <link rel="icon" href="../assets/Logo%20Extension.png">
   <link rel="stylesheet" href="../css/dashboard.css">
   <link rel="stylesheet" href="../css/attendance.css">
-  <link rel="stylesheet" href="../css/member-pages.css?v=20261210-shared-shell-1">
-</head>
+<style>
+.attendance-header{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;padding:12px 22px;margin:0 -22px 24px;background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:blur(16px) saturate(155%);-webkit-backdrop-filter:blur(16px) saturate(155%);border-bottom:1px solid var(--line)}
+.attendance-brand img{display:block;width:145px;height:54px;object-fit:contain}.attendance-top-actions{display:flex;align-items:center;gap:12px}.attendance-top-actions .top-avatar{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--line);border-radius:50%;color:var(--ink)}.attendance-top-actions .top-avatar svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7}
+@media(max-width:700px){.attendance-header{margin:0 -15px 20px;padding:10px 15px;align-items:center;flex-direction:row}.attendance-brand img{width:112px;height:44px}.attendance-header h1,.attendance-header .attendance-eyebrow,.attendance-header p{display:none}.attendance-top-actions{gap:8px}}
+</style></head>
 
 <body data-page="attendance">
 
@@ -20,14 +23,14 @@
 
     <main id="app" class="attendance-page">
 
-      <header class="attendance-header">
+      <header class="attendance-header"><a class="attendance-brand" href="dashboard.html"><img data-theme-logo src="../assets/logo2.png" alt="Daily Word"></a>
         <div>
           <p class="attendance-eyebrow">YOUR DAILY JOURNEY</p>
           <h1>My Attendance</h1>
           <p>Keep track of your consistency in God's Word.</p>
         </div>
 
-        <button type="button" id="logoutButton">
+        <div class="attendance-top-actions"><button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch colour theme"><span class="sun">☼</span><span class="moon">☾</span></button><a class="top-avatar" href="profile.html" aria-label="Open profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></a><button type="button" id="logoutButton">
           Log out
         </button>
       </header>
