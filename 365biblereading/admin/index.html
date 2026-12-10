@@ -73,7 +73,62 @@
     </section>
 
 <section class="page" id="page-engagement"><div class="toolbar"><label>Select date <input id="engagementDate" type="date"></label><button class="secondary" id="loadEngagement">Load engagement</button></div><div class="stats-grid compact"><article class="stat"><span>Verse likes</span><strong id="dayLikes">—</strong></article><article class="stat"><span>Verse shares</span><strong id="dayShares">—</strong></article><article class="stat"><span>Comments</span><strong id="dayComments">—</strong></article><article class="stat"><span>Comment likes</span><strong id="dayCommentLikes">—</strong></article></div><div class="panel table-panel"><div class="panel-head"><div><h3>Daily verse engagement</h3><p class="muted">Select any date to view its separate engagement history.</p></div></div><div class="table-wrap"><table><thead><tr><th>Member</th><th>Activity</th><th>Date</th><th>Reference</th><th>Recorded</th></tr></thead><tbody id="engagementBody"><tr><td colspan="5">Choose a date and load engagement.</td></tr></tbody></table></div></div></section>
-<section class="page" id="page-homepage"><div class="panel"><div class="panel-head"><div><h3>Homepage hero image</h3><p class="muted">Choose a replacement image for the public homepage.</p></div></div><div class="hero-image-manager"><img id="heroImagePreview" alt="Current homepage hero image preview" src="https://images.unsplash.com/photo-1504052434569-70ad5836ab65?w=900&amp;auto=format&amp;fit=crop&amp;q=80"><label>Select image (JPG, PNG or WEBP, up to 8 MB)<input id="heroImageFile" type="file" accept="image/jpeg,image/png,image/webp"></label><button class="primary" id="publishHeroImage" type="button">Publish homepage image</button><p class="muted" id="heroImageStatus" role="status">The existing image will remain until you publish a replacement.</p></div></div></section>
+<section class="page" id="page-homepage">
+
+<div class="hero-editor panel">
+  <div class="panel-head"><div><h3>Homepage hero</h3><p class="muted">Manage this hero independently. Recommended image: exactly 1920 × 1080 pixels (16:9).</p></div></div>
+  <div class="hero-editor-grid">
+    <div class="hero-image-manager">
+      <img id="homepageHeroPreview" alt="Homepage hero preview" src="https://images.unsplash.com/photo-1504052434569-70ad5836ab65?w=1200&amp;auto=format&amp;fit=crop&amp;q=80">
+      <label>Upload background image (JPG, PNG or WEBP, up to 8 MB)<input id="homepageHeroFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <button class="primary" id="homepageHeroPublishImage" type="button">Publish homepage image</button>
+      <p class="muted" id="homepageHeroImageStatus" role="status">Current published image will remain until replaced.</p>
+    </div>
+    <form id="homepageHeroForm" class="form-grid hero-settings-form">
+      <label class="wide">Small heading / kicker<input id="homepageHeroKicker" value="A 365-DAY JOURNEY THROUGH SCRIPTURE"></label>
+      <label class="wide">Main heading<textarea id="homepageHeroHeading" rows="2">Grow deeper in God's Word, one day at a time.</textarea></label>
+      <label class="wide">Description<textarea id="homepageHeroDescription" rows="3">Make space for Scripture every day. Read a chapter, understand its message, reflect honestly and grow alongside a community of fellow readers.</textarea></label>
+      <label>Button text<input id="homepageHeroButtonText" value="Create your account"></label>
+      <label>Button link<input id="homepageHeroButtonUrl" value="auth/register.html"></label>
+      <label>Text alignment<select id="homepageHeroAlign"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+      <label>Text position<select id="homepageHeroPosition"><option value="left">Left side</option><option value="center">Center</option><option value="right">Right side</option></select></label>
+      <label>Heading size (px)<input id="homepageHeroHeadingSize" type="number" min="20" max="100" value="58"></label>
+      <label>Description size (px)<input id="homepageHeroDescriptionSize" type="number" min="12" max="32" value="16"></label>
+      <label>Brown overlay strength (%)<input id="homepageHeroOverlay" type="number" min="0" max="95" value="68"></label>
+      <label>Button background<input id="homepageHeroButtonBg" type="color" value="#ffffff"></label>
+      <label>Button text colour<input id="homepageHeroButtonColor" type="color" value="#71340f"></label>
+      <div class="form-actions"><button class="primary" type="submit">Save homepage text and layout</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="hero-editor panel">
+  <div class="panel-head"><div><h3>Dashboard hero</h3><p class="muted">Manage this hero independently. Recommended image: exactly 1920 × 1080 pixels (16:9).</p></div></div>
+  <div class="hero-editor-grid">
+    <div class="hero-image-manager">
+      <img id="dashboardHeroPreview" alt="Dashboard hero preview" src="https://images.unsplash.com/photo-1504052434569-70ad5836ab65?w=1200&amp;auto=format&amp;fit=crop&amp;q=80">
+      <label>Upload background image (JPG, PNG or WEBP, up to 8 MB)<input id="dashboardHeroFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <button class="primary" id="dashboardHeroPublishImage" type="button">Publish dashboard image</button>
+      <p class="muted" id="dashboardHeroImageStatus" role="status">Current published image will remain until replaced.</p>
+    </div>
+    <form id="dashboardHeroForm" class="form-grid hero-settings-form">
+      <label class="wide">Small heading / kicker<input id="dashboardHeroKicker" value="YOUR DAILY ENCOUNTER"></label>
+      <label class="wide">Main heading<textarea id="dashboardHeroHeading" rows="2">Grow deeper in the Word.</textarea></label>
+      <label class="wide">Description<textarea id="dashboardHeroDescription" rows="3">Today's reading is waiting for you. Take a moment, be still, and let Scripture speak.</textarea></label>
+      <label>Button text<input id="dashboardHeroButtonText" value="Explore Bible study"></label>
+      <label>Button link<input id="dashboardHeroButtonUrl" value="study.html"></label>
+      <label>Text alignment<select id="dashboardHeroAlign"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+      <label>Text position<select id="dashboardHeroPosition"><option value="left">Left side</option><option value="center">Center</option><option value="right">Right side</option></select></label>
+      <label>Heading size (px)<input id="dashboardHeroHeadingSize" type="number" min="20" max="100" value="34"></label>
+      <label>Description size (px)<input id="dashboardHeroDescriptionSize" type="number" min="12" max="32" value="15"></label>
+      <label>Brown overlay strength (%)<input id="dashboardHeroOverlay" type="number" min="0" max="95" value="68"></label>
+      <label>Button background<input id="dashboardHeroButtonBg" type="color" value="#ffffff"></label>
+      <label>Button text colour<input id="dashboardHeroButtonColor" type="color" value="#71340f"></label>
+      <div class="form-actions"><button class="primary" type="submit">Save dashboard text and layout</button></div>
+    </form>
+  </div>
+</div>
+</section>
 <section class="page" id="page-records"><div class="toolbar"><input id="recordsUser" placeholder="Member UUID (optional)"><button class="secondary" id="loadRecords">Load records</button></div><div class="panel table-panel"><div class="panel-head"><div><h3>Private Bible study notes</h3><p class="muted">Restricted administrator access. Notes remain private to members on the public website.</p></div><span id="notesTotal" class="muted"></span></div><div class="table-wrap"><table><thead><tr><th>Member ID</th><th>Study date</th><th>Chapter</th><th>Note</th><th>Updated</th></tr></thead><tbody id="notesBody"><tr><td colspan="5">Load records to view notes.</td></tr></tbody></table></div></div><div class="panel table-panel"><div class="panel-head"><div><h3>Quiz performance</h3><p class="muted">Attempts, scores and pass status.</p></div><span id="quizTotal" class="muted"></span></div><div class="table-wrap"><table><thead><tr><th>Member ID</th><th>Study date</th><th>Chapter</th><th>Score</th><th>Correct</th><th>Result</th></tr></thead><tbody id="quizBody"><tr><td colspan="6">Load records to view quiz attempts.</td></tr></tbody></table></div></div></section>
   </main>
 </div>
