@@ -590,6 +590,79 @@ const DAILY_POSTER_THEME_TAGS = {
 
 let currentDailyPoster = null;
 
+/*
+ * Poster placement is selected per illustration scene, not by one global
+ * centre position. Values are vertical centre points as a percentage of
+ * the artwork height. Each scene is reviewed against its foreground subject
+ * and the available sky/negative space.
+ */
+const DAILY_POSTER_SCENE_LAYOUTS = Object.freeze({
+    light:  { top: 58 },
+    garden: { top: 43 },
+    hiding: { top: 43 },
+    field:  { top: 42 },
+    forest: { top: 43 },
+    storm:  { top: 42 },
+    flood:  { top: 42 },
+    receding: { top: 43 },
+    rainbow: { top: 43 },
+    nations: { top: 42 },
+    tower:  { top: 40 },
+    promise: { top: 44 },
+    desert: { top: 42 },
+    mountain: { top: 43 },
+    fire:   { top: 42 },
+    sea:    { top: 42 },
+    river:  { top: 43 },
+    pasture:{ top: 42 },
+    bethlehem: { top: 39 },
+    calvary: { top: 39 },
+    resurrection: { top: 40 },
+    temple: { top: 42 },
+    throne: { top: 44 },
+    harvest: { top: 42 },
+    lament: { top: 42 },
+    walls:  { top: 40 },
+    oasis:  { top: 42 },
+    lamp:   { top: 44 },
+    hope:   { top: 44 },
+    gethsemane: { top: 40 },
+    road:   { top: 42 }
+});
+
+function getDailyPosterLayout(poster = currentDailyPoster) {
+    const reference = String(
+        poster?.chapterReference || todayPlanReference() || ''
+    ).trim();
+
+    const dateKey = poster?.dateKey || dailyVerseDateKey();
+    const parts = String(dateKey).split('-').map(Number);
+    const [year, month, day] = parts;
+    let dayNumber = 1;
+
+    if (year === 2027 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+        dayNumber = Math.floor(
+            (Date.UTC(year, month - 1, day) - Date.UTC(2027, 0, 1)) / 86400000
+        ) + 1;
+    }
+
+    let scene = 'light';
+
+    if (window.VerseBG && typeof window.VerseBG.entryForDay === 'function') {
+        const entry = reference.toLowerCase() === 'genesis 1'
+            ? window.VerseBG.entryForDay(1)
+            : window.VerseBG.entryForDay(dayNumber);
+
+        scene = reference.toLowerCase() === 'genesis 1'
+            ? 'light'
+            : (entry?.scene || 'light');
+    }
+
+    const layout = DAILY_POSTER_SCENE_LAYOUTS[scene] || { top: 44 };
+
+    return { scene, top: layout.top };
+}
+
 function getDailyPosterThemeTags(chapterReference = '') {
     const book = String(chapterReference).trim().toLowerCase()
         .replace(/^[123]\s+/, '')
@@ -1342,6 +1415,10 @@ function buildDailyPosterMarkup(verse, reference, full = false) {
         getDailyPosterBackgroundValue(currentDailyPoster)
     );
 
+    const posterLayout = getDailyPosterLayout(currentDailyPoster);
+    wrapper.dataset.scene = posterLayout.scene;
+    wrapper.style.setProperty('--daily-poster-verse-top', `${posterLayout.top}%`);
+
     const brand = document.createElement('div');
     brand.className = 'daily-poster-brand';
 
@@ -1566,7 +1643,14 @@ function createDailyPosterCanvas() {
             const quoteHeight = lines.length * lineHeight;
             const referenceHeight = referenceLines.length * 42;
             const contentHeight = quoteHeight + 34 + referenceHeight;
-            const contentTop = Math.max(390, Math.round((height + 80 - contentHeight) / 2));
+
+            /* Match the on-screen panel to this illustration's reviewed layout. */
+            const posterLayout = getDailyPosterLayout(currentDailyPoster);
+            const preferredCenterY = height * (posterLayout.top / 100);
+            const contentTop = Math.max(
+                205,
+                Math.min(height - contentHeight - 205, Math.round(preferredCenterY - contentHeight / 2))
+            );
             const panelX = 90;
             const panelY = contentTop - 58;
             const panelWidth = width - 180;
@@ -2315,7 +2399,7 @@ document.addEventListener('click', event => {
 
 /* LOAD THE HOMEPAGE VERSE — INSTANT CACHED POSTER */
 
-const DAILY_VERSE_CACHE_KEY = 'dailyWord.homeVersePoster.v2';
+const DAILY_VERSE_CACHE_KEY = 'dailyWord.homeVersePoster.v3';
 
 function getCachedDailyVerse(dateKey, chapterReference) {
     try {
