@@ -457,48 +457,42 @@ function setupLogout() {
 
 
 /* Admin-controlled dashboard hero content and styling; existing layout is preserved. */
-async function loadDashboardHeroSettings(sb) {
+function applyDashboardHeroConfig(config={},imageUrl=''){
  const hero=document.querySelector('.hero');if(!hero)return;
- try {
+ const image=hero.querySelector('.hero-image');
+ const overlay=Math.max(0,Math.min(95,Number(config.overlay??94)))/100;
+ if(image){
+  const fallback='https://images.unsplash.com/photo-1504052434569-70ad5836ab65?w=1200&auto=format&fit=crop&q=85';
+  const url=(imageUrl||fallback).replace(/["\\]/g,'');
+  image.style.backgroundImage='linear-gradient(90deg,rgba(83,35,8,'+overlay+'),rgba(65,28,8,'+(overlay*.766)+' ) 55%,rgba(35,15,7,'+(overlay*.553)+')),url("'+url+'")';
+ }
+ const set=(selector,value)=>{const el=hero.querySelector(selector);if(el&&value!=null){let text=String(value);el.textContent=text;if(text.includes('\\n'))el.style.whiteSpace='pre-line';}};
+ set('[data-dashboard-hero-kicker]',config.kicker);set('[data-dashboard-hero-heading]',config.heading);
+ set('[data-dashboard-hero-description]',config.description);set('[data-dashboard-hero-button]',config.buttonText);
+ const defaults={kicker:{align:'left',color:'#f5e7d2',size:11,weight:800,width:100,lineHeight:1.4},heading:{align:'left',color:'#ffffff',size:27,weight:800,width:100,lineHeight:1.15},description:{align:'left',color:'#f5e7d2',size:15,weight:400,width:100,lineHeight:1.8},primaryButton:{align:'left',bg:'#fffdfa',color:'#4b210b',size:14,weight:800}};
+ const elements={...defaults,...(config.elements||{})};
+ const applyText=(selector,s)=>{const el=hero.querySelector(selector);if(!el||!s)return;el.style.display='block';el.style.textAlign=s.align||'left';el.style.color=s.color||'';el.style.fontSize=(s.size||15)+'px';el.style.fontWeight=s.weight||400;el.style.maxWidth=(s.width||100)+'%';el.style.lineHeight=s.lineHeight||1.5;el.style.marginLeft=s.align==='center'||s.align==='right'?'auto':'0';el.style.marginRight=s.align==='center'?'auto':'0';};
+ applyText('[data-dashboard-hero-kicker]',elements.kicker);applyText('[data-dashboard-hero-heading]',elements.heading);applyText('[data-dashboard-hero-description]',elements.description);
+ const button=hero.querySelector('[data-dashboard-hero-button]'),bs=elements.primaryButton;
+ if(button&&bs){button.style.display='inline-flex';button.style.justifySelf=bs.align==='center'?'center':bs.align==='right'?'end':'start';button.style.backgroundColor=bs.bg||'';button.style.color=bs.color||'';button.style.fontSize=(bs.size||14)+'px';button.style.fontWeight=bs.weight||800;}
+}
+async function loadDashboardHeroSettings(sb){
+ const hero=document.querySelector('.hero');if(!hero)return;
+ try{
   const {data,error}=await sb.from('daily_word_site_settings').select('setting_key,setting_value').in('setting_key',['dashboard_hero_image_url','dashboard_hero_config']);
   if(error)throw error;
   const settings=new Map((data||[]).map(x=>[x.setting_key,x.setting_value]));
-  const imageUrl=settings.get('dashboard_hero_image_url');
-  const config=JSON.parse(settings.get('dashboard_hero_config')||'{}');
-  const image=hero.querySelector('.hero-image');
-  const overlay=Math.max(0,Math.min(95,Number(config.styles?(config.overlay??94):94)))/100;
-  if(image){
-   const fallback='https://images.unsplash.com/photo-1504052434569-70ad5836ab65?w=1200&auto=format&fit=crop&q=85';
-   const url=(imageUrl||fallback).replace(/["\\]/g,'');
-   image.style.backgroundImage='linear-gradient(90deg,rgba(83,35,8,'+overlay+'),rgba(65,28,8,'+(overlay*.766)+' ) 55%,rgba(35,15,7,'+(overlay*.553)+')),url("'+url+'")';
-  }
-  const set=(selector,value)=>{const el=hero.querySelector(selector);if(el&&value!=null){let text=String(value);if(selector==='[data-dashboard-hero-heading]'&&text==='Grow deeper in the Word.')text='Grow deeper\nin the Word.';el.textContent=text;if(text.includes('\n'))el.style.whiteSpace='pre-line';}};
-  set('[data-dashboard-hero-kicker]',config.kicker);
-  set('[data-dashboard-hero-heading]',config.heading);
-  set('[data-dashboard-hero-description]',config.description);
-  set('[data-dashboard-hero-button]',config.buttonText);
-  const id='dashboard-hero-admin-responsive-style';
-  let style=document.getElementById(id);if(!style){style=document.createElement('style');style.id=id;document.head.appendChild(style);}
-  const cssFor=s=>{
-   if(!s)return '';
-   const rule=(sel,props)=>sel+'{'+props+'}';
-   const props=(o,keys)=>keys.filter(([k])=>o[k]!=null).map(([k,v])=>k+':'+v).join(';');
-   return rule('.hero .hero-content',props(s,[['text-align',s.align]]))+
-    rule('.hero .hero-kicker',props(s,[['color',s.kickerColor]]))+
-    rule('.hero h2',props(s,[['color',s.headingColor],['font-size',s.headingSize+'px'],['font-weight',s.headingWeight],['max-width',s.headingWidth+'%'],['line-height',s.headingLineHeight],['min-height',s.headingMinHeight+'px']]))+
-    rule('.hero p',props(s,[['color',s.descriptionColor],['font-size',s.descriptionSize+'px']]))+
-    rule('.hero .white-btn',props(s,[['background-color',s.buttonBg],['color',s.buttonColor]]));
-  };
-  const styles=config.styles||{};
-  style.textContent=(styles.all?cssFor(styles.all):'')+
-   (styles.desktop?'@media(min-width:701px){'+cssFor(styles.desktop)+'}':'')+
-   (styles.mobile?'@media(max-width:700px){'+cssFor(styles.mobile)+'}':'');
+  applyDashboardHeroConfig(JSON.parse(settings.get('dashboard_hero_config')||'{}'),settings.get('dashboard_hero_image_url')||'');
  }catch(error){console.warn('Dashboard hero settings could not be loaded:',error.message);}
 }
-
+window.addEventListener('message',event=>{
+ if(event.origin!==location.origin||event.data?.type!=='daily-word-admin-preview')return;
+ applyDashboardHeroConfig(event.data.config||{},event.data.imageUrl||'');
+});
 /* Dashboard initialisation */
 
 async function initDashboard() {
+  if (new URLSearchParams(location.search).get('adminPreview') === '1') return;
   prepareWelcomeGreeting();
 
   setupQuickActions();
