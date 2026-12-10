@@ -562,7 +562,7 @@ const reader = createBibleReader({
   getDailyChapter: () => {
     const passage = getCurrentPassage();
     const ref = passage?.reference || document.getElementById('studyChapterTitle')?.textContent || 'Genesis 1';
-    const match = String(ref).match(/^(.+?)\\s+(\\d+)$/);
+    const match = String(ref).match(/^(.+?)\s+(\d+)$/);
     return match ? { bookName: match[1], chapterNumber: match[2] } : { bookName: 'Genesis', chapterNumber: '1' };
   }
 });
