@@ -1641,3 +1641,11 @@ html[data-theme="dark"] .attendance-link-button {
     font-size: 9px;
   }
 }
+
+/* More readable chapter text and clearer version comparison. */
+.verse-full-text p{font-size:16px;line-height:1.85}
+.verse-versions-panel{width:min(100%,760px);padding:28px}
+.verse-versions-list{gap:17px}
+.verse-versions-list .daily-verse-version,.verse-versions-list .verse-version{padding:17px 18px;border:1px solid var(--line);border-radius:13px;background:var(--surface)}
+.verse-versions-list b{font-size:16px;letter-spacing:.04em}
+.verse-versions-list p{font-size:15px;line-height:1.8}
