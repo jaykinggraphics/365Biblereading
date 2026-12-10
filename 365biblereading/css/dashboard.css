@@ -1756,31 +1756,47 @@ html[data-theme="dark"] .attendance-link-button {
 .daily-verse-more{position:relative}
 .daily-verse-more-menu{bottom:58px!important}
 /* FIX: DARK MODE — VERSE MENU AND MODAL CLOSE BUTTONS */
-
 :root[data-theme="dark"] .daily-verse-more-menu {
-    background: #2b1b12 !important;
-    border-color: #6b4b35 !important;
+  background: #2b1b12 !important;
+  border-color: #6b4b35 !important;
 }
 
 :root[data-theme="dark"] .daily-verse-more-menu button {
-    color: #fff5e8 !important;
-    background: transparent !important;
+  color: #fff5e8 !important;
+  background: transparent !important;
 }
 
 :root[data-theme="dark"] .daily-verse-more-menu button:hover {
-.dashboard-poster-trigger{display:block;width:100%;padding:0;border:0;background:transparent;cursor:pointer;text-align:inherit;color:inherit;border-radius:16px}
-.daily-verse-loading{min-height:220px;display:grid;place-items:center;color:var(--muted);font-size:14px}
-.daily-verse-preview,.daily-poster-full{background:linear-gradient(90deg,rgba(8,10,14,.06),rgba(8,10,14,.06)),var(--daily-poster-background) center/cover!important}
-.daily-verse-preview{min-height:360px!important;width:100%;border-radius:16px}
-.daily-poster-full{width:100%;aspect-ratio:4/5!important;max-height:78vh!important}
-.daily-verse-action{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:42px}
-.daily-verse-action-count,.daily-verse-action-label{font-size:11px;color:var(--muted);line-height:1.2}
-.daily-verse-more-menu{position:absolute;right:0;bottom:58px;z-index:30;display:none;min-width:190px;padding:7px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:0 8px 25px rgba(0,0,0,.14)}
-.daily-verse-more-menu.show{display:block}.daily-verse-more-menu button{display:block;width:100%;padding:11px 12px;border:0;border-radius:8px;text-align:left;font-size:13px;color:var(--ink);background:transparent;white-space:nowrap}
-@media(max-width:700px){.daily-verse-preview{min-height:350px!important;padding:20px 15px!important}.daily-poster-full{padding:20px 14px!important}.daily-verse-social{gap:19px!important}}
+  background: #49301f !important;
+}
 
-/* Dashboard Daily Verse controls aligned with the public homepage */
-.daily-verse-social{display:flex;align-items:center;justify-content:center;gap:clamp(12px,3vw,25px);padding:14px 8px 4px;margin:0 auto;flex-wrap:wrap}.daily-verse-action{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:54px}.daily-verse-social button{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--ink);cursor:pointer;font-size:21px;box-shadow:none}.daily-verse-social button:hover{background:transparent;color:var(--blue)}.daily-verse-social button.active{color:#a33b32}.daily-verse-social button svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.daily-verse-action-count,.daily-verse-action-label{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}.daily-verse-more{position:relative}.daily-verse-more-menu{position:absolute;right:0;bottom:72px;z-index:50;display:none;min-width:190px;padding:7px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:0 8px 25px rgba(0,0,0,.14)}.daily-verse-more-menu.show{display:block}.daily-verse-more-menu button{display:block;width:100%;height:auto;padding:11px 12px;border:0;border-radius:8px;text-align:left;font-size:13px;color:var(--ink);background:transparent}.daily-verse-more-menu button:hover{background:var(--blue-pale)}.daily-poster-modal-actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;width:100%;margin-top:13px}.daily-poster-modal-actions button{min-width:42px;padding:9px 13px;border:1px solid var(--line);border-radius:10px;background:var(--blue-pale);color:var(--ink);font-weight:650;cursor:pointer}
+.dashboard-poster-trigger {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: inherit;
+  color: inherit;
+  border-radius: 16px;
+}
+
+.daily-verse-loading {
+  min-height: 220px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Dashboard supplies the artwork image; shared stylesheet owns poster composition. */
+.daily-verse-preview,
+.daily-poster-full {
+  background:
+    linear-gradient(90deg, rgba(8,10,14,.06), rgba(8,10,14,.06)),
+    var(--daily-poster-background) center/cover !important;
+}
 
 /* The shared poster stylesheet owns the verse panel border and shadow.
    Do not suppress the homepage composition on the dashboard. */
