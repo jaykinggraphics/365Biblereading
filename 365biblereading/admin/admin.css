@@ -46,7 +46,7 @@
 .device-switch button{border:0;border-radius:6px;background:transparent;color:#49382b;padding:7px 9px;font-size:10px;font-weight:700}
 .device-switch button.active{background:#fff;color:#28170e;box-shadow:0 1px 4px #0002}
 .preview-stage{display:flex;justify-content:center;align-items:flex-start;min-height:340px;max-height:calc(100vh - 145px);overflow:auto;padding:8px;background:#d8d2cb;border-radius:10px}
-.preview-device-frame{width:100%;height:680px;max-width:100%;background:#fff;border:1px solid #c7c0b8;border-radius:4px;overflow:hidden;box-shadow:0 5px 20px #0002;transition:width .2s ease}
+.preview-device-frame{width:1200px;height:680px;max-width:none;flex:0 0 1200px;background:#fff;border:1px solid #c7c0b8;border-radius:4px;overflow:hidden;box-shadow:0 5px 20px #0002;transition:width .2s ease}
 .preview-device-frame iframe{width:100%;height:100%;border:0;background:#fff}
 .preview-device-frame.tablet{width:768px;max-width:none;flex:0 0 768px}
 .preview-device-frame.mobile{width:390px;max-width:none;flex:0 0 390px;height:760px;border-radius:22px;border:7px solid #292929}
