@@ -472,7 +472,7 @@ async function loadDashboardHeroSettings(sb) {
    const url=(imageUrl||fallback).replace(/["\\]/g,'');
    image.style.backgroundImage='linear-gradient(90deg,rgba(83,35,8,'+overlay+'),rgba(65,28,8,'+(overlay*.766)+' ) 55%,rgba(35,15,7,'+(overlay*.553)+')),url("'+url+'")';
   }
-  const set=(selector,value)=>{const el=hero.querySelector(selector);if(el&&value!=null)el.textContent=value;};
+  const set=(selector,value)=>{const el=hero.querySelector(selector);if(el&&value!=null){let text=String(value);if(selector==='[data-dashboard-hero-heading]'&&text==='Grow deeper in the Word.')text='Grow deeper\\nin the Word.';el.textContent=text;if(text.includes('\\n'))el.style.whiteSpace='pre-line';}};
   set('[data-dashboard-hero-kicker]',config.kicker);
   set('[data-dashboard-hero-heading]',config.heading);
   set('[data-dashboard-hero-description]',config.description);
