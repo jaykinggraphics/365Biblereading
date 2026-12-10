@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#542407"><title>Daily Word — Administration</title>
-<link rel="icon" href="../assets/Logo%20Extension.png"><link rel="stylesheet" href="admin.css?v=20261210-daily-study-1">
+<link rel="icon" href="../assets/Logo%20Extension.png"><link rel="stylesheet" href="admin.css?v=20261210-quiz-builder-1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -26,6 +26,7 @@
       <button class="nav-item" data-page="members">Members</button>
       <button class="nav-item" data-page="verse">Verse of the Day</button>
       <button class="nav-item" data-page="studies">Daily Bible Study</button>
+      <button class="nav-item" data-page="quizzes">Bible Quiz Builder</button>
       <button class="nav-item" data-page="comments">Daily comments</button>
       <button class="nav-item" data-page="community">Community</button>
       <button class="nav-item" data-page="activity">Reading & attendance</button>
@@ -75,6 +76,20 @@
       </div>
       <div class="panel table-panel"><div class="panel-head"><div><h3>Prepared studies</h3><p class="muted">Drafts are visible only to administrators. Published lessons are shared across the website.</p></div><button class="secondary" id="refreshDailyStudies">Refresh</button></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Chapter</th><th>Key verse</th><th>Status</th><th>Action</th></tr></thead><tbody id="dailyStudiesBody"><tr><td colspan="5">Load prepared studies.</td></tr></tbody></table></div></div>
     </section>
+    <section class="page" id="page-quizzes">
+      <div class="panel">
+        <div class="panel-head"><div><h3>Prepare a chapter-specific Bible quiz</h3><p class="muted">Create 10 or 20 multiple-choice questions. Each question has four options and one correct answer.</p></div><span id="quizPublishStatus" class="role-chip">Not published</span></div>
+        <form id="dailyQuizForm" class="form-grid">
+          <label>Date<input id="quizDate" type="date" min="2027-01-01" max="2027-12-31" value="2027-01-01" required></label>
+          <label>Assigned chapter<input id="quizChapter" readonly></label>
+          <label>Number of questions<select id="quizQuestionCount"><option value="10">10 questions</option><option value="20" selected>20 questions</option></select></label>
+          <div class="wide" id="quizQuestionsEditor"></div>
+          <label class="publish-toggle"><input id="quizPublished" type="checkbox"> Publish this quiz for everyone</label>
+          <div class="form-actions"><button class="primary" id="saveDailyQuiz">Save quiz</button><button type="button" class="secondary" id="loadDailyQuiz">Load saved quiz</button></div>
+        </form>
+      </div>
+      <div class="panel table-panel"><div class="panel-head"><div><h3>Prepared quizzes</h3><p class="muted">Edit or delete quizzes. Published quizzes appear on members' Bible Quiz page.</p></div><button class="secondary" id="refreshDailyQuizzes">Refresh</button></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Chapter</th><th>Questions</th><th>Status</th><th>Source</th><th>Actions</th></tr></thead><tbody id="dailyQuizzesBody"><tr><td colspan="6">Load prepared quizzes.</td></tr></tbody></table></div></div>
+    </section>
     <section class="page" id="page-verse">
   <div class="panel">
     <div class="panel-head"><div><h3>Verse of the Day</h3><p class="muted">The Verse of the Day is now the key verse from the published daily Bible study. There is one shared source, so members and homepage visitors see the same verse.</p></div></div>
@@ -101,5 +116,5 @@
   </main>
 </div>
 <div id="confirmModal" class="modal" hidden><div class="modal-card"><h3 id="confirmTitle">Please confirm</h3><p id="confirmText"></p><div class="form-actions"><button id="confirmCancel" class="secondary">Cancel</button><button id="confirmAccept" class="danger">Continue</button></div></div></div>
-<script type="module" src="admin.js?v=20261210-daily-study-2"></script>
+<script type="module" src="admin.js?v=20261210-quiz-builder-1"></script>
 </body></html>
