@@ -671,9 +671,10 @@ function getDailyPosterSvgDataUrl(poster = currentDailyPoster) {
             ? 'light'
             : entry.scene;
 
+        /* Render the vector illustration at the full 2x social-sharing resolution. */
         const svgMarkup = window.VerseBG.svg(sceneName, {
-            width: 1080,
-            height: 1350
+            width: 2160,
+            height: 2700
         });
 
         return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`;
@@ -1586,9 +1587,11 @@ function createDailyPosterCanvas() {
             return;
         }
 
+        /* Export at 2x resolution so social platforms receive a crisp, detailed PNG. */
+        const exportScale = 2;
         const canvas = document.createElement('canvas');
-        canvas.width = 1080;
-        canvas.height = 1350;
+        canvas.width = 2160;
+        canvas.height = 2700;
 
         const ctx = canvas.getContext('2d');
 
@@ -1597,9 +1600,12 @@ function createDailyPosterCanvas() {
             return;
         }
 
+        /* Keep the existing poster layout measurements while drawing every element at 2x. */
+        ctx.scale(exportScale, exportScale);
+
         const drawPoster = async background => {
-            const width = canvas.width;
-            const height = canvas.height;
+            const width = 1080;
+            const height = 1350;
             const appearance = getDailyPosterAppearance();
             const isLight = appearance === 'light';
             const textColor = isLight ? '#382316' : '#fffaf4';
