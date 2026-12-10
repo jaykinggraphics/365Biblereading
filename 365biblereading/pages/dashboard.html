@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#542407">
   <title>Dashboard — Daily Word</title>
   <link rel="icon" href="../assets/Logo%20Extension.png">
-  <link rel="stylesheet" href="../css/dashboard.css?v=20261210-homepage-parity-1">
-  <link rel="stylesheet" href="../css/daily-verse-poster.css?v=20261210-homepage-parity-1">
+  <link rel="stylesheet" href="../css/dashboard.css?v=20261210-one-card-1">
+  <link rel="stylesheet" href="../css/daily-verse-poster.css?v=20261210-one-card-1">
 </head>
 
 <body data-page="dashboard">
@@ -209,9 +209,7 @@
             <div class="section-heading">
               <h2>Bible Verse of the Day</h2>
             </div>
-            <div id="dashboardVersePosterHost" aria-live="polite">
-              <div class="daily-verse-loading">Loading today's Scripture...</div>
-            </div>
+            <div class="daily-verse-loading">Loading today's Scripture...</div>
           </section>
 
         </div>
@@ -389,102 +387,10 @@
 
 </div>
 
-<!-- FULL VERSE PREVIEW -->
-<div class="verse-preview-modal" id="versePreviewModal"
-  aria-hidden="true" role="dialog" aria-modal="true"
-  aria-labelledby="versePreviewHeading">
-
-  <div class="verse-preview-backdrop" data-verse-close></div>
-
-  <div class="verse-preview-panel">
-
-    <div class="verse-preview-header">
-      <h2 id="versePreviewHeading">Bible Verse of the Day</h2>
-      <button type="button" class="verse-modal-close"
-        data-verse-close aria-label="Close verse preview">
-        &times;
-      </button>
-    </div>
-
-    <div class="verse-preview-artwork" id="versePreviewArtwork">
-      <div class="verse-preview-artwork-content">
-        <img src="../assets/logo1.png" data-verse-modal-logo
-          class="verse-preview-logo" alt="365 Bible Reading">
-
-        <span class="verse-artwork-label">BIBLE VERSE OF THE DAY</span>
-
-        <blockquote id="versePreviewText">
-          Loading today’s Scripture...
-        </blockquote>
-
-        <div id="versePreviewReference" class="verse-artwork-reference">
-          Loading...
-        </div>
-
-        <span class="verse-artwork-brand">365 BIBLE READING</span>
-      </div>
-    </div>
-
-    <div class="verse-preview-actions daily-poster-modal-actions" aria-label="Poster actions">
-      <button type="button" id="verseShareButton" class="daily-poster-icon-button" aria-label="Share poster" title="Share">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"/></svg>
-      </button>
-      <button type="button" id="verseDownloadButton" class="daily-poster-icon-button" aria-label="Download poster" title="Download">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg>
-      </button>
-      <button type="button" id="verseAppearanceButton" class="daily-poster-icon-button daily-poster-theme-toggle" aria-label="Switch poster appearance" title="Toggle poster appearance">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5 8.5 8.5 0 1 0 20.5 15.2Z"/></svg>
-      </button>
-    </div>
-
-    <div class="verse-comment-area" id="verseCommentArea" hidden>
-      <h3>Comments</h3>
-      <div id="verseCommentsList"></div>
-      <form id="verseCommentForm">
-        <textarea id="verseCommentInput" placeholder="Write a comment..." rows="3"></textarea>
-        <button type="submit">Post comment</button>
-      </form>
-    </div>
-
-    <div class="verse-full-text" id="verseFullText" hidden>
-      <h3>Read the full verse</h3>
-      <div id="verseFullTextContent" class="verse-full-text-content" aria-live="polite"></div>
-      <span id="verseFullTextReference"></span>
-    </div>
-
-
-
-  </div>
-</div>
-
-<!-- COMPARE BIBLE VERSIONS POP-UP -->
-<div class="verse-versions-modal" id="verseVersionsModal"
-  aria-hidden="true" role="dialog" aria-modal="true"
-  aria-labelledby="verseVersionsHeading">
-
-  <div class="verse-versions-backdrop" data-versions-close></div>
-
-  <div class="verse-versions-panel">
-    <div class="verse-preview-header">
-      <div>
-        <h2 id="verseVersionsHeading">Compare Bible versions</h2>
-        <p id="verseVersionsReference">Today's verse</p>
-      </div>
-      <button type="button" class="verse-modal-close"
-        data-versions-close aria-label="Close comparison">
-        &times;
-      </button>
-    </div>
-
-    <div id="verseVersionsList" class="verse-versions-list">
-      <p>Choose a Bible version to compare today's verse.</p>
-    </div>
-  </div>
-</div>
-
 <script src="../js/verse-background.js"></script>
-<script src="../js/features/daily-verse-poster.js?v=20261210-homepage-parity-1"></script>
-<script type="module" src="../js/features/dashboard.js?v=20261210-homepage-parity-1"></script>
+<script src="../js/features/daily-verse-poster.js?v=20261210-one-card-1"></script>
+<script src="../js/features/daily-verse-card.js?v=20261210-one-card-1"></script>
+<script type="module" src="../js/features/dashboard.js?v=20261210-one-card-1"></script>
 
 </body>
 </html>
