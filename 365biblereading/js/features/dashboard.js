@@ -1,6 +1,5 @@
 
 import { getSupabase } from '../supabase.js';
-import { createDailyVersePoster } from './daily-verse-poster.js';
 import { toast, friendlyAuthError } from '../helpers.js';
 import {
   fetchChapterData,
@@ -335,7 +334,7 @@ function dashboardPosterBackground(){
  }catch(e){console.warn('Dashboard poster illustration:',e);return 'linear-gradient(145deg,#101a31 0%,#315d72 48%,#e5b96f 100%)';}
 }
 function buildDashboardPoster(full){
- const poster=createDailyVersePoster({
+ const poster=window.createDailyVersePoster({
   verse:currentVerse?.text,
   reference:currentVerse?.reference,
   full,
