@@ -30,7 +30,18 @@
       <button class="nav-item" data-page="activity">Reading & attendance</button>
       <button class="nav-item" data-page="engagement">Verse engagement</button>
       <button class="nav-item" data-page="records">Notes & quiz records</button>
-      <button class="nav-item" data-page="homepage">Homepage image</button>
+      <div class="nav-group">
+      <button class="nav-item nav-group-toggle" type="button" data-group-toggle="homepage" aria-expanded="false"><span class="nav-icon">⌂</span><span>Homepage</span><span class="nav-chevron">⌄</span></button>
+      <div class="nav-submenu" data-submenu="homepage" hidden>
+        <button class="nav-subitem" type="button" data-page="homepageHero">Hero editor</button>
+      </div>
+    </div>
+    <div class="nav-group">
+      <button class="nav-item nav-group-toggle" type="button" data-group-toggle="dashboard" aria-expanded="false"><span class="nav-icon">▦</span><span>Dashboard</span><span class="nav-chevron">⌄</span></button>
+      <div class="nav-submenu" data-submenu="dashboard" hidden>
+        <button class="nav-subitem" type="button" data-page="dashboardHero">Hero editor</button>
+      </div>
+    </div>
     </nav>
     <div class="side-bottom"><span id="adminIdentity">Administrator</span><span id="adminRole" class="role-chip"></span><button id="logoutButton" class="logout">Sign out</button></div>
   </aside>
@@ -73,7 +84,7 @@
     </section>
 
 <section class="page" id="page-engagement"><div class="toolbar"><label>Select date <input id="engagementDate" type="date"></label><button class="secondary" id="loadEngagement">Load engagement</button></div><div class="stats-grid compact"><article class="stat"><span>Verse likes</span><strong id="dayLikes">—</strong></article><article class="stat"><span>Verse shares</span><strong id="dayShares">—</strong></article><article class="stat"><span>Comments</span><strong id="dayComments">—</strong></article><article class="stat"><span>Comment likes</span><strong id="dayCommentLikes">—</strong></article></div><div class="panel table-panel"><div class="panel-head"><div><h3>Daily verse engagement</h3><p class="muted">Select any date to view its separate engagement history.</p></div></div><div class="table-wrap"><table><thead><tr><th>Member</th><th>Activity</th><th>Date</th><th>Reference</th><th>Recorded</th></tr></thead><tbody id="engagementBody"><tr><td colspan="5">Choose a date and load engagement.</td></tr></tbody></table></div></div></section>
-<section class="page" id="page-homepage">
+<section class="page" id="page-homepageHero">
 <div class="hero-editor panel">
 <div class="panel-head"><div><h3>Homepage hero</h3><p class="muted">Manage the existing homepage hero only. Required image size: <strong>1920 × 1350 pixels</strong>.</p></div></div>
 <div class="hero-editor-grid">
@@ -101,6 +112,8 @@
 <label>Image overlay strength (%)<input id="homepageHeroOverlay" type="number" min="0" max="95" value="19"></label>
 <div class="form-actions"><button class="primary" type="submit">Save homepage text and appearance</button></div>
 </form></div></div>
+</section>
+<section class="page" id="page-dashboardHero">
 <div class="hero-editor panel">
 <div class="panel-head"><div><h3>Dashboard hero</h3><p class="muted">Manage the existing dashboard hero only. Required image size: <strong>1920 × 1080 pixels</strong>.</p></div></div>
 <div class="hero-editor-grid">
@@ -129,6 +142,7 @@ in the Word.</textarea></label>
 <label>Image overlay strength (%)<input id="dashboardHeroOverlay" type="number" min="0" max="95" value="94"></label>
 <div class="form-actions"><button class="primary" type="submit">Save dashboard text and appearance</button></div>
 </form></div></div>
+
 </section>
 <section class="page" id="page-records"><div class="toolbar"><input id="recordsUser" placeholder="Member UUID (optional)"><button class="secondary" id="loadRecords">Load records</button></div><div class="panel table-panel"><div class="panel-head"><div><h3>Private Bible study notes</h3><p class="muted">Restricted administrator access. Notes remain private to members on the public website.</p></div><span id="notesTotal" class="muted"></span></div><div class="table-wrap"><table><thead><tr><th>Member ID</th><th>Study date</th><th>Chapter</th><th>Note</th><th>Updated</th></tr></thead><tbody id="notesBody"><tr><td colspan="5">Load records to view notes.</td></tr></tbody></table></div></div><div class="panel table-panel"><div class="panel-head"><div><h3>Quiz performance</h3><p class="muted">Attempts, scores and pass status.</p></div><span id="quizTotal" class="muted"></span></div><div class="table-wrap"><table><thead><tr><th>Member ID</th><th>Study date</th><th>Chapter</th><th>Score</th><th>Correct</th><th>Result</th></tr></thead><tbody id="quizBody"><tr><td colspan="6">Load records to view quiz attempts.</td></tr></tbody></table></div></div></section>
   </main>
