@@ -2170,7 +2170,9 @@ function openDailyFeatureModal(title, subtitle = '') {
     const modal = ensureDailyFeatureModal();
 
     modal.querySelector('#dailyFeatureTitle').textContent = title;
-    modal.querySelector('#dailyFeatureSubtitle').textContent = subtitle;
+    const subtitleElement = modal.querySelector('#dailyFeatureSubtitle');
+    subtitleElement.textContent = subtitle;
+    subtitleElement.hidden = !String(subtitle || '').trim();
     modal.querySelector('#dailyFeatureContent').replaceChildren();
 
     modal.classList.add('show');
@@ -2197,10 +2199,7 @@ async function openDailyChapter() {
     const chapterReference =
         currentDailyPoster.chapterReference || todayPlanReference();
 
-    const content = openDailyFeatureModal(
-        `Read ${chapterReference}`,
-        'Today’s assigned Bible chapter'
-    );
+    const content = openDailyFeatureModal(chapterReference);
 
     content.textContent = 'Loading the chapter...';
 
@@ -2236,10 +2235,7 @@ async function compareDailyVerseVersions() {
     const chapterReference =
         currentDailyPoster.chapterReference || todayPlanReference();
 
-    const content = openDailyFeatureModal(
-        'Compare Bible versions',
-        `${currentDailyPoster.reference} — the same verse in each translation`
-    );
+    const content = openDailyFeatureModal('Compare Bible versions');
 
     content.textContent = 'Loading Bible translations...';
 
@@ -2250,7 +2246,6 @@ async function compareDailyVerseVersions() {
 
             return {
                 key,
-                name: translation.name,
                 text: verse?.text || 'This verse was not available in this translation.'
             };
         })
@@ -2268,7 +2263,16 @@ async function compareDailyVerseVersions() {
         const text = document.createElement('div');
 
         if (result.status === 'fulfilled') {
-            name.textContent = result.value.name;
+            name.textContent = ({
+                KJV: 'KJV',
+                NKJV: 'NKJV',
+                NIV: 'NIV',
+                CEV: 'CEV',
+                WEB: 'WEB',
+                YORUBA: 'YORUBA',
+                IGBO: 'IGBO',
+                HAUSA: 'HAUSA'
+            })[result.value.key] || result.value.key;
             text.textContent = result.value.text;
         } else {
             name.textContent = 'Translation unavailable';
