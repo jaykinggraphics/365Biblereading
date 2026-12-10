@@ -617,7 +617,7 @@ function getDailyPosterBackgroundUrl(poster = currentDailyPoster) {
 }
 
 /* Build the poster background from the matching 2027 reading-day SVG scene. */
-function getDailyPosterSvgBackground(poster = currentDailyPoster) {
+function getDailyPosterSvgDataUrl(poster = currentDailyPoster) {
     try {
         if (!window.VerseBG || typeof window.VerseBG.entryForDay !== 'function' ||
             typeof window.VerseBG.svg !== 'function') {
@@ -627,28 +627,44 @@ function getDailyPosterSvgBackground(poster = currentDailyPoster) {
         const dateKey = poster?.dateKey || dailyVerseDateKey();
         const parts = String(dateKey).split('-').map(Number);
         const year = parts[0], month = parts[1], day = parts[2];
+        let dayNumber = 1;
 
-        if (year !== 2027 || !month || !day) {
-            return null;
+        /*
+         * The 365-day plan begins on 1 January 2027. Before that date,
+         * the public homepage intentionally previews Genesis 1, so use
+         * the matching first illustration instead of falling back to a photo.
+         */
+        if (year === 2027 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+            dayNumber = Math.floor(
+                (Date.UTC(year, month - 1, day) - Date.UTC(2027, 0, 1)) / 86400000
+            ) + 1;
         }
-
-        const dayNumber = Math.floor(
-            (Date.UTC(year, month - 1, day) - Date.UTC(2027, 0, 1)) / 86400000
-        ) + 1;
 
         if (dayNumber < 1 || dayNumber > 365) return null;
 
         const entry = window.VerseBG.entryForDay(dayNumber);
+        const expectedReference = poster?.chapterReference || todayPlanReference();
+
+        if (entry.ref !== expectedReference) {
+            console.warn('Daily Word illustration plan mismatch:', entry.ref, expectedReference);
+            return null;
+        }
+
         const svgMarkup = window.VerseBG.svg(entry.scene, {
             width: 1080,
             height: 1350
         });
 
-        return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}")`;
+        return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`;
     } catch (error) {
         console.warn('Daily Word SVG poster background:', error);
         return null;
     }
+}
+
+function getDailyPosterSvgBackground(poster = currentDailyPoster) {
+    const dataUrl = getDailyPosterSvgDataUrl(poster);
+    return dataUrl ? `url("${dataUrl}")` : null;
 }
 
 function getDailyPosterBackgroundValue(poster = currentDailyPoster) {
@@ -722,6 +738,14 @@ function ensureDailyPosterStyles() {
     style.id = 'dailyPosterStyles';
 
     style.textContent = `
+        .daily-verse-preview,
+        .daily-poster-full {
+            background:
+                linear-gradient(90deg,rgba(15,10,7,.76),rgba(15,10,7,.35)),
+                linear-gradient(0deg,rgba(15,10,7,.65),transparent 60%),
+                var(--daily-poster-background) center/cover;
+        }
+
         .daily-verse-preview {
             position:relative;
             display:flex;
@@ -1537,17 +1561,23 @@ function createDailyPosterCanvas() {
         };
 
         const background = new Image();
-        background.crossOrigin = 'anonymous';
         background.onload = () => drawPoster(background);
         background.onerror = () => {
-            /* Keep the poster usable if the daily photo provider is unavailable. */
+            /* If the SVG cannot be drawn, retain the original photo fallback. */
             const fallback = new Image();
             fallback.crossOrigin = 'anonymous';
             fallback.onload = () => drawPoster(fallback);
             fallback.onerror = () => drawPoster(null);
-            fallback.src = getDailyPosterFallbackUrl(currentDailyPoster);
+            fallback.src = getDailyPosterBackgroundUrl(currentDailyPoster);
         };
-        background.src = getDailyPosterBackgroundUrl(currentDailyPoster);
+
+        const svgBackground = getDailyPosterSvgDataUrl(currentDailyPoster);
+        if (svgBackground) {
+            background.src = svgBackground;
+        } else {
+            background.crossOrigin = 'anonymous';
+            background.src = getDailyPosterBackgroundUrl(currentDailyPoster);
+        }
     });
 }
 
