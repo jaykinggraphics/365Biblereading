@@ -1985,40 +1985,10 @@ function dailyVerseIcon(name) {
 
 function renderDailyVerseActions(card) {
     let actions = card.querySelector('.daily-verse-social');
-
     if (!actions) {
-        actions = document.createElement('div');
-        actions.className = 'daily-verse-social';
-        actions.innerHTML = `
-            <div class="daily-verse-action">
-                <button type="button" data-daily-action="like" aria-label="Like this verse" title="Like">${dailyVerseIcon('like')}</button>
-                <span class="daily-verse-action-count" id="dailyVerseLikeCount">0</span>
-                <span class="daily-verse-action-label">Like</span>
-            </div>
-            <div class="daily-verse-action">
-                <button type="button" data-daily-action="comment" aria-label="Comment on this verse" title="Comment">${dailyVerseIcon('comment')}</button>
-                <span class="daily-verse-action-count" id="dailyVerseCommentCount">0</span>
-                <span class="daily-verse-action-label">Comment</span>
-            </div>
-            <div class="daily-verse-action">
-                <button type="button" data-daily-action="share" aria-label="Share this verse" title="Share">${dailyVerseIcon('share')}</button>
-                <span class="daily-verse-action-count" id="dailyVerseShareCount">0</span>
-                <span class="daily-verse-action-label">Share</span>
-            </div>
-            <div class="daily-verse-action daily-verse-more">
-                <button type="button" data-daily-action="more" aria-label="More verse options" title="More">${dailyVerseIcon('more')}</button>
-                <span class="daily-verse-action-count" aria-hidden="true">&nbsp;</span>
-                <span class="daily-verse-action-label">More</span>
-                <div class="daily-verse-more-menu" id="dailyVerseMoreMenu">
-                    <button type="button" data-daily-more="chapter">Read full chapter</button>
-                    <button type="button" data-daily-more="compare">Compare versions</button>
-                </div>
-            </div>
-        `;
-
+        actions = window.createDailyVerseActions();
         card.appendChild(actions);
     }
-
     loadDailyVerseLikeState();
     loadDailyVerseCommentCount();
     loadDailyVerseShareCount();
