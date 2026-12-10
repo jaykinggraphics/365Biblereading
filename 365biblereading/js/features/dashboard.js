@@ -471,6 +471,14 @@ function applyDashboardHeroConfig(config={},imageUrl=''){
  set('[data-dashboard-hero-description]',config.description);set('[data-dashboard-hero-button]',config.buttonText);
  const defaults={kicker:{align:'left',color:'#f5e7d2',size:11,weight:800,width:100,lineHeight:1.4},heading:{align:'left',color:'#ffffff',size:27,weight:800,width:100,lineHeight:1.15},description:{align:'left',color:'#f5e7d2',size:15,weight:400,width:100,lineHeight:1.8},primaryButton:{align:'left',bg:'#fffdfa',color:'#4b210b',size:14,weight:800}};
  const elements={...defaults,...(config.elements||{})};
+ const legacy=config.styles?.all||{};
+ if(!config.elements&&Object.keys(legacy).length){
+  const align=legacy.align||'left';
+  elements.kicker={...elements.kicker,align,color:legacy.kickerColor||elements.kicker.color};
+  elements.heading={...elements.heading,align,color:legacy.headingColor||elements.heading.color,size:legacy.headingSize||elements.heading.size,weight:legacy.headingWeight||elements.heading.weight,width:legacy.headingWidth||100,lineHeight:legacy.headingLineHeight||elements.heading.lineHeight};
+  elements.description={...elements.description,align,color:legacy.descriptionColor||elements.description.color,size:legacy.descriptionSize||elements.description.size,weight:legacy.descriptionWeight||400,width:legacy.descriptionWidth||100,lineHeight:legacy.descriptionLineHeight||1.8};
+  elements.primaryButton={...elements.primaryButton,bg:legacy.buttonBg||elements.primaryButton.bg,color:legacy.buttonColor||elements.primaryButton.color};
+ }
  const applyText=(selector,s)=>{const el=hero.querySelector(selector);if(!el||!s)return;el.style.display='block';el.style.textAlign=s.align||'left';el.style.color=s.color||'';el.style.fontSize=(s.size||15)+'px';el.style.fontWeight=s.weight||400;el.style.maxWidth=(s.width||100)+'%';el.style.lineHeight=s.lineHeight||1.5;el.style.marginLeft=s.align==='center'||s.align==='right'?'auto':'0';el.style.marginRight=s.align==='center'?'auto':'0';};
  applyText('[data-dashboard-hero-kicker]',elements.kicker);applyText('[data-dashboard-hero-heading]',elements.heading);applyText('[data-dashboard-hero-description]',elements.description);
  const button=hero.querySelector('[data-dashboard-hero-button]'),bs=elements.primaryButton;
