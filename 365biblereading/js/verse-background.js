@@ -1072,21 +1072,67 @@
     var w = opts.width || 1080, h = opts.height || 1350;
     var name = typeof input === 'string' && SCENES[input] ? input : (input && input.scene) ? input.scene : today(input instanceof Date ? input : undefined).scene;
     var markup = svg(name, { width: w, height: h });
+
     return new Promise(function (resolve, reject) {
-      var img = new Image();
-      img.onload = function () {
-        var c = document.createElement('canvas'); c.width = w; c.height = h;
-        var ctx = c.getContext('2d');
-        ctx.drawImage(img, 0, 0, w, h);
-        if (opts.scrim) {
-          var g = ctx.createLinearGradient(0, h, 0, 0);
-          g.addColorStop(0, 'rgba(4,6,10,.88)'); g.addColorStop(.42, 'rgba(4,6,10,.62)'); g.addColorStop(.78, 'rgba(4,6,10,0)');
-          ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      var svgBlob, imageUrl, img;
+
+      try {
+        /* Blob URLs avoid the very long SVG data URLs that can fail on mobile browsers. */
+        svgBlob = new Blob([markup], { type: 'image/svg+xml;charset=utf-8' });
+        imageUrl = URL.createObjectURL(svgBlob);
+        img = new Image();
+      } catch (error) {
+        reject(error);
+        return;
+      }
+
+      function cleanup() {
+        if (imageUrl) {
+          URL.revokeObjectURL(imageUrl);
+          imageUrl = null;
         }
-        c.toBlob(function (b) { b ? resolve(b) : reject(new Error('VerseBG: could not make the PNG')); }, 'image/png');
+      }
+
+      img.onload = function () {
+        try {
+          var c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+
+          var ctx = c.getContext('2d');
+          if (!ctx) throw new Error('VerseBG: this browser could not create the illustration canvas.');
+
+          ctx.drawImage(img, 0, 0, w, h);
+
+          if (opts.scrim) {
+            var g = ctx.createLinearGradient(0, h, 0, 0);
+            g.addColorStop(0, 'rgba(4,6,10,.88)');
+            g.addColorStop(.42, 'rgba(4,6,10,.62)');
+            g.addColorStop(.78, 'rgba(4,6,10,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, w, h);
+          }
+
+          if (typeof c.toBlob !== 'function') {
+            throw new Error('VerseBG: PNG export is not supported by this browser.');
+          }
+
+          c.toBlob(function (blob) {
+            cleanup();
+            blob ? resolve(blob) : reject(new Error('VerseBG: could not make the PNG'));
+          }, 'image/png');
+        } catch (error) {
+          cleanup();
+          reject(error);
+        }
       };
-      img.onerror = function () { reject(new Error('VerseBG: the scene could not be loaded as an image')); };
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(markup);
+
+      img.onerror = function () {
+        cleanup();
+        reject(new Error('VerseBG: the scene could not be loaded as an image'));
+      };
+
+      img.src = imageUrl;
     });
   }
 
