@@ -440,8 +440,6 @@ function setupLogout() {
 
     try {
       const sb = await getSupabase();
-    await loadDashboardHeroSettings(sb);
-
       const { error } = await sb.auth.signOut();
 
       if (error) throw error;
@@ -502,6 +500,7 @@ async function initDashboard() {
 
   try {
     const sb = await getSupabase();
+    await loadDashboardHeroSettings(sb);
 
     const {
       data: { user },
