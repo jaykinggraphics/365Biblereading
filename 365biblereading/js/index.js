@@ -1844,18 +1844,19 @@ async function shareDailyPoster() {
 
         const file = new File([blob], 'Daily-Word-Verse.png', { type: 'image/png' });
 
+        const shareCaption =
+            `BIBLE VERSE OF THE DAY\n\n${currentDailyPoster.verse}\n\n${currentDailyPoster.reference}\n\n${location.origin}`;
+
         if (navigator.share && navigator.canShare?.({ files: [file] })) {
             await navigator.share({
-                title: 'Daily Word — Verse of the Day',
-                text: currentDailyPoster.reference,
+                title: 'BIBLE VERSE OF THE DAY',
+                text: shareCaption,
                 files: [file]
             });
             return;
         }
 
-        await navigator.clipboard.writeText(
-            `${currentDailyPoster.verse}\n\n${currentDailyPoster.reference}`
-        );
+        await navigator.clipboard.writeText(shareCaption);
 
         showToast('Verse copied. You can now share it.');
 
@@ -2399,7 +2400,7 @@ async function shareDailyVerse() {
     if (!currentDailyPoster) return;
 
     const text =
-        `Bible Verse of the Day\n\n“${currentDailyPoster.verse}”\n\n${currentDailyPoster.reference}\n\n${location.origin}`;
+        `BIBLE VERSE OF THE DAY\n\n${currentDailyPoster.verse}\n\n${currentDailyPoster.reference}\n\n${location.origin}`;
 
     try {
         if (navigator.share) {
