@@ -70,41 +70,80 @@ $('loadRecords').addEventListener('click',loadRecords);
 async function loadRecords(){const uid=$('recordsUser').value.trim();$('notesBody').innerHTML='<tr><td colspan="5">Loading…</td></tr>';$('quizBody').innerHTML='<tr><td colspan="6">Loading…</td></tr>';try{let nq=sb.from('notes').select('id,user_id,study_date,chapter_reference,content,updated_at').order('study_date',{ascending:false}).limit(300);let qq=sb.from('quiz_attempts').select('id,user_id,study_date,chapter_reference,total_questions,correct_answers,score,passed').order('study_date',{ascending:false}).limit(300);if(uid){nq=nq.eq('user_id',uid);qq=qq.eq('user_id',uid);}const [n,q]=await Promise.all([nq,qq]);if(n.error)throw new Error('Notes: '+n.error.message);if(q.error)throw new Error('Quiz attempts: '+q.error.message);$('notesTotal').textContent=(n.data||[]).length+' records';$('quizTotal').textContent=(q.data||[]).length+' attempts';$('notesBody').innerHTML=(n.data||[]).map(x=>'<tr><td>'+esc(x.user_id)+'</td><td>'+esc(x.study_date)+'</td><td>'+esc(x.chapter_reference)+'</td><td>'+esc(x.content)+'</td><td>'+esc(dateLabel(x.updated_at))+'</td></tr>').join('')||'<tr><td colspan="5">No notes found.</td></tr>';$('quizBody').innerHTML=(q.data||[]).map(x=>'<tr><td>'+esc(x.user_id)+'</td><td>'+esc(x.study_date)+'</td><td>'+esc(x.chapter_reference)+'</td><td>'+esc(x.score)+'%</td><td>'+esc(x.correct_answers)+' / '+esc(x.total_questions)+'</td><td>'+(x.passed?'PASSED':'RETAKE')+'</td></tr>').join('')||'<tr><td colspan="6">No quiz attempts found.</td></tr>';}catch(e){$('notesBody').innerHTML='<tr><td colspan="5">'+esc(e.message)+'</td></tr>';$('quizBody').innerHTML='<tr><td colspan="6">'+esc(e.message)+'</td></tr>';notice('Records could not load: '+e.message,true);}}
 
 
-async function loadHomepageImage(){
-  try{
-    const {data,error}=await sb.from('daily_word_site_settings').select('setting_value').eq('setting_key','homepage_hero_image_url').maybeSingle();
-    if(error)throw error;
-    if(data?.setting_value)$('heroImagePreview').src=data.setting_value;
-    $('heroImageStatus').textContent=data?.setting_value?'Current published homepage image.':'No custom image published; the default image is in use.';
-  }catch(e){$('heroImageStatus').textContent='Could not load image settings: '+e.message;}
+
+const HERO_DEFAULTS={
+  homepageHero:{kicker:'A 365-DAY JOURNEY THROUGH SCRIPTURE',heading:"Grow deeper in God's Word, one day at a time.",description:'Make space for Scripture every day. Read a chapter, understand its message, reflect honestly and grow alongside a community of fellow readers.',buttonText:'Create your account',buttonUrl:'auth/register.html',align:'left',position:'left',headingSize:58,descriptionSize:16,overlay:68,buttonBg:'#ffffff',buttonColor:'#71340f'},
+  dashboardHero:{kicker:'YOUR DAILY ENCOUNTER',heading:'Grow deeper in the Word.',description:"Today's reading is waiting for you. Take a moment, be still, and let Scripture speak.",buttonText:'Explore Bible study',buttonUrl:'study.html',align:'left',position:'left',headingSize:34,descriptionSize:15,overlay:68,buttonBg:'#ffffff',buttonColor:'#71340f'}
+};
+const heroSettingKey=key=>key==='homepageHero'?'homepage_hero_config':'dashboard_hero_config';
+function heroControls(key){return ['Kicker','Heading','Description','ButtonText','ButtonUrl','Align','Position','HeadingSize','DescriptionSize','Overlay','ButtonBg','ButtonColor'];}
+function heroValues(key){
+ const d=HERO_DEFAULTS[key],v={};
+ heroControls(key).forEach(name=>{
+  const el=$(key+name);
+  if(el)v[name[0].toLowerCase()+name.slice(1)]=el.value;
+ });
+ return {...d,...v,headingSize:Number(v.headingSize)||d.headingSize,descriptionSize:Number(v.descriptionSize)||d.descriptionSize,overlay:Number(v.overlay??d.overlay)};
 }
-$('heroImageFile').addEventListener('change',()=>{
-  const file=$('heroImageFile').files?.[0];
-  if(!file)return;
-  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024){
-    $('heroImageStatus').textContent='Choose a JPG, PNG or WEBP image no larger than 8 MB.';
-    $('heroImageFile').value='';
-    return;
-  }
-  $('heroImagePreview').src=URL.createObjectURL(file);
-  $('heroImageStatus').textContent='Image selected. Publish it to update the homepage.';
+function fillHeroForm(key,value){
+ const d={...HERO_DEFAULTS[key],...(value||{})};
+ const map={Kicker:'kicker',Heading:'heading',Description:'description',ButtonText:'buttonText',ButtonUrl:'buttonUrl',Align:'align',Position:'position',HeadingSize:'headingSize',DescriptionSize:'descriptionSize',Overlay:'overlay',ButtonBg:'buttonBg',ButtonColor:'buttonColor'};
+ Object.entries(map).forEach(([id,prop])=>{if($(key+id))$(key+id).value=d[prop]??'';});
+}
+async function loadHeroManager(key){
+ const imageKey=key==='homepageHero'?'homepage_hero_image_url':'dashboard_hero_image_url';
+ try{
+  const {data,error}=await sb.from('daily_word_site_settings').select('setting_key,setting_value').in('setting_key',[imageKey,heroSettingKey(key)]);
+  if(error)throw error;
+  const rows=new Map((data||[]).map(x=>[x.setting_key,x.setting_value]));
+  const url=rows.get(imageKey);
+  if(url)$(key+'Preview').src=url;
+  fillHeroForm(key,rows.has(heroSettingKey(key))?JSON.parse(rows.get(heroSettingKey(key))):null);
+  $(key+'ImageStatus').textContent=url?'Current published image.':'No custom image published; the default image is in use.';
+ }catch(e){$(key+'ImageStatus').textContent='Could not load settings: '+e.message;fillHeroForm(key,null);}
+}
+async function saveHeroSettings(key,event){
+ event.preventDefault();
+ const value=heroValues(key);
+ try{
+  const {error}=await sb.from('daily_word_site_settings').upsert({setting_key:heroSettingKey(key),setting_value:JSON.stringify(value),updated_by:currentAdmin.id,updated_at:new Date().toISOString()},{onConflict:'setting_key'});
+  if(error)throw error;
+  notice((key==='homepageHero'?'Homepage':'Dashboard')+' hero settings saved.');
+ }catch(e){notice('Hero settings could not be saved: '+e.message,true);}
+}
+async function publishHeroImage(key){
+ const file=$(key+'File').files?.[0],status=$(key+'ImageStatus'),button=$(key+'PublishImage');
+ if(!file){status.textContent='Choose an image first.';return;}
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024){status.textContent='Choose a JPG, PNG or WEBP image no larger than 8 MB.';return;}
+ button.disabled=true;button.textContent='Publishing…';
+ try{
+  const bitmap=await createImageBitmap(file);
+  const valid=bitmap.width===1920&&bitmap.height===1080;
+  bitmap.close?.();
+  if(!valid)throw new Error('Image must be exactly 1920 × 1080 pixels (16:9). Please resize it before uploading.');
+  const safeName=file.name.toLowerCase().replace(/[^a-z0-9.-]+/g,'-');
+  const folder=key==='homepageHero'?'homepage':'dashboard';
+  const path=folder+'/'+Date.now()+'-'+safeName;
+  const {error:uploadError}=await sb.storage.from('daily-word-site-assets').upload(path,file,{cacheControl:'3600',contentType:file.type,upsert:false});
+  if(uploadError)throw uploadError;
+  const {data}=sb.storage.from('daily-word-site-assets').getPublicUrl(path);
+  const settingKey=key==='homepageHero'?'homepage_hero_image_url':'dashboard_hero_image_url';
+  const {error:saveError}=await sb.from('daily_word_site_settings').upsert({setting_key:settingKey,setting_value:data.publicUrl,updated_by:currentAdmin.id,updated_at:new Date().toISOString()},{onConflict:'setting_key'});
+  if(saveError)throw saveError;
+  $(key+'Preview').src=data.publicUrl;$(key+'File').value='';
+  status.textContent='Published successfully. Refresh the '+(key==='homepageHero'?'public homepage':'dashboard')+' to see the new image.';
+  notice((key==='homepageHero'?'Homepage':'Dashboard')+' hero image published.');
+ }catch(e){status.textContent=e.message;notice('Image could not be published: '+e.message,true);}
+ finally{button.disabled=false;button.textContent='Publish '+(key==='homepageHero'?'homepage':'dashboard')+' image';}
+}
+['homepageHero','dashboardHero'].forEach(key=>{
+ $(key+'Form').addEventListener('submit',e=>saveHeroSettings(key,e));
+ $(key+'File').addEventListener('change',()=>{
+  const file=$(key+'File').files?.[0];if(!file)return;
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024){$(key+'ImageStatus').textContent='Choose a JPG, PNG or WEBP image no larger than 8 MB.';$(key+'File').value='';return;}
+  const preview=URL.createObjectURL(file);$(key+'Preview').src=preview;
+  $(key+'ImageStatus').textContent='Selected image. It must be exactly 1920 × 1080 pixels.';
+ });
+ $(key+'PublishImage').addEventListener('click',()=>publishHeroImage(key));
 });
-$('publishHeroImage').addEventListener('click',async()=>{
-  const file=$('heroImageFile').files?.[0];
-  if(!file){notice('Choose an image first.',true);return;}
-  const button=$('publishHeroImage');button.disabled=true;button.textContent='Publishing…';
-  try{
-    const safeName=file.name.toLowerCase().replace(/[^a-z0-9.-]+/g,'-');
-    const path='homepage/'+Date.now()+'-'+safeName;
-    const {error:uploadError}=await sb.storage.from('daily-word-site-assets').upload(path,file,{cacheControl:'3600',contentType:file.type,upsert:false});
-    if(uploadError)throw uploadError;
-    const {data}=sb.storage.from('daily-word-site-assets').getPublicUrl(path);
-    const {error:saveError}=await sb.from('daily_word_site_settings').upsert({setting_key:'homepage_hero_image_url',setting_value:data.publicUrl,updated_by:currentAdmin.id,updated_at:new Date().toISOString()},{onConflict:'setting_key'});
-    if(saveError)throw saveError;
-    $('heroImagePreview').src=data.publicUrl;
-    $('heroImageFile').value='';
-    $('heroImageStatus').textContent='Published successfully. Refresh the public homepage to see the new image.';
-    notice('Homepage hero image published.');
-  }catch(e){notice('Image could not be published: '+e.message,true);$('heroImageStatus').textContent=e.message;}
-  finally{button.disabled=false;button.textContent='Publish homepage image';}
-});
+async function loadHomepageImage(){await Promise.all([loadHeroManager('homepageHero'),loadHeroManager('dashboardHero')]);}
