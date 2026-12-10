@@ -831,6 +831,10 @@ async function readFullDailyVerse() {
     panel.classList.add('is-open');
   }
 
+  const versionLabel = String(currentVerse.translation || DEFAULT_TRANSLATION).toUpperCase();
+  setText('verseFullTextReference', `${currentVerse.chapterReference} · ${versionLabel}`);
+  const heading = panel?.querySelector('h3');
+  if (heading) heading.textContent = `Read ${currentVerse.chapterReference} (${versionLabel})`;
   content.textContent = 'Loading the full chapter...';
 
   try {
