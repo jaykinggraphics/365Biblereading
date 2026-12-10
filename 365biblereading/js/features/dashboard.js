@@ -492,12 +492,12 @@ window.addEventListener('message',event=>{
 /* Dashboard initialisation */
 
 async function initDashboard() {
-  if (new URLSearchParams(location.search).get('adminPreview') === '1') return;
   prepareWelcomeGreeting();
 
   setupQuickActions();
   setupThemeToggle();
   setupLogout();
+  if (new URLSearchParams(location.search).get('adminPreview') === '1') return;
 
   try {
     const sb = await getSupabase();
