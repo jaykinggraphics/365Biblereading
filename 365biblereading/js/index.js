@@ -754,64 +754,10 @@ function getDailyPosterBackgroundUrl(poster = currentDailyPoster) {
 
 /* Build the poster background from the matching 2027 reading-day SVG scene. */
 function getDailyPosterSvgDataUrl(poster = currentDailyPoster) {
-    try {
-        if (!window.VerseBG || typeof window.VerseBG.entryForDay !== 'function' ||
-            typeof window.VerseBG.svg !== 'function') {
-            return null;
-        }
-
-        const dateKey = poster?.dateKey || dailyVerseDateKey();
-        const parts = String(dateKey).split('-').map(Number);
-        const year = parts[0], month = parts[1], day = parts[2];
-        let dayNumber = 1;
-
-        /*
-         * The 365-day plan begins on 1 January 2027. Before that date,
-         * the public homepage intentionally previews Genesis 1, so use
-         * the matching first illustration instead of falling back to a photo.
-         */
-        if (year === 2027 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
-            dayNumber = Math.floor(
-                (Date.UTC(year, month - 1, day) - Date.UTC(2027, 0, 1)) / 86400000
-            ) + 1;
-        }
-
-        if (dayNumber < 1 || dayNumber > 365) return null;
-
-        const expectedReference = poster?.chapterReference || todayPlanReference();
-        let entry;
-
-        /*
-         * The public site previews Genesis 1 until the 2027 plan begins.
-         * Pin that preview directly to day one so a date/cache mismatch
-         * cannot silently replace its illustration with a stock photograph.
-         */
-        if (String(expectedReference).trim().toLowerCase() === 'genesis 1') {
-            entry = window.VerseBG.entryForDay(1);
-        } else {
-            entry = window.VerseBG.entryForDay(dayNumber);
-        }
-
-        if (entry.ref !== expectedReference) {
-            console.warn('Daily Word illustration plan mismatch:', entry.ref, expectedReference);
-            return null;
-        }
-
-        const sceneName = String(expectedReference).trim().toLowerCase() === 'genesis 1'
-            ? 'light'
-            : entry.scene;
-
-        /* Render the vector illustration at the full 2x social-sharing resolution. */
-        const svgMarkup = window.VerseBG.svg(sceneName, {
-            width: 2160,
-            height: 2700
-        });
-
-        return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`;
-    } catch (error) {
-        console.warn('Daily Word SVG poster background:', error);
-        return null;
-    }
+    return window.getDailyVersePosterSvgDataUrl({
+        dateKey: poster?.dateKey || dailyVerseDateKey(),
+        chapterReference: poster?.chapterReference || todayPlanReference()
+    });
 }
 
 function getDailyPosterSvgBackground(poster = currentDailyPoster) {
