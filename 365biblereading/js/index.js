@@ -115,6 +115,7 @@ function startHomepageInactivityGuard(sb) {
         if (Date.now() - Number(localStorage.getItem(key) || 0) < limit) return false;
         await sb.auth.signOut({ scope: 'local' });
         if (privatePage) location.replace(path.includes('/pages/') ? '../auth/login.html' : 'login.html');
+        else location.reload();
         return true;
     };
     const arm = async () => {
