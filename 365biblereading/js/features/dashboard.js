@@ -354,7 +354,7 @@ function fitDashboardPosterText(poster){
  const dense=area.getBoundingClientRect().height>available;poster.classList.toggle('daily-poster-dense',dense);if(dense)poster.style.setProperty('--daily-poster-fit-size',min+'px');
 }
 function applyDashboardPosterAppearance(value){
- const selected=value==='light'?'light':'dark';try{localStorage.setItem(DASHBOARD_POSTER_APPEARANCE_KEY,selected);}catch(_){}
+ const selected=value==='light'?'light':'dark';try{localStorage.setItem(DASHBOARD_POSTER_APPEARANCE_KEY,selected);}catch(_){} const modalLogo=$('[data-verse-modal-logo]');if(modalLogo)modalLogo.src=selected==='light'?'../assets/logo2.png':'../assets/logo1.png';
  document.querySelectorAll('#dashboardVersePosterHost .daily-verse-preview,#versePreviewArtwork.daily-poster-full').forEach(p=>{p.classList.toggle('daily-poster-light',selected==='light');p.classList.toggle('daily-poster-dark',selected==='dark');const logo=p.querySelector('.daily-poster-brand img');if(logo)logo.src=selected==='light'?'../assets/logo2.png':'../assets/logo1.png';requestAnimationFrame(()=>fitDashboardPosterText(p));});
 }
 function renderVerseArtwork(){
@@ -365,8 +365,14 @@ function renderVerseArtwork(){
 function renderDashboardVerseActions(){
  const card=$('dashboardVerseCard');if(!card||card.querySelector('.daily-verse-social'))return;
  const actions=document.createElement('div');actions.className='daily-verse-social';
- actions.innerHTML='<div class="daily-verse-action"><button type="button" id="dailyVerseLike" aria-label="Like this verse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.6c0 5.4-8.8 11-8.8 11s-8.8-5.6-8.8-11A4.6 4.6 0 0 1 12 6.5a4.6 4.6 0 0 1 8.8 2.1Z"/></svg></button><span class="daily-verse-action-count" id="dailyVerseLikeCount">0</span><span class="daily-verse-action-label">Like</span></div><div class="daily-verse-action"><button type="button" id="dailyVerseCommentsToggle" aria-label="Comment on this verse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5a8.2 8.2 0 0 1-8.5 8.2 9.1 9.1 0 0 1-4-.9L3 20l1.4-4.5a8 8 0 0 1-1.4-4A8.2 8.2 0 0 1 11.5 3h.5a8.2 8.2 0 0 1 8.5 8.5Z"/></svg></button><span class="daily-verse-action-count" id="dailyVerseCommentCount">0</span><span class="daily-verse-action-label">Comment</span></div><div class="daily-verse-action"><button type="button" id="dailyVerseShare" aria-label="Share this verse"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"/></svg></button><span class="daily-verse-action-count" id="dailyVerseShareCount">0</span><span class="daily-verse-action-label">Share</span></div><div class="daily-verse-action daily-verse-more"><button type="button" id="dailyVerseMore" aria-label="More verse options" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button><span class="daily-verse-action-count">&nbsp;</span><span class="daily-verse-action-label">More</span><div class="daily-verse-more-menu" id="dailyVerseMoreMenu"><button type="button" id="readFullDailyVerse">Read full chapter</button><button type="button" id="compareDailyVerse">Compare versions</button></div></div>';
- card.appendChild(actions);$('dailyVerseLike')?.addEventListener('click',async()=>{try{await toggleDailyVerseLike();}catch(error){toast(friendlyAuthError(error));}});$('dailyVerseCommentsToggle')?.addEventListener('click',()=>{openVerseModal();const area=$('verseCommentArea');if(area)area.hidden=false;});$('dailyVerseShare')?.addEventListener('click',shareDailyVerse);$('dailyVerseMore')?.addEventListener('click',toggleMoreMenu);$('readFullDailyVerse')?.addEventListener('click',()=>{openVerseModal();readFullDailyVerse();});$('compareDailyVerse')?.addEventListener('click',compareDailyVerseVersions);
+ actions.innerHTML='<div class="daily-verse-action"><button type="button" id="dailyVerseLike" aria-label="Like this verse"><svg viewBox="0 0 24 24"><path d="M20.8 8.6c0 5.4-8.8 11-8.8 11s-8.8-5.6-8.8-11A4.6 4.6 0 0 1 12 6.5a4.6 4.6 0 0 1 8.8 2.1Z"/></svg></button><span class="daily-verse-action-count" id="dailyVerseLikeCount">0</span><span class="daily-verse-action-label">Like</span></div><div class="daily-verse-action"><button type="button" id="dailyVerseCommentsToggle" aria-label="Comment on this verse"><svg viewBox="0 0 24 24"><path d="M20.5 11.5a8.2 8.2 0 0 1-8.5 8.2 9.1 9.1 0 0 1-4-.9L3 20l1.4-4.5a8 8 0 0 1-1.4-4A8.2 8.2 0 0 1 11.5 3h.5a8.2 8.2 0 0 1 8.5 8.5Z"/></svg></button><span class="daily-verse-action-count" id="dailyVerseCommentCount">0</span><span class="daily-verse-action-label">Comment</span></div><div class="daily-verse-action"><button type="button" id="dailyVerseShare" aria-label="Share this verse"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"/></svg></button><span class="daily-verse-action-count" id="dailyVerseShareCount">0</span><span class="daily-verse-action-label">Share</span></div><div class="daily-verse-action daily-verse-more"><button type="button" id="dailyVerseMore" aria-label="More verse options" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button><span class="daily-verse-action-count">&nbsp;</span><span class="daily-verse-action-label">More</span><div class="daily-verse-more-menu" id="dailyVerseMoreMenu"><button type="button" id="readFullDailyVerse">Read full Bible verse</button><button type="button" id="compareDailyVerse">Compare versions</button></div></div>';
+ card.appendChild(actions);
+ $('dailyVerseLike').addEventListener('click',async()=>{try{await toggleDailyVerseLike();}catch(e){toast(friendlyAuthError(e));}});
+ $('dailyVerseCommentsToggle').addEventListener('click',()=>{openVerseModal();const area=$('verseCommentArea');if(area)area.hidden=false;});
+ $('dailyVerseShare').addEventListener('click',shareDashboardVersePoster);
+ $('dailyVerseMore').addEventListener('click',()=>{const menu=$('dailyVerseMoreMenu');menu.classList.toggle('show');$('dailyVerseMore').setAttribute('aria-expanded',String(menu.classList.contains('show')));});
+ $('readFullDailyVerse').addEventListener('click',()=>{ $('dailyVerseMoreMenu').classList.remove('show');openVerseModal();readFullDailyVerse();});
+ $('compareDailyVerse').addEventListener('click',()=>{ $('dailyVerseMoreMenu').classList.remove('show');compareDailyVerseVersions();});
 }
 async function loadArtwork(sb, date) {
   const { data, error } = await sb
@@ -954,6 +960,35 @@ async function shareDailyVerse() {
   }
 }
 
+async function downloadDashboardVersePoster(){
+ if(!currentVerse||!window.VerseBG){toast('The poster is not ready yet.');return;}
+ try{
+  toast('Preparing your poster...');
+  const date=String(currentVerseDate||getLagosDate()).split('-').map(Number);let day=1;
+  if(date[0]===2027)day=Math.floor((Date.UTC(date[0],date[1]-1,date[2])-Date.UTC(2027,0,1))/86400000)+1;
+  if(day<1||day>365)day=1;
+  const ref=currentVerse.chapterReference||todayPlanReference();
+  const entry=String(ref).toLowerCase()==='genesis 1'?VerseBG.entryForDay(1):VerseBG.entryForDay(day);
+  const scene=String(ref).toLowerCase()==='genesis 1'?'light':entry.scene;
+  const svg=VerseBG.svg(scene,{width:1080,height:1350});
+  const bg=new Image();const svgUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
+  await new Promise((resolve,reject)=>{bg.onload=resolve;bg.onerror=reject;bg.src=svgUrl;});
+  const canvas=document.createElement('canvas');canvas.width=1620;canvas.height=2025;const ctx=canvas.getContext('2d');ctx.scale(1.5,1.5);ctx.drawImage(bg,0,0,1080,1350);URL.revokeObjectURL(svgUrl);
+  const light=dashboardPosterAppearance()==='light';ctx.fillStyle=light?'rgba(255,248,238,.84)':'rgba(19,13,10,.62)';ctx.fillRect(90,430,900,490);
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=light?'#382316':'#fffaf4';let size=46,lines=[];const quote='“'+currentVerse.text+'”';
+  const wrap=()=>{ctx.font='600 '+size+'px sans-serif';lines=[];let line='';quote.split(/\s+/).forEach(word=>{const next=line?line+' '+word:word;if(ctx.measureText(next).width>820&&line){lines.push(line);line=word;}else line=next;});if(line)lines.push(line);};
+  wrap();while(lines.length*size*1.35>360&&size>22){size-=2;wrap();}const lineHeight=size*1.35;const start=650-lines.length*lineHeight/2;lines.forEach((line,i)=>ctx.fillText(line,540,start+i*lineHeight));
+  ctx.font='700 30px sans-serif';ctx.fillText(currentVerse.reference,540,830);ctx.font='700 23px sans-serif';ctx.fillText('BIBLE VERSE OF THE DAY',540,875);
+  const logo=new Image();logo.src=light?'../assets/logo2.png':'../assets/logo1.png';try{await logo.decode();ctx.drawImage(logo,410,70,260,100);}catch(e){}
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw new Error('Could not create poster.');
+  const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='Daily-Word-Verse-of-the-Day.png';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);toast('Poster downloaded.');
+ }catch(error){console.error(error);toast('Unable to download the poster.');}
+}
+async function shareDashboardVersePoster(){
+ if(!currentVerse)return;const text=currentVerse.text+'\n\n'+currentVerse.reference+'\n\n365 Bible Reading';
+ try{if(navigator.share){await navigator.share({title:'Bible Verse of the Day',text,url:location.href});await recordDashboardVerseShare();return;}await navigator.clipboard.writeText(text+'\n'+location.href);await recordDashboardVerseShare();toast('Verse and link copied.');}catch(error){if(error.name!=='AbortError')toast('Sharing is unavailable in this browser.');}
+}
+
 /* Connect verse buttons */
 
 function setupVerseInteractions() {
@@ -1006,10 +1041,9 @@ function setupVerseInteractions() {
     postDailyVerseComment
   );
 
-  $('verseShareButton')?.addEventListener(
-    'click',
-    shareDailyVerse
-  );
+  $('verseShareButton')?.addEventListener('click', shareDashboardVersePoster);
+  $('verseDownloadButton')?.addEventListener('click', downloadDashboardVersePoster);
+  $('verseAppearanceButton')?.addEventListener('click',()=>applyDashboardPosterAppearance(dashboardPosterAppearance()==='dark'?'light':'dark'));
 
   $('dailyVerseShare')?.addEventListener(
     'click',
@@ -1203,6 +1237,7 @@ function setupThemeToggle() {
     });
 
     updateArtworkLogos();
+    const modalLogo=$('[data-verse-modal-logo]');if(modalLogo)modalLogo.src=theme==='dark'?'../assets/logo1.png':'../assets/logo2.png';
 
     button.setAttribute(
       'aria-label',
