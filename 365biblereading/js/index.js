@@ -1587,11 +1587,11 @@ function createDailyPosterCanvas() {
             return;
         }
 
-        /* Use the native 1080x1350 poster size for reliable mobile canvas export. */
-        const exportScale = 1;
+        /* Export at 1.5x for improved sharpness while keeping mobile canvas size moderate. */
+        const exportScale = 1.5;
         const canvas = document.createElement('canvas');
-        canvas.width = 1080;
-        canvas.height = 1350;
+        canvas.width = 1620;
+        canvas.height = 2025;
 
         const ctx = canvas.getContext('2d');
 
@@ -1777,7 +1777,7 @@ function createDailyPosterCanvas() {
 
         const sceneName = chapterReference === 'genesis 1' ? 'light' : entry.scene;
 
-        window.VerseBG.png(sceneName, { width: 1080, height: 1350 })
+        window.VerseBG.png(sceneName, { width: 1620, height: 2025 })
             .then(blob => {
                 if (!blob) throw new Error('The SVG illustration could not be exported.');
                 const imageUrl = URL.createObjectURL(blob);
