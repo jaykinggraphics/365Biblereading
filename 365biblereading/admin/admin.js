@@ -26,7 +26,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dateLabel=d=>d?new Date(d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'—';
 function notice(message,bad=false){$('notice').textContent=message;$('notice').classList.toggle('bad',bad);$('notice').hidden=false;window.scrollTo({top:0,behavior:'smooth'});}
-function setPage(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.page===page));$('pageTitle').textContent=({overview:'Overview',members:'Members',verse:'Verse of the Day',comments:'Daily comments',community:'Community',activity:'Reading & attendance',engagement:'Verse engagement',records:'Notes & quiz records',homepage:'Homepage image',studies:'Daily Bible Study'})[page]||'Overview';if(page==='overview')loadOverview();if(page==='members')loadMembers();if(page==='comments')loadComments();if(page==='community')loadCommunity();if(page==='activity')loadActivity();if(page==='engagement')loadEngagement();if(page==='records')loadRecords();if(page==='homepage')loadHomepageImage();if(page==='studies'){syncStudyChapter();loadDailyStudies();}}
+function setPage(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.page===page));$('pageTitle').textContent=({overview:'Overview',members:'Members',verse:'Verse of the Day',comments:'Daily comments',community:'Community',activity:'Reading & attendance',engagement:'Verse engagement',records:'Notes & quiz records',homepage:'Homepage image',studies:'Daily Bible Study',quizzes:'Bible Quiz Builder'})[page]||'Overview';if(page==='overview')loadOverview();if(page==='members')loadMembers();if(page==='comments')loadComments();if(page==='community')loadCommunity();if(page==='activity')loadActivity();if(page==='engagement')loadEngagement();if(page==='records')loadRecords();if(page==='homepage')loadHomepageImage();if(page==='studies'){syncStudyChapter();loadDailyStudies();}if(page==='quizzes'){syncQuizChapter();loadDailyQuizzes();}}
 async function adminFetch(action,payload={}){const {data,error}=await sb.functions.invoke('admin-users',{body:{action,...payload}});if(error)throw error;if(data?.error)throw new Error(data.error);return data;}
 async function checkAdmin(user){const {data,error}=await sb.from('daily_word_admins').select('role,active').eq('user_id',user.id).maybeSingle();if(error)throw error;if(!data||!data.active)throw new Error('This account is not authorised to access administration.');currentAdmin=user;currentRole=data.role;$('adminIdentity').textContent=user.email||'Administrator';$('adminRole').textContent=data.role==='super_admin'?'SUPER ADMIN':'ADMIN';}
 async function showApp(user){await checkAdmin(user);resetAdminIdleTimer();$('loginView').hidden=true;$('appView').hidden=false;$('todayLabel').textContent=new Intl.DateTimeFormat('en-NG',{dateStyle:'full',timeZone:'Africa/Lagos'}).format(new Date());setPage('overview');}
@@ -145,18 +145,71 @@ async function loadDailyStudies(){
   const body=$('dailyStudiesBody');if(!body)return;
   body.innerHTML='<tr><td colspan="5">Loading prepared studies…</td></tr>';
   try{
-    const {data,error}=await sb.from('daily_studies').select('study_date,chapter_reference,key_verse_reference,published').order('study_date',{ascending:true}).limit(400);
+    const {data,error}=await sb.from('daily_studies').select('study_date,chapter_reference,key_verse_reference,published,auto_generated').order('study_date',{ascending:true}).limit(400);
     if(error)throw error;
     body.innerHTML=(data||[]).map(x=>'<tr><td>'+esc(x.study_date)+'</td><td>'+esc(x.chapter_reference)+'</td><td>'+esc(x.key_verse_reference)+'</td><td>'+(x.published?'Published':'Draft')+'</td><td><button class="secondary" data-study-date="'+esc(x.study_date)+'">Edit</button></td></tr>').join('')||'<tr><td colspan="5">No studies prepared yet.</td></tr>';
   }catch(e){body.innerHTML='<tr><td colspan="5">'+esc(e.message)+'</td></tr>';}
 }
 $('dailyStudiesBody').addEventListener('click',async e=>{
+  const del=e.target.closest('[data-delete-study]');
+  if(del){const date=del.dataset.deleteStudy;ask('Delete this Bible study?','This permanently removes the saved study for '+date+'.',async()=>{const {error}=await sb.from('daily_studies').delete().eq('study_date',date);if(error)throw error;notice('Bible study deleted.');if($('studyDate').value===date)clearStudyEditor();await loadDailyStudies();});return;}
   const button=e.target.closest('[data-study-date]');if(!button)return;
   $('studyDate').value=button.dataset.studyDate;syncStudyChapter();await loadStudyEditor();
   $('studyDate').scrollIntoView({behavior:'smooth',block:'center'});
 });
 $('refreshDailyStudies').addEventListener('click',loadDailyStudies);
 syncStudyChapter();
+
+
+/* DAILY QUIZ EDITOR */
+function syncQuizChapter(){const d=studyPlanForDate($('quizDate').value);$('quizChapter').value=d?.chapter||'Choose a date in the 2027 plan';}
+function buildQuizQuestionFields(questions=[]){
+ const count=Number($('quizQuestionCount').value)||10;
+ $('quizQuestionsEditor').innerHTML=Array.from({length:count},(_,i)=>{
+  const q=questions[i]||{},opts=Array.isArray(q.options)?q.options:[];
+  return '<fieldset class="panel" style="margin:12px 0;padding:16px"><legend><b>Question '+(i+1)+'</b></legend>'+
+   '<label>Question<textarea data-q-prompt="'+i+'" rows="2" required>'+esc(q.question||'')+'</textarea></label>'+
+   ['A','B','C','D'].map((letter,j)=>'<label>Option '+letter+'<input data-q-option="'+i+'" data-option-index="'+j+'" value="'+esc(opts[j]||'')+'" required></label>').join('')+
+   '<label>Correct answer<select data-q-correct="'+i+'">'+['A','B','C','D'].map((x,j)=>'<option value="'+j+'" '+((Number(q.correct)||0)===j?'selected':'')+'>'+x+'</option>').join('')+'</select></label>'+
+   '<label>Explanation (optional)<textarea data-q-explanation="'+i+'" rows="2">'+esc(q.explanation||'')+'</textarea></label>'+
+   '<label>Bible reference<input data-q-reference="'+i+'" value="'+esc(q.reference||$('quizChapter').value)+'" required></label></fieldset>';
+ }).join('');
+}
+function readQuizQuestionFields(){
+ const count=Number($('quizQuestionCount').value)||10;
+ return Array.from({length:count},(_,i)=>({question:$('[data-q-prompt="'+i+'"]').value.trim(),options:[...document.querySelectorAll('[data-q-option="'+i+'"]')].sort((a,b)=>Number(a.dataset.optionIndex)-Number(b.dataset.optionIndex)).map(x=>x.value.trim()),correct:Number($('[data-q-correct="'+i+'"]').value),explanation:$('[data-q-explanation="'+i+'"]').value.trim(),reference:$('[data-q-reference="'+i+'"]').value.trim()}));
+}
+function clearQuizEditor(){buildQuizQuestionFields([]);$('quizPublished').checked=false;$('quizPublishStatus').textContent='Draft';}
+async function loadQuizEditor(){
+ const date=$('quizDate').value;syncQuizChapter();if(!date)return;
+ try{const {data,error}=await sb.from('daily_quizzes').select('*').eq('quiz_date',date).maybeSingle();if(error)throw error;
+  if(!data){clearQuizEditor();return;}
+  $('quizQuestionCount').value=String(data.questions?.length===20?20:10);$('quizPublished').checked=!!data.published;
+  $('quizPublishStatus').textContent=data.published?(data.auto_generated?'Published · AI backup':'Published'):'Draft';buildQuizQuestionFields(data.questions||[]);
+ }catch(e){notice('Could not load quiz: '+e.message,true);}
+}
+async function loadDailyQuizzes(){
+ const body=$('dailyQuizzesBody');if(!body)return;body.innerHTML='<tr><td colspan="6">Loading quizzes…</td></tr>';
+ try{const {data,error}=await sb.from('daily_quizzes').select('quiz_date,chapter_reference,questions,published,auto_generated').order('quiz_date',{ascending:true}).limit(400);if(error)throw error;
+  body.innerHTML=(data||[]).map(x=>'<tr><td>'+esc(x.quiz_date)+'</td><td>'+esc(x.chapter_reference)+'</td><td>'+((x.questions||[]).length)+'</td><td>'+(x.published?'Published':'Draft')+'</td><td>'+(x.auto_generated?'AI backup':'Admin')+'</td><td><button class="secondary" data-edit-quiz="'+esc(x.quiz_date)+'">Edit</button> <button class="danger" data-delete-quiz="'+esc(x.quiz_date)+'">Delete</button></td></tr>').join('')||'<tr><td colspan="6">No quizzes prepared yet.</td></tr>';
+ }catch(e){body.innerHTML='<tr><td colspan="6">'+esc(e.message)+'</td></tr>';}
+}
+$('quizDate').addEventListener('change',loadQuizEditor);
+$('quizQuestionCount').addEventListener('change',()=>buildQuizQuestionFields(readQuizQuestionFields()));
+$('loadDailyQuiz').addEventListener('click',loadQuizEditor);
+$('dailyQuizForm').addEventListener('submit',async e=>{
+ e.preventDefault();const date=$('quizDate').value,details=studyPlanForDate(date);if(!details?.chapter){notice('Choose a valid date in the 2027 reading plan.',true);return;}
+ const questions=readQuizQuestionFields();if(questions.some(q=>!q.question||q.options.some(x=>!x)||new Set(q.options).size!==4)){notice('Complete every question and provide four different answer options.',true);return;}
+ const button=$('saveDailyQuiz');button.disabled=true;button.textContent='Saving…';
+ try{const {error}=await sb.from('daily_quizzes').upsert({quiz_date:date,chapter_reference:details.chapter,questions,published:$('quizPublished').checked,auto_generated:false,updated_by:currentAdmin.id,updated_at:new Date().toISOString()},{onConflict:'quiz_date'});if(error)throw error;notice('Bible quiz saved.');$('quizPublishStatus').textContent=$('quizPublished').checked?'Published':'Draft';await loadDailyQuizzes();}
+ catch(err){notice('Quiz could not be saved: '+err.message,true);}finally{button.disabled=false;button.textContent='Save quiz';}
+});
+$('dailyQuizzesBody').addEventListener('click',async e=>{
+ const del=e.target.closest('[data-delete-quiz]');if(del){const date=del.dataset.deleteQuiz;ask('Delete this Bible quiz?','This permanently removes the quiz for '+date+'.',async()=>{const {error}=await sb.from('daily_quizzes').delete().eq('quiz_date',date);if(error)throw error;notice('Bible quiz deleted.');if($('quizDate').value===date)clearQuizEditor();await loadDailyQuizzes();});return;}
+ const edit=e.target.closest('[data-edit-quiz]');if(edit){$('quizDate').value=edit.dataset.editQuiz;await loadQuizEditor();$('quizDate').scrollIntoView({behavior:'smooth',block:'center'});}
+});
+$('refreshDailyQuizzes').addEventListener('click',loadDailyQuizzes);
+syncQuizChapter();buildQuizQuestionFields();
 
 async function loadHomepageImage(){
   try{
