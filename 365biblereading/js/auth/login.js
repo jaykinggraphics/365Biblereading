@@ -1,0 +1,249 @@
+
+import { getSupabase } from '../supabase.js';
+import { friendlyAuthError } from '../helpers.js';
+
+const IDLE_KEY = 'dw-last-activity';
+
+const CAPTCHA_CHARACTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const CAPTCHA_LENGTH = 6;
+
+let captchaCode = '';
+
+function generateCaptcha() {
+  captchaCode = '';
+
+  for (let i = 0; i < CAPTCHA_LENGTH; i++) {
+    const randomIndex = Math.floor(
+      Math.random() * CAPTCHA_CHARACTERS.length
+    );
+
+    captchaCode += CAPTCHA_CHARACTERS[randomIndex];
+  }
+
+  const display = document.getElementById('captchaDisplay');
+
+  if (display) {
+    display.textContent = captchaCode;
+  }
+
+  const input = document.getElementById('captchaInput');
+
+  if (input) {
+    input.value = '';
+  }
+}
+
+function showMessage(message, type = 'error') {
+  const messageElement = document.getElementById('authMessage');
+
+  if (!messageElement) return;
+
+  messageElement.textContent = message;
+  messageElement.className = `auth-message ${type}`;
+}
+
+function clearMessage() {
+  const messageElement = document.getElementById('authMessage');
+
+  if (!messageElement) return;
+
+  messageElement.textContent = '';
+  messageElement.className = 'auth-message';
+}
+
+function initializePasswordToggle() {
+  const toggleButton = document.getElementById('togglePassword');
+  const passwordInput = document.getElementById('authPassword');
+  const eyeIcon = document.getElementById('passwordEye');
+
+  if (!toggleButton || !passwordInput) return;
+
+  toggleButton.addEventListener('click', () => {
+    const isPassword = passwordInput.type === 'password';
+
+    passwordInput.type = isPassword ? 'text' : 'password';
+
+    if (eyeIcon) {
+      eyeIcon.textContent = isPassword ? '🙈' : '👁';
+    }
+
+    toggleButton.setAttribute(
+      'aria-label',
+      isPassword ? 'Hide password' : 'Show password'
+    );
+  });
+}
+
+function initializeCaptcha() {
+  const refreshButton = document.getElementById('refreshCaptcha');
+
+  generateCaptcha();
+
+  if (refreshButton) {
+    refreshButton.addEventListener('click', () => {
+      generateCaptcha();
+      clearMessage();
+    });
+  }
+}
+
+function isEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+async function authenticateUser(identifier, password, sb) {
+  // EMAIL LOGIN
+  if (isEmail(identifier)) {
+    const { data, error } = await sb.auth.signInWithPassword({
+      email: identifier,
+      password
+    });
+
+    if (error) throw error;
+
+    if (!data.session) {
+      throw new Error('Unable to establish your login session.');
+    }
+
+    return data.session;
+  }
+
+  // USERNAME LOGIN
+  // IMPORTANT: Preserve the exact capitalization entered.
+  const { data, error } = await sb.functions.invoke('username-login', {
+    body: {
+      username: identifier.trim(),
+      password
+    }
+  });
+
+  if (error) {
+    throw error;
+  }
+
+  if (!data?.access_token || !data?.refresh_token) {
+    throw new Error(
+      data?.error || 'Invalid username or password.'
+    );
+  }
+
+  // Establish a normal Supabase Auth session.
+  const { data: sessionData, error: sessionError } =
+    await sb.auth.setSession({
+      access_token: data.access_token,
+      refresh_token: data.refresh_token
+    });
+
+  if (sessionError) throw sessionError;
+
+  if (!sessionData.session) {
+    throw new Error('Unable to establish your login session.');
+  }
+
+  return sessionData.session;
+}
+
+async function handleLoginSubmit(event) {
+  event.preventDefault();
+
+  clearMessage();
+
+  const form = event.currentTarget;
+
+  const identifierInput = document.getElementById('authIdentifier');
+  const passwordInput = document.getElementById('authPassword');
+  const captchaInput = document.getElementById('captchaInput');
+  const submitButton = document.getElementById('authSubmit');
+
+  if (
+    !identifierInput ||
+    !passwordInput ||
+    !captchaInput ||
+    !submitButton
+  ) {
+    return;
+  }
+
+  const identifier = identifierInput.value.trim();
+  const password = passwordInput.value;
+  const enteredCaptcha = captchaInput.value.trim().toUpperCase();
+
+  if (!identifier || !password) {
+    showMessage('Please enter your username or email and password.');
+    return;
+  }
+
+  // CAPTCHA VALIDATION
+  if (enteredCaptcha !== captchaCode) {
+    generateCaptcha();
+
+    showMessage(
+      'Incorrect verification code. Please try again with the new code.'
+    );
+
+    return;
+  }
+
+  submitButton.disabled = true;
+  submitButton.textContent = 'Logging in...';
+
+  try {
+    const sb = await getSupabase();
+
+    const session = await authenticateUser(
+      identifier,
+      password,
+      sb
+    );
+
+    if (!session?.user) {
+      throw new Error('Login could not be completed. Please try again.');
+    }
+
+    // Reset idle timeout after successful login.
+    localStorage.setItem(IDLE_KEY, String(Date.now()));
+
+    showMessage('Login successful! Redirecting...', 'success');
+
+    // Prevent another submission while redirecting.
+    submitButton.textContent = 'Success!';
+
+    window.location.replace('../pages/dashboard.html');
+
+  } catch (error) {
+    console.error('Login error:', error);
+
+    const message =
+      error?.message === 'Invalid username or password.'
+        ? 'Incorrect username/email or password.'
+        : friendlyAuthError(error);
+
+    showMessage(message || 'Incorrect username/email or password.');
+
+    // Generate a fresh CAPTCHA after an unsuccessful login.
+    generateCaptcha();
+
+    submitButton.disabled = false;
+    submitButton.textContent = 'Log In';
+  }
+}
+
+function initializeLogin() {
+  const loginForm = document.getElementById('authForm');
+
+  if (!loginForm) {
+    console.error('Login form not found.');
+    return;
+  }
+
+  initializePasswordToggle();
+  initializeCaptcha();
+
+  loginForm.addEventListener('submit', handleLoginSubmit);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initializeLogin);
+} else {
+  initializeLogin();
+}
