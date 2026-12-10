@@ -440,10 +440,7 @@ function renderVerseArtwork() {
       }
     });
     host.appendChild(preview);
-    host.setAttribute('aria-busy', 'false');
     renderDashboardVerseActions();
-    const verseCard = $('dashboardVerseCard');
-    verseCard?.classList.add('verse-is-ready');
   }
   const old = $('versePreviewArtwork');
   if (old) {
@@ -1318,9 +1315,7 @@ function setupThemeToggle() {
     });
 
     updateArtworkLogos();
-      const modalLogo = $('[data-verse-modal-logo]');
-    if (modalLogo) modalLogo.src = theme === 'dark' ? '../assets/logo1.png' : '../assets/logo2.png';
-    document.documentElement.style.colorScheme = theme === 'dark' ? 'dark' : 'light';
+    const modalLogo=$('[data-verse-modal-logo]');if(modalLogo)modalLogo.src=theme==='dark'?'../assets/logo1.png':'../assets/logo2.png';
 
     button.setAttribute(
       'aria-label',
