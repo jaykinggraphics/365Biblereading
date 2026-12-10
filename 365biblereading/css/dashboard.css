@@ -1819,7 +1819,7 @@ html[data-theme="dark"] .attendance-link-button {
 
 /* Dashboard hero: 16:9 source image with brown blended overlay and editable layout */
 .hero{aspect-ratio:16/9;min-height:300px;max-height:600px;background:#71340f;--dashboard-hero-align:left;--dashboard-hero-heading-size:34px;--dashboard-hero-description-size:15px;--dashboard-hero-overlay:.68}
-.hero-image{background-image:linear-gradient(90deg,rgba(52,24,9,var(--dashboard-hero-overlay)) 0%,rgba(65,29,10,var(--dashboard-hero-overlay)) 55%,rgba(35,15,7,var(--dashboard-hero-overlay)) 100%),var(--dashboard-hero-image,url(""));background-position:center;background-size:cover;background-repeat:no-repeat}
+.hero-image{background-image:linear-gradient(90deg,rgba(52,24,9,var(--dashboard-hero-overlay)) 0%,rgba(65,29,10,var(--dashboard-hero-overlay-mid)) 55%,rgba(35,15,7,var(--dashboard-hero-overlay-low)) 100%),var(--dashboard-hero-image,url(""));background-position:center;background-size:cover;background-repeat:no-repeat}
 .hero-content{position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;max-width:76%;min-height:100%;text-align:var(--dashboard-hero-align)}
 .hero[data-position="center"] .hero-content{margin-inline:auto;align-items:center}
 .hero[data-position="right"] .hero-content{margin-left:auto;align-items:flex-end}
