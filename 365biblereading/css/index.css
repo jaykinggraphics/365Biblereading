@@ -123,3 +123,20 @@
 @media(max-width:640px){.public-nav{height:70px;padding:0 14px;gap:10px}.public-nav .brand img{width:116px;height:52px}.public-nav>div{gap:9px}.public-nav .primary-btn,.public-nav .secondary-btn{padding:9px 11px;font-size:12px}.public-nav .theme-toggle{width:36px;height:36px;flex:0 0 36px}}
 
 /* "Read full chapter" / "Compare versions" pop-up sizing now lives in css/daily-verse-poster.css so the homepage and dashboard match. */
+
+/* Full-image homepage hero with independently managed copy and brown overlay */
+.public-main{max-width:none;padding:28px clamp(16px,3vw,48px) 65px}
+.public-hero{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:flex-start;aspect-ratio:16/9;min-height:470px;max-height:760px;overflow:hidden;border-radius:26px;background:#2a160c;color:#fff;--hero-text-align:left;--hero-heading-size:58px;--hero-description-size:16px;--hero-overlay-opacity:.68}
+.public-hero[data-position="center"]{justify-content:center}
+.public-hero[data-position="right"]{justify-content:flex-end}
+.public-image{position:absolute;inset:0;z-index:-1;width:100%;height:100%;border-radius:0;box-shadow:none}
+.public-image:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(42,20,8,var(--hero-overlay-opacity)) 0%,rgba(58,27,10,calc(var(--hero-overlay-opacity)*.82)) 52%,rgba(35,15,7,calc(var(--hero-overlay-opacity)*.48)) 100%);pointer-events:none}
+.public-image img{width:100%;height:100%;object-fit:cover;object-position:center}
+.public-copy{position:relative;z-index:1;width:min(76%,900px);max-width:900px;padding:clamp(28px,5vw,76px);color:#fff;text-align:var(--hero-text-align)}
+.public-copy .eyebrow{color:#f5dfc5}
+.public-copy h1{font-size:clamp(30px,var(--hero-heading-size),90px);color:#fff;line-height:1.08}
+.public-copy>p{max-width:720px;color:#fff2e5;font-size:var(--hero-description-size);line-height:1.75;margin-left:0;margin-right:0}
+.public-copy .hero-actions{justify-content:inherit}
+.public-copy .trust-line{justify-content:inherit;color:#f2dfcc}
+.public-copy .primary-btn{background:#fff;color:#71340f}
+@media(max-width:700px){.public-main{padding:14px 12px 40px}.public-hero{aspect-ratio:4/5;min-height:440px;max-height:620px;border-radius:18px}.public-copy{width:100%;padding:24px 20px}.public-copy h1{font-size:clamp(30px,9vw,var(--hero-heading-size))}.public-copy>p{font-size:min(var(--hero-description-size),15px)}.public-copy .hero-actions{display:flex}.public-copy .hero-actions>*{width:auto}.public-image:after{background:linear-gradient(0deg,rgba(42,20,8,var(--hero-overlay-opacity)) 0%,rgba(58,27,10,calc(var(--hero-overlay-opacity)*.78)) 100%)}}
