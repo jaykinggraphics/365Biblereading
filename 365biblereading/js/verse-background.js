@@ -842,6 +842,117 @@
   /* ------------------------------------------------------------------ */
   /* 8. OUTPUT: svg, render into a page, png export                      */
   /* ------------------------------------------------------------------ */
+  /* ------------------------------------------------------------------ */
+  /* CINEMATIC STORY ART: distinct foreground subjects for every scene  */
+  /* ------------------------------------------------------------------ */
+  function storyLayer(name) {
+    function person(x, y, scale, robe, pose) {
+      pose = pose || 'open';
+      var arms = pose === 'raise'
+        ? '<path d="M-10 -62 Q-23 -78 -28 -101 M10 -62 Q23 -78 28 -101" fill="none" stroke="' + robe + '" stroke-width="9" stroke-linecap="round"/>'
+        : pose === 'pray'
+        ? '<path d="M-10 -62 Q-17 -78 -4 -91 M10 -62 Q17 -78 4 -91" fill="none" stroke="' + robe + '" stroke-width="8" stroke-linecap="round"/>'
+        : pose === 'walk'
+        ? '<path d="M-10 -62 Q-27 -47 -34 -28 M10 -62 Q24 -53 30 -38" fill="none" stroke="' + robe + '" stroke-width="9" stroke-linecap="round"/>'
+        : '<path d="M-10 -62 Q-27 -66 -39 -48 M10 -62 Q27 -66 39 -48" fill="none" stroke="' + robe + '" stroke-width="9" stroke-linecap="round"/>';
+      return '<g transform="translate(' + x + ' ' + y + ') scale(' + scale + ')">' +
+        '<ellipse cx="0" cy="-2" rx="24" ry="5" fill="#100b0a" opacity=".25"/>' +
+        '<path d="M-10 -70 Q-17 -54 -22 -28 L-18 0 L18 0 L22 -28 Q17 -54 10 -70Z" fill="' + robe + '"/>' +
+        '<path d="M-5 -66 L0 -18 L8 -66" fill="none" stroke="#f4d9b1" stroke-opacity=".35" stroke-width="2"/>' +
+        arms +
+        '<circle cx="0" cy="-83" r="9" fill="#9b6748"/>' +
+        '<path d="M-9 -86 Q-8 -101 5 -98 Q13 -94 9 -83 L5 -88 Q-1 -92 -9 -86Z" fill="#302019"/>' +
+        '<path d="M-13 -73 Q0 -84 13 -73 L10 -63 L-10 -63Z" fill="#c3a77c"/>' +
+        '</g>';
+    }
+    function star(x,y,r) {
+      return '<path d="M' + x + ' ' + (y-r) + ' L' + (x+r*.22) + ' ' + (y-r*.22) + ' L' + (x+r) + ' ' + y + ' L' + (x+r*.22) + ' ' + (y+r*.22) + ' L' + x + ' ' + (y+r) + ' L' + (x-r*.22) + ' ' + (y+r*.22) + ' L' + (x-r) + ' ' + y + ' L' + (x-r*.22) + ' ' + (y-r*.22) + 'Z" fill="#fff2c5"/>';
+    }
+    function city(x,y,scale,color) {
+      return '<g transform="translate(' + x + ' ' + y + ') scale(' + scale + ')" fill="' + color + '">' +
+        '<path d="M0 0V-70H34V0 M30 -70L47 -88L64 -70V0 M58 0V-52H96V0 M88 -52L108 -67L128 -52V0Z"/>' +
+        '<path d="M12 -58H21V-44H12ZM43 -59H52V-45H43ZM72 -39H82V-25H72ZM104 -39H114V-25H104Z" fill="#f4bd68"/>' +
+        '</g>';
+    }
+    function boat(x,y,scale,color) {
+      return '<g transform="translate(' + x + ' ' + y + ') scale(' + scale + ')">' +
+        '<path d="M-90 0 Q0 24 90 0 L65 27 Q0 42 -65 27Z" fill="' + color + '" stroke="#d7a66d" stroke-width="3"/>' +
+        '<path d="M0 -5V-105" stroke="#4b3022" stroke-width="5"/>' +
+        '<path d="M-3 -100 L-3 -12 L-62 -12Z" fill="#e9d5ad"/>' +
+        '<path d="M5 -86 L5 -12 L55 -12Z" fill="#c6a779"/>' +
+        '</g>';
+    }
+    function crossAt(x,y,scale,color) {
+      return '<g transform="translate(' + x + ' ' + y + ') scale(' + scale + ')" fill="' + color + '">' +
+        '<path d="M-7 -100H7V0H-7Z"/><path d="M-43 -72H43V-58H-43Z"/></g>';
+    }
+    switch (name) {
+      case 'light':
+        return '<g opacity=".9">' + star(200,190,34) + '<path d="M200 224L132 430H268Z" fill="#fff0bd" opacity=".12"/><path d="M200 224L168 430H232Z" fill="#fff8dc" opacity=".16"/><path d="M0 454Q100 414 200 454T400 454V500H0Z" fill="#1a2440" opacity=".6"/></g>';
+      case 'garden':
+        return '<g>' + person(176,465,.72,'#b47b48','open') + person(224,465,.72,'#8d9b65','open') + tree(72,470,1.35,'#443a26','#3c8050') + tree(332,472,1.15,'#443a26','#4c8b54') + '<path d="M176 440Q200 414 224 440" stroke="#f4d58c" stroke-width="3" fill="none"/><circle cx="200" cy="420" r="13" fill="#e7b95d"/><path d="M200 407Q185 393 181 408Q187 420 200 420Q214 408 219 396Q205 394 200 407Z" fill="#6d9c4e"/></g>';
+      case 'hiding':
+        return '<g>' + tree(184,474,1.6,'#261a17','#183c2c') + person(150,474,.8,'#594638','hide') + person(248,474,.8,'#4b4138','hide') + '<path d="M118 402Q198 364 278 402" fill="none" stroke="#b7a06b" stroke-width="4" opacity=".65"/><path d="M193 396Q200 382 207 396" stroke="#c6a76a" stroke-width="2" fill="none"/></g>';
+      case 'field':
+        return '<g>' + person(132,476,.82,'#4a2822','walk') + person(268,476,.82,'#5a3024','open') + '<path d="M132 388L132 350M268 388L268 350" stroke="#d7a45b" stroke-width="3"/><path d="M132 352L149 365M268 352L251 365" stroke="#d7a45b" stroke-width="3"/><ellipse cx="200" cy="482" rx="92" ry="9" fill="#100707" opacity=".4"/></g>';
+      case 'forest':
+        return '<g>' + person(200,470,.88,'#b58a5c','walk') + '<path d="M198 388L214 314" stroke="#79512f" stroke-width="4" stroke-linecap="round"/><path d="M185 470Q200 440 215 470" fill="none" stroke="#d5bb83" stroke-width="3"/></g>';
+      case 'storm':
+      case 'flood':
+        return '<g>' + boat(200,395,.82,'#3a261b') + person(160,385,.55,'#9d805d','raise') + person(237,386,.55,'#7e8b79','raise') + '<path d="M0 432Q80 405 160 432T320 432T480 432" stroke="#a9d2df" stroke-width="3" fill="none" opacity=".55"/></g>';
+      case 'receding':
+        return '<g>' + person(200,470,.72,'#b58b5d','raise') + '<path d="M0 410Q100 390 200 410T400 410" stroke="#f8e4b8" stroke-width="4" fill="none" opacity=".8"/><path d="M0 435Q100 415 200 435T400 435" stroke="#f8e4b8" stroke-width="2" fill="none" opacity=".6"/></g>';
+      case 'rainbow':
+        return '<g>' + person(200,474,.68,'#b38b5d','raise') + '<path d="M22 440Q200 320 378 440" fill="none" stroke="#fff0ca" stroke-width="3" opacity=".7"/>' + star(200,190,8) + '</g>';
+      case 'nations':
+        return '<g>' + person(200,476,.8,'#d2b27b','raise') + [74,112,288,326].map(function(x){return '<circle cx="'+x+'" cy="430" r="9" fill="#e4bd7b"/><path d="M'+(x-17)+' 478Q'+x+' 438 '+(x+17)+' 478Z" fill="#657b9c"/>';}).join('') + '</g>';
+      case 'tower':
+        return '<g>' + city(18,480,.85,'#3d2921') + '<path d="M150 445V170H250V445Z" fill="#9b6542" stroke="#e0b17d" stroke-width="4"/><path d="M135 170H265L245 142H155Z" fill="#c18b5e"/><path d="M170 210H230M170 260H230M170 310H230M170 360H230" stroke="#e3b989" stroke-width="7"/>' + person(112,476,.58,'#b28b64','raise') + person(286,476,.58,'#8e6a4d','raise') + '</g>';
+      case 'promise':
+        return '<g>' + person(200,478,.75,'#c4a16e','raise') + '<path d="M35 170Q200 60 365 170" stroke="#d9c6ff" stroke-width="2" fill="none" opacity=".6"/>' + star(200,116,12) + '</g>';
+      case 'desert':
+        return '<g>' + person(200,478,.92,'#b88a59','walk') + '<path d="M200 386L224 270" stroke="#5a3a23" stroke-width="5" stroke-linecap="round"/><path d="M224 270L235 257" stroke="#5a3a23" stroke-width="4"/><path d="M0 468Q100 430 200 468T400 468" fill="#a66c38" opacity=".45"/></g>';
+      case 'mountain':
+        return '<g>' + person(200,474,.83,'#8b7563','pray') + '<path d="M176 380L200 344L224 380" fill="none" stroke="#fff0d0" stroke-width="3"/><path d="M200 344V302" stroke="#fff0d0" stroke-width="2" opacity=".6"/></g>';
+      case 'fire':
+        return '<g>' + person(200,476,.82,'#d6c5a2','pray') + '<path d="M200 388Q160 340 195 300Q188 346 215 350Q245 320 226 286Q275 350 224 389Z" fill="#ffd45e" opacity=".35" stroke="#ffb23c" stroke-width="3"/></g>';
+      case 'sea':
+        return '<g>' + boat(200,390,.9,'#3d281b') + person(180,375,.48,'#a88a65','walk') + '<path d="M0 444Q100 414 200 444T400 444" stroke="#d8e8e5" stroke-width="3" fill="none" opacity=".6"/></g>';
+      case 'river':
+        return '<g>' + person(200,474,.64,'#c2a274','pray') + '<path d="M160 414Q200 390 240 414" fill="none" stroke="#d9f2ed" stroke-width="3"/><path d="M178 420Q200 408 222 420" fill="none" stroke="#d9f2ed" stroke-width="2"/></g>';
+      case 'pasture':
+        return '<g>' + person(200,475,.88,'#b18b60','walk') + '<path d="M225 404L236 318" stroke="#704b2d" stroke-width="4" stroke-linecap="round"/>' + sheep(154,454,.72) + sheep(270,455,.65) + '</g>';
+      case 'bethlehem':
+        return '<g>' + city(8,480,.9,'#17203b') + '<path d="M170 456V420Q200 380 230 420V456Z" fill="#6b4937" stroke="#d9b77c" stroke-width="3"/><path d="M182 456V432Q200 412 218 432V456Z" fill="#f6c875"/><circle cx="200" cy="421" r="12" fill="#ffe6a5" opacity=".85"/>' + person(146,480,.55,'#9d8064','pray') + person(254,480,.55,'#71836b','pray') + star(200,72,16) + '</g>';
+      case 'calvary':
+        return '<g>' + crossAt(200,450,1.1,'#160d0d') + crossAt(118,455,.75,'#160d0d') + crossAt(282,455,.75,'#160d0d') + person(72,480,.48,'#493a38','pray') + person(328,480,.48,'#493a38','pray') + '</g>';
+      case 'resurrection':
+        return '<g><path d="M105 475V365Q105 300 200 300Q295 300 295 365V475Z" fill="#211a22"/><path d="M145 475V384Q145 338 200 338Q255 338 255 384V475Z" fill="#ffe2a0"/><ellipse cx="200" cy="468" rx="42" ry="12" fill="#6e6257"/><circle cx="286" cy="440" r="28" fill="#a99a86" stroke="#e5d4b8" stroke-width="4"/><path d="M286 412Q308 435 286 468" fill="none" stroke="#594b42" stroke-width="5"/><path d="M200 332V265" stroke="#fff4d2" stroke-width="3" opacity=".7"/></g>';
+      case 'temple':
+        return '<g>' + city(0,480,.55,'#584333') + '<path d="M52 280L200 198L348 280Z" fill="#f0dfb9" stroke="#a9895d" stroke-width="4"/><rect x="52" y="280" width="296" height="18" fill="#b99666"/>' + [85,130,175,220,265,310].map(function(x){return '<rect x="'+x+'" y="298" width="15" height="130" fill="#e8d8b3" stroke="#a98d61" stroke-width="2"/>';}).join('') + '<rect x="40" y="428" width="320" height="16" fill="#b99666"/></g>';
+      case 'throne':
+        return '<g><path d="M138 420V270Q138 230 200 230Q262 230 262 270V420Z" fill="#4b2d68" stroke="#e4c77d" stroke-width="6"/><path d="M154 270Q200 220 246 270" fill="none" stroke="#f4d98d" stroke-width="8"/><rect x="128" y="410" width="144" height="22" fill="#d0ad63"/><path d="M170 250L200 210L230 250" fill="#e8cb82"/>' + star(200,158,20) + '</g>';
+      case 'harvest':
+        return '<g>' + person(200,478,.86,'#9c7448','walk') + '<path d="M228 394L260 348" stroke="#76502e" stroke-width="4"/><path d="M250 350Q275 342 278 362Q258 370 250 350Z" fill="#e7c36b"/><path d="M0 460Q100 435 200 460T400 460" fill="#c18a31" opacity=".45"/></g>';
+      case 'lament':
+        return '<g>' + person(200,476,.88,'#46536a','pray') + '<path d="M125 408Q200 380 275 408" stroke="#aab7d2" stroke-width="2" fill="none" opacity=".55"/><path d="M176 370Q200 355 224 370" stroke="#aab7d2" stroke-width="2" fill="none" opacity=".4"/></g>';
+      case 'walls':
+        return '<g>' + city(8,480,.72,'#271714') + '<path d="M0 388H400V500H0Z" fill="#3b241b"/><path d="M0 388H400" stroke="#d39a62" stroke-width="5"/>' + person(200,475,.72,'#b78b5c','raise') + '<path d="M200 390L200 325" stroke="#d5b16e" stroke-width="3"/><path d="M192 334L200 320L208 334" fill="#d5b16e"/></g>';
+      case 'oasis':
+        return '<g>' + person(200,476,.7,'#b48a5e','walk') + palm(84,468,1.35,'#253f28') + palm(330,472,1.45,'#253f28') + '<ellipse cx="200" cy="472" rx="78" ry="12" fill="#7dc0cf" stroke="#d8ebdb" stroke-width="3"/>' + '</g>';
+      case 'lamp':
+        return '<g><path d="M154 405Q154 378 200 378Q246 378 246 405L230 426H170Z" fill="#b17b3d" stroke="#f0c77a" stroke-width="3"/><path d="M200 378V344" stroke="#f4d18a" stroke-width="4"/><path d="M200 344Q178 326 200 296Q222 326 200 344Z" fill="#ffe9a0"/><path d="M200 300V250" stroke="#fff0bd" stroke-width="2" opacity=".5"/></g>';
+      case 'hope':
+        return '<g>' + person(200,478,.78,'#d2b17b','raise') + '<path d="M40 452Q200 390 360 452" fill="none" stroke="#fff1c8" stroke-width="3" opacity=".6"/><path d="M200 400V280" stroke="#fff4ce" stroke-width="2" opacity=".35"/></g>';
+      case 'gethsemane':
+        return '<g>' + olive(200,470,1.25) + person(200,478,.82,'#5c6174','pray') + '<ellipse cx="200" cy="468" rx="52" ry="12" fill="#080d19" opacity=".55"/><path d="M200 392Q185 370 176 352M200 392Q215 370 224 352" stroke="#d8d9e2" stroke-width="2" fill="none" opacity=".55"/></g>';
+      case 'road':
+        return '<g>' + person(200,478,.72,'#ad875e','walk') + '<path d="M200 420L200 330" stroke="#68482b" stroke-width="4" stroke-linecap="round"/><path d="M200 350L225 365" stroke="#68482b" stroke-width="3"/><path d="M0 470Q100 440 200 470T400 470" fill="#b79a66" opacity=".35"/></g>';
+      default:
+        return '';
+    }
+  }
+
   var uid = 0;
   function svg(name, opts) {
     opts = opts || {};
@@ -892,7 +1003,7 @@
       ? 'width="100%" height="100%"'
       : 'width="' + (opts.width || 1080) + '" height="' + (opts.height || 1350) + '"';
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" ' +
-      size + ' preserveAspectRatio="xMidY slice" style="display:block">' + inner + finish + '</svg>';
+      size + ' preserveAspectRatio="xMidY slice" style="display:block">' + inner + storyLayer(name) + finish + '</svg>';
   }
 
   var SCRIM = 'linear-gradient(to top, rgba(4,6,10,.88) 0%, rgba(4,6,10,.62) 42%, rgba(4,6,10,0) 78%)';
