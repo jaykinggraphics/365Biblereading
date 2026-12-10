@@ -906,32 +906,7 @@ function updateDailyPosterLogoForBackground(poster) {
 
 /* Reduce long verses gradually while keeping the reference and label in the panel. */
 function fitDailyPosterText(poster) {
-    if (!poster || !poster.isConnected) return;
-    const verseArea = poster.querySelector('.daily-poster-verse-area');
-    const quote = poster.querySelector('.daily-poster-quote');
-    const brand = poster.querySelector('.daily-poster-brand');
-    if (!verseArea || !quote || !brand) return;
-
-    const mobile = window.matchMedia('(max-width:700px)').matches;
-    const baseSize = poster.classList.contains('daily-poster-full') ? (mobile ? 24 : 25) : (mobile ? 20 : 22);
-    const minimumSize = mobile ? 14 : 16;
-    const style = getComputedStyle(poster);
-    const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
-    const gap = parseFloat(style.rowGap || style.gap) || 0;
-    const available = Math.max(90, poster.clientHeight - brand.getBoundingClientRect().height - padding - gap * 2 - 8);
-
-    let size = baseSize;
-    for (; size >= minimumSize; size--) {
-        poster.style.setProperty('--daily-poster-fit-size', size + 'px');
-        if (verseArea.getBoundingClientRect().height <= available) break;
-    }
-
-    if (verseArea.getBoundingClientRect().height > available) {
-        poster.classList.add('daily-poster-dense');
-        poster.style.setProperty('--daily-poster-fit-size', minimumSize + 'px');
-    } else {
-        poster.classList.remove('daily-poster-dense');
-    }
+    if (window.fitDailyVersePoster) window.fitDailyVersePoster(poster);
 }
 
 function applyDailyPosterAppearance(appearance, poster = null) {
