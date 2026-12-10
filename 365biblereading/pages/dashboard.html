@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#542407">
   <title>Dashboard — Daily Word</title>
   <link rel="icon" href="../assets/Logo%20Extension.png">
-  <link rel="stylesheet" href="../css/dashboard.css?v=20261210-homepage-verse-poster-2">
+  <link rel="stylesheet" href="../css/dashboard.css?v=20261210-homepage-exact-verse-3">
 </head>
 
 <body data-page="dashboard">
@@ -424,23 +424,13 @@
       </div>
     </div>
 
-    <div class="verse-preview-actions">
-      <button type="button" id="verseLikeButton" aria-label="Like this verse">
-        ♡ <span id="verseLikeCount">Like</span>
-      </button>
-
-      <button type="button" id="verseCommentButton">
-        <span aria-hidden="true">◯</span> Comment
-      </button>
-
-      <button type="button" id="verseShareButton">
-        <span aria-hidden="true">↗</span> Share
-      </button>
-
-      <button type="button" id="verseMoreButton"
-        aria-expanded="false" aria-controls="verseMoreMenu">
-        More
-      </button>
+    <div class="verse-preview-actions daily-poster-modal-actions">
+      <button type="button" id="verseShareButton" aria-label="Share poster">Share</button>
+      <button type="button" id="verseDownloadButton" aria-label="Download poster">Download</button>
+      <button type="button" id="verseAppearanceButton" aria-label="Switch poster appearance">☼</button>
+      <button type="button" id="verseLikeButton" aria-label="Like this verse">♡ <span id="verseLikeCount">0</span></button>
+      <button type="button" id="verseCommentButton">Comment</button>
+      <button type="button" id="verseMoreButton" aria-expanded="false" aria-controls="verseMoreMenu">More</button>
     </div>
 
     <div class="verse-more-menu" id="verseMoreMenu" hidden>
@@ -497,7 +487,7 @@
 </div>
 
 <script src="../js/verse-background.js"></script>
-<script type="module" src="../js/features/dashboard.js?v=20261210-homepage-verse-poster-1"></script>
+<script type="module" src="../js/features/dashboard.js?v=20261210-homepage-exact-verse-3"></script>
 
 </body>
 </html>
