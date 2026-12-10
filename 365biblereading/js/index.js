@@ -1620,18 +1620,26 @@ function createDailyPosterCanvas() {
             ctx.fillStyle = '#30251e';
             ctx.fillRect(0, 0, width, height);
 
-            if (background?.naturalWidth) {
-                const scale = Math.max(width / background.width, height / background.height);
-                const imageWidth = background.width * scale;
-                const imageHeight = background.height * scale;
-                ctx.drawImage(
-                    background,
-                    (width - imageWidth) / 2,
-                    (height - imageHeight) / 2,
-                    imageWidth,
-                    imageHeight
-                );
+            /* Use intrinsic image dimensions. On some mobile browsers, the
+               layout width/height properties of detached Image objects can be 0. */
+            const backgroundWidth = background?.naturalWidth || 0;
+            const backgroundHeight = background?.naturalHeight || 0;
+
+            if (!backgroundWidth || !backgroundHeight) {
+                throw new Error('The chapter illustration did not load correctly for export. Please try again.');
             }
+
+            const scale = Math.max(width / backgroundWidth, height / backgroundHeight);
+            const imageWidth = backgroundWidth * scale;
+            const imageHeight = backgroundHeight * scale;
+
+            ctx.drawImage(
+                background,
+                (width - imageWidth) / 2,
+                (height - imageHeight) / 2,
+                imageWidth,
+                imageHeight
+            );
 
             /* A gentle edge shade improves contrast without hiding the illustration. */
             const edgeShade = ctx.createLinearGradient(0, 0, 0, height);
@@ -1776,6 +1784,10 @@ function createDailyPosterCanvas() {
                 const background = new Image();
                 background.onload = () => {
                     URL.revokeObjectURL(imageUrl);
+                    if (!background.naturalWidth || !background.naturalHeight) {
+                        reject(new Error('The chapter illustration loaded without usable image dimensions.'));
+                        return;
+                    }
                     drawPoster(background);
                 };
                 background.onerror = () => {
