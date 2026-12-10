@@ -223,7 +223,7 @@ export async function loadDailyQuiz() {
   form.hidden = true;
   if (loading) { loading.hidden = false; loading.textContent = 'Loading today’s chapter-specific quiz...'; }
   try {
-    const details = getStudyDetails();
+    const details = getQuizStudyDetails();
     const { sb } = await getCurrentUser();
     const { data: saved, error } = await sb.from('daily_quizzes').select('*').eq('quiz_date', details.studyDate).eq('published', true).maybeSingle();
     if (error) throw error;
@@ -246,6 +246,8 @@ export async function loadDailyQuiz() {
       </fieldset>`).join('') + `
       <button class="primary-btn submit-quiz" type="submit" id="submitQuizButton">Submit my answers</button>`;
     form.hidden = false;
+    const meta = document.querySelector('.date-pill');
+    if (meta) meta.textContent = activeQuizQuestions.length + ' questions · 70% pass mark';
     if (loading) loading.hidden = true;
     quizSubmitting = false;
   } catch (error) {
@@ -272,7 +274,7 @@ export async function saveQuizAttempt(
   const {
     studyDate,
     chapter
-  } = getStudyDetails();
+  } = getQuizStudyDetails();
 
   const {
     error
