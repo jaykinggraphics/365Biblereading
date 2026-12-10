@@ -364,16 +364,20 @@ function renderVerseArtwork(){
 }
 function renderDashboardVerseActions(){
  const card=$('dashboardVerseCard');if(!card||card.querySelector('.daily-verse-social'))return;
- const actions=document.createElement('div');actions.className='daily-verse-social';
- actions.innerHTML='<div class="daily-verse-action"><button type="button" id="dailyVerseLike" aria-label="Like this verse"><svg viewBox="0 0 24 24"><path d="M20.8 8.6c0 5.4-8.8 11-8.8 11s-8.8-5.6-8.8-11A4.6 4.6 0 0 1 12 6.5a4.6 4.6 0 0 1 8.8 2.1Z"/></svg></button><span class="daily-verse-action-count" id="dailyVerseLikeCount">0</span><span class="daily-verse-action-label">Like</span></div><div class="daily-verse-action"><button type="button" id="dailyVerseCommentsToggle" aria-label="Comment on this verse"><svg viewBox="0 0 24 24"><path d="M20.5 11.5a8.2 8.2 0 0 1-8.5 8.2 9.1 9.1 0 0 1-4-.9L3 20l1.4-4.5a8 8 0 0 1-1.4-4A8.2 8.2 0 0 1 11.5 3h.5a8.2 8.2 0 0 1 8.5 8.5Z"/></svg></button><span class="daily-verse-action-count" id="dailyVerseCommentCount">0</span><span class="daily-verse-action-label">Comment</span></div><div class="daily-verse-action"><button type="button" id="dailyVerseShare" aria-label="Share this verse"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"/></svg></button><span class="daily-verse-action-count" id="dailyVerseShareCount">0</span><span class="daily-verse-action-label">Share</span></div><div class="daily-verse-action daily-verse-more"><button type="button" id="dailyVerseMore" aria-label="More verse options" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button><span class="daily-verse-action-count">&nbsp;</span><span class="daily-verse-action-label">More</span><div class="daily-verse-more-menu" id="dailyVerseMoreMenu"><button type="button" id="readFullDailyVerse">Read full Bible verse</button><button type="button" id="compareDailyVerse">Compare versions</button></div></div>';
+ const actions=window.createDailyVerseActions();
+ actions.querySelector('[data-daily-action="like"]').id='dailyVerseLike';
+ actions.querySelector('[data-daily-action="comment"]').id='dailyVerseCommentsToggle';
+ actions.querySelector('[data-daily-action="share"]').id='dailyVerseShare';
+ actions.querySelector('[data-daily-action="more"]').id='dailyVerseMore';
  card.appendChild(actions);
  $('dailyVerseLike').addEventListener('click',async()=>{try{await toggleDailyVerseLike();}catch(e){toast(friendlyAuthError(e));}});
  $('dailyVerseCommentsToggle').addEventListener('click',()=>{openVerseModal();const panel=document.querySelector('.verse-preview-panel');panel?.classList.remove('is-reading-full');panel?.classList.add('is-reading-comments');const area=$('verseCommentArea');if(area)area.hidden=false;const heading=$('versePreviewHeading');if(heading)heading.textContent='Comments';getSupabase().then(sb=>loadDailyVerseComments(sb)).catch(error=>toast(friendlyAuthError(error)));});
  $('dailyVerseShare').addEventListener('click',shareDashboardVersePoster);
  $('dailyVerseMore').addEventListener('click',()=>{const menu=$('dailyVerseMoreMenu');menu.classList.toggle('show');$('dailyVerseMore').setAttribute('aria-expanded',String(menu.classList.contains('show')));});
- $('readFullDailyVerse').addEventListener('click',()=>{ $('dailyVerseMoreMenu').classList.remove('show');$('dailyVerseMore').setAttribute('aria-expanded','false');openVerseModal();readFullDailyVerse();});
- $('compareDailyVerse').addEventListener('click',()=>{ $('dailyVerseMoreMenu').classList.remove('show');$('dailyVerseMore').setAttribute('aria-expanded','false');compareDailyVerseVersions();});
+ $('dailyVerseMoreMenu').querySelector('[data-daily-more="chapter"]').addEventListener('click',()=>{ $('dailyVerseMoreMenu').classList.remove('show');$('dailyVerseMore').setAttribute('aria-expanded','false');openVerseModal();readFullDailyVerse();});
+ $('dailyVerseMoreMenu').querySelector('[data-daily-more="compare"]').addEventListener('click',()=>{ $('dailyVerseMoreMenu').classList.remove('show');$('dailyVerseMore').setAttribute('aria-expanded','false');compareDailyVerseVersions();});
 }
+
 async function loadArtwork(sb, date) {
   const { data, error } = await sb
     .from('daily_verse_artworks')
