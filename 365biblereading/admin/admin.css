@@ -3,3 +3,13 @@
 @media(max-width:900px){.sidebar{width:205px}.main{margin-left:205px}.stats-grid{grid-template-columns:repeat(2,1fr)}.quick-grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:620px){.sidebar{position:static;width:auto;padding:12px}.brand{display:none}.side-label{display:none}.sidebar nav{display:flex;overflow:auto;gap:4px}.nav-item{white-space:nowrap;padding:10px;font-size:11px}.side-bottom{display:flex;align-items:center;flex-wrap:wrap;margin-top:9px;padding:9px}.main{margin:0;padding:20px 14px 45px}.topbar h1{font-size:21px}.secure-label{font-size:9px}.welcome{padding:18px}.welcome h2{font-size:21px}.stats-grid{gap:8px}.stat{padding:13px}.stat strong{font-size:23px}.quick-grid{gap:7px}.quick-grid button{padding:11px}.toolbar{flex-wrap:wrap}.toolbar input{max-width:none;flex:1 1 100%}.form-grid{grid-template-columns:1fr}.form-grid .wide,.form-actions{grid-column:1}.login-card{padding:27px}}
 
 .hero-image-manager{display:grid;gap:16px;max-width:720px}.hero-image-manager img{display:block;width:100%;max-height:360px;object-fit:cover;border-radius:14px;border:1px solid var(--line);background:#eee}.hero-image-manager label{display:grid;gap:8px;font-size:13px;font-weight:700}.hero-image-manager input{padding:12px;border:1px solid var(--line);border-radius:9px;background:#fff}.hero-image-manager .primary{justify-self:start}
+
+
+/* Daily study publishing form */
+#dailyStudyForm textarea{min-height:88px;line-height:1.65;resize:vertical}
+#dailyStudyForm label{min-width:0}
+#dailyStudyForm input[readonly]{background:var(--soft,#f5eee6);color:var(--muted);font-weight:700}
+#dailyStudyForm .publish-toggle{display:flex;align-items:center;gap:10px;grid-column:1/-1;padding:13px 15px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+#dailyStudyForm .publish-toggle input{width:18px;height:18px;accent-color:var(--accent,#8b451f)}
+#page-studies .panel{margin-bottom:18px}
+#dailyStudiesBody td{vertical-align:middle}
