@@ -864,11 +864,11 @@ function applyDailyPosterAppearance(appearance, poster = null) {
         : Array.from(document.querySelectorAll('.daily-poster-full, .daily-verse-preview'));
 
     targets.forEach(element => {
-        element.classList.toggle('daily-poster-light', selected === 'light');
-        element.classList.toggle('daily-poster-dark', selected === 'dark');
-
+        if (window.applyDailyVersePosterAppearance) {
+            window.applyDailyVersePosterAppearance(selected, element);
+        }
+        /* Keep the homepage's artwork-aware logo contrast on top of shared theme handling. */
         updateDailyPosterLogoForBackground(element);
-        requestAnimationFrame(() => fitDailyPosterText(element));
     });
 
     const modal = document.getElementById('dailyPosterModal');
