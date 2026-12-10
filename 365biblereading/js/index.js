@@ -155,7 +155,7 @@ function applyHomepageHeroConfig(config = {}) {
   return rule('.public-hero .public-copy',props(s,[['text-align',s.align]]))+
    rule('.public-hero .public-copy .hero-actions,.public-hero .public-copy .trust-line','justify-content:'+alignment)+
    rule('.public-hero .public-copy h1',props(s,[['color',s.headingColor],['font-size',s.headingSize+'px'],['font-weight',s.headingWeight],['max-width',s.headingWidth+'%'],['line-height',s.headingLineHeight],['min-height',s.headingMinHeight+'px']]))+
-   rule('.public-hero .public-copy>p',props(s,[['color',s.descriptionColor],['font-size',s.descriptionSize+'px']]))+
+   rule('.public-hero .public-copy>p',props(s,[['color',s.descriptionColor],['font-size',s.descriptionSize+'px'],['font-weight',s.descriptionWeight],['max-width',s.descriptionWidth+'%'],['line-height',s.descriptionLineHeight]]))+
    rule('.public-hero .public-copy .eyebrow',props(s,[['color',s.kickerColor]]))+
    rule('.public-hero .public-copy .primary-btn',props(s,[['background-color',s.buttonBg],['color',s.buttonColor]]));
  };
