@@ -1,3 +1,4 @@
+import { getStudyDetails } from '../js/bible/reading-plan.js';
 const SUPABASE_URL='https://rziqsnbvitjjhxqofvrb.supabase.co';
 const SUPABASE_KEY='sb_publishable_dqL3EKKl3zZdfqhpoBHqwA_WjJntbih';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -25,7 +26,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dateLabel=d=>d?new Date(d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'—';
 function notice(message,bad=false){$('notice').textContent=message;$('notice').classList.toggle('bad',bad);$('notice').hidden=false;window.scrollTo({top:0,behavior:'smooth'});}
-function setPage(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.page===page));$('pageTitle').textContent=({overview:'Overview',members:'Members',verse:'Verse of the Day',comments:'Daily comments',community:'Community',activity:'Reading & attendance',engagement:'Verse engagement',records:'Notes & quiz records',homepage:'Homepage image'})[page]||'Overview';if(page==='overview')loadOverview();if(page==='members')loadMembers();if(page==='verse')loadVerses();if(page==='comments')loadComments();if(page==='community')loadCommunity();if(page==='activity')loadActivity();if(page==='engagement')loadEngagement();if(page==='records')loadRecords();if(page==='homepage')loadHomepageImage();}
+function setPage(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.page===page));$('pageTitle').textContent=({overview:'Overview',members:'Members',verse:'Verse of the Day',comments:'Daily comments',community:'Community',activity:'Reading & attendance',engagement:'Verse engagement',records:'Notes & quiz records',homepage:'Homepage image',studies:'Daily Bible Study'})[page]||'Overview';if(page==='overview')loadOverview();if(page==='members')loadMembers();if(page==='verse')loadVerses();if(page==='comments')loadComments();if(page==='community')loadCommunity();if(page==='activity')loadActivity();if(page==='engagement')loadEngagement();if(page==='records')loadRecords();if(page==='homepage')loadHomepageImage();if(page==='studies'){syncStudyChapter();loadDailyStudies();}}
 async function adminFetch(action,payload={}){const {data,error}=await sb.functions.invoke('admin-users',{body:{action,...payload}});if(error)throw error;if(data?.error)throw new Error(data.error);return data;}
 async function checkAdmin(user){const {data,error}=await sb.from('daily_word_admins').select('role,active').eq('user_id',user.id).maybeSingle();if(error)throw error;if(!data||!data.active)throw new Error('This account is not authorised to access administration.');currentAdmin=user;currentRole=data.role;$('adminIdentity').textContent=user.email||'Administrator';$('adminRole').textContent=data.role==='super_admin'?'SUPER ADMIN':'ADMIN';}
 async function showApp(user){await checkAdmin(user);resetAdminIdleTimer();$('loginView').hidden=true;$('appView').hidden=false;$('todayLabel').textContent=new Intl.DateTimeFormat('en-NG',{dateStyle:'full',timeZone:'Africa/Lagos'}).format(new Date());setPage('overview');}
@@ -69,6 +70,97 @@ async function loadEngagement(){const day=$('engagementDate').value;if(!day){not
 $('loadRecords').addEventListener('click',loadRecords);
 async function loadRecords(){const uid=$('recordsUser').value.trim();$('notesBody').innerHTML='<tr><td colspan="5">Loading…</td></tr>';$('quizBody').innerHTML='<tr><td colspan="6">Loading…</td></tr>';try{let nq=sb.from('notes').select('id,user_id,study_date,chapter_reference,content,updated_at').order('study_date',{ascending:false}).limit(300);let qq=sb.from('quiz_attempts').select('id,user_id,study_date,chapter_reference,total_questions,correct_answers,score,passed').order('study_date',{ascending:false}).limit(300);if(uid){nq=nq.eq('user_id',uid);qq=qq.eq('user_id',uid);}const [n,q]=await Promise.all([nq,qq]);if(n.error)throw new Error('Notes: '+n.error.message);if(q.error)throw new Error('Quiz attempts: '+q.error.message);$('notesTotal').textContent=(n.data||[]).length+' records';$('quizTotal').textContent=(q.data||[]).length+' attempts';$('notesBody').innerHTML=(n.data||[]).map(x=>'<tr><td>'+esc(x.user_id)+'</td><td>'+esc(x.study_date)+'</td><td>'+esc(x.chapter_reference)+'</td><td>'+esc(x.content)+'</td><td>'+esc(dateLabel(x.updated_at))+'</td></tr>').join('')||'<tr><td colspan="5">No notes found.</td></tr>';$('quizBody').innerHTML=(q.data||[]).map(x=>'<tr><td>'+esc(x.user_id)+'</td><td>'+esc(x.study_date)+'</td><td>'+esc(x.chapter_reference)+'</td><td>'+esc(x.score)+'%</td><td>'+esc(x.correct_answers)+' / '+esc(x.total_questions)+'</td><td>'+(x.passed?'PASSED':'RETAKE')+'</td></tr>').join('')||'<tr><td colspan="6">No quiz attempts found.</td></tr>';}catch(e){$('notesBody').innerHTML='<tr><td colspan="5">'+esc(e.message)+'</td></tr>';$('quizBody').innerHTML='<tr><td colspan="6">'+esc(e.message)+'</td></tr>';notice('Records could not load: '+e.message,true);}}
 
+
+
+/* DAILY BIBLE STUDY PUBLISHER */
+function studyPlanForDate(value){
+  if(!value)return null;
+  const [year,month,day]=value.split('-').map(Number);
+  if(year!==2027||!month||!day)return null;
+  return getStudyDetails('?m='+(month-1)+'&d='+day);
+}
+function syncStudyChapter(){
+  const date=$('studyDate').value;
+  const details=studyPlanForDate(date);
+  $('studyChapter').value=details?.chapter||'Choose a date in the 2027 plan';
+}
+function clearStudyEditor(){
+  ['studyIntroduction','studyBackground','studyKeyReference','studyKeyText','studyReflection','studyApplication','studyPrayer'].forEach(id=>$(id).value='');
+  $('studyQuestions').value='';
+  $('studyKeyVersion').value='KJV';
+  $('studyPublished').checked=false;
+  $('studyPublishStatus').textContent='Not published';
+}
+async function loadStudyEditor(){
+  const date=$('studyDate').value;
+  syncStudyChapter();
+  if(!date)return;
+  try{
+    const {data,error}=await sb.from('daily_studies').select('*').eq('study_date',date).maybeSingle();
+    if(error)throw error;
+    if(!data){clearStudyEditor();return;}
+    $('studyIntroduction').value=data.introduction||'';
+    $('studyBackground').value=data.background||'';
+    $('studyKeyReference').value=data.key_verse_reference||'';
+    $('studyKeyText').value=data.key_verse_text||'';
+    $('studyKeyVersion').value=data.key_verse_version||'KJV';
+    $('studyReflection').value=data.study_reflection||'';
+    $('studyQuestions').value=Array.isArray(data.reflection_questions)?data.reflection_questions.join('\n'):'';
+    $('studyApplication').value=data.application||'';
+    $('studyPrayer').value=data.prayer_point||'';
+    $('studyPublished').checked=!!data.published;
+    $('studyPublishStatus').textContent=data.published?'Published':'Draft';
+  }catch(e){notice('Could not load this daily study: '+e.message,true);}
+}
+$('studyDate').addEventListener('change',loadStudyEditor);
+$('loadDailyStudy').addEventListener('click',loadStudyEditor);
+$('dailyStudyForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const date=$('studyDate').value;
+  const details=studyPlanForDate(date);
+  if(!details?.chapter){notice('Choose a valid date in the 2027 reading plan.',true);return;}
+  const questions=$('studyQuestions').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  if(!questions.length){notice('Add at least one chapter-specific reflection question.',true);return;}
+  const button=$('saveDailyStudy');button.disabled=true;button.textContent='Saving...';
+  try{
+    const row={
+      study_date:date,chapter_reference:details.chapter,
+      introduction:$('studyIntroduction').value.trim(),
+      background:$('studyBackground').value.trim(),
+      key_verse_reference:$('studyKeyReference').value.trim(),
+      key_verse_text:$('studyKeyText').value.trim(),
+      key_verse_version:$('studyKeyVersion').value.trim()||'KJV',
+      study_reflection:$('studyReflection').value.trim(),
+      reflection_questions:questions,
+      application:$('studyApplication').value.trim(),
+      prayer_point:$('studyPrayer').value.trim(),
+      published:$('studyPublished').checked,
+      updated_by:currentAdmin.id,updated_at:new Date().toISOString()
+    };
+    const {error}=await sb.from('daily_studies').upsert(row,{onConflict:'study_date'});
+    if(error)throw error;
+    $('studyPublishStatus').textContent=row.published?'Published':'Draft';
+    notice(row.published?'Daily study published. The Study page and Verse of the Day now use this lesson.':'Daily study saved as a draft.');
+    await loadDailyStudies();
+  }catch(err){notice('Daily study could not be saved: '+err.message,true);}
+  finally{button.disabled=false;button.textContent='Save daily study';}
+});
+async function loadDailyStudies(){
+  const body=$('dailyStudiesBody');if(!body)return;
+  body.innerHTML='<tr><td colspan="5">Loading prepared studies…</td></tr>';
+  try{
+    const {data,error}=await sb.from('daily_studies').select('study_date,chapter_reference,key_verse_reference,published').order('study_date',{ascending:true}).limit(400);
+    if(error)throw error;
+    body.innerHTML=(data||[]).map(x=>'<tr><td>'+esc(x.study_date)+'</td><td>'+esc(x.chapter_reference)+'</td><td>'+esc(x.key_verse_reference)+'</td><td>'+(x.published?'Published':'Draft')+'</td><td><button class="secondary" data-study-date="'+esc(x.study_date)+'">Edit</button></td></tr>').join('')||'<tr><td colspan="5">No studies prepared yet.</td></tr>';
+  }catch(e){body.innerHTML='<tr><td colspan="5">'+esc(e.message)+'</td></tr>';}
+}
+$('dailyStudiesBody').addEventListener('click',async e=>{
+  const button=e.target.closest('[data-study-date]');if(!button)return;
+  $('studyDate').value=button.dataset.studyDate;syncStudyChapter();await loadStudyEditor();
+  $('studyDate').scrollIntoView({behavior:'smooth',block:'center'});
+});
+$('refreshDailyStudies').addEventListener('click',loadDailyStudies);
+syncStudyChapter();
 
 async function loadHomepageImage(){
   try{
