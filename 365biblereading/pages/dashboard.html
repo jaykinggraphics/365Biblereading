@@ -209,35 +209,9 @@
               <h2>Bible Verse of the Day</h2>
               <span class="soft-tag" id="dashboardVerseDate">Today</span>
             </div>
-
-            <button
-              class="verse-artwork-trigger"
-              id="dashboardVerseOpen"
-              type="button"
-              aria-label="Open today's Bible verse"
-            >
-              <div class="verse-artwork" id="dashboardVerseArtwork">
-                <div class="verse-artwork-content">
-                  <img
-                    class="verse-artwork-logo"
-                    src="../assets/Logo%20Extension.png"
-                    alt="365 Bible Reading"
-                  >
-                  <span class="verse-artwork-label">BIBLE VERSE OF THE DAY</span>
-                  <blockquote id="dashboardVerseText">
-                    Loading today’s Scripture...
-                  </blockquote>
-                  <div class="verse-artwork-reference" id="dashboardVerseReference">
-                    Loading...
-                  </div>
-                  <span class="verse-artwork-brand">365 BIBLE READING</span>
-                </div>
-              </div>
-            </button>
-
-            <p class="verse-card-hint">
-              Tap the verse image to read, compare versions and share.
-            </p>
+            <div id="dashboardVersePosterHost" aria-live="polite">
+              <div class="daily-verse-loading">Loading today's Scripture...</div>
+            </div>
           </section>
 
         </div>
@@ -523,7 +497,8 @@
   </div>
 </div>
 
-<script type="module" src="../js/features/dashboard.js"></script>
+<script src="../js/verse-background.js"></script>
+<script type="module" src="../js/features/dashboard.js?v=20261210-homepage-verse-poster-1"></script>
 
 </body>
 </html>
