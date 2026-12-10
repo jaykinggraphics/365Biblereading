@@ -110,6 +110,45 @@ const HERO_DEFAULTS={
  homepageHero:{kicker:'A 365-DAY JOURNEY THROUGH SCRIPTURE',heading:"Grow deeper in God's Word, one day at a time.",description:'Make space for Scripture every day. Read a chapter, understand its message, reflect honestly and grow alongside a community of fellow readers.',buttonText:'Create your account',overlay:19,award:{heading:'Award of Excellence',description:'In recognition of your outstanding contribution to the growth and development of the Church of God.',align:'left',textColor:'#ffffff',headingSize:32,headingWeight:800,textWidth:92,textHeight:0,descriptionSize:15,overlayColor:'#4b210b',overlayOpacity:58,blendMode:'multiply',position:'bottom',padding:30},styles:{all:{align:'left',headingColor:'#26170f',headingSize:58,headingWeight:800,headingWidth:100,headingLineHeight:1.12,headingMinHeight:0,descriptionColor:'#74675b',descriptionSize:16,descriptionWeight:400,descriptionWidth:100,descriptionLineHeight:1.8,kickerColor:'#78370f',buttonBg:'#873b13',buttonColor:'#fffaf2'}}},
  dashboardHero:{kicker:'YOUR DAILY ENCOUNTER',heading:'Grow deeper\nin the Word.',description:"Today's reading is waiting for you. Take a moment, be still, and let Scripture speak.",buttonText:'Explore Bible study',overlay:94,styles:{all:{align:'left',headingColor:'#ffffff',headingSize:27,headingWeight:800,headingWidth:100,headingLineHeight:1.15,headingMinHeight:0,descriptionColor:'#f5e7d2',descriptionSize:15,descriptionWeight:400,descriptionWidth:100,descriptionLineHeight:1.8,kickerColor:'#f5e7d2',buttonBg:'#fffdfa',buttonColor:'#4b210b'}}}
 };
+
+const HERO_ELEMENT_DEFAULTS={
+ homepageHero:{
+  kicker:{align:'left',color:'#78370f',size:11,weight:800,width:100,lineHeight:1.4},
+  heading:{align:'left',color:'#26170f',size:58,weight:800,width:100,lineHeight:1.12},
+  description:{align:'left',color:'#74675b',size:16,weight:400,width:100,lineHeight:1.8},
+  primaryButton:{align:'left',bg:'#873b13',color:'#fffaf2',size:14,weight:800},
+  secondaryButton:{align:'left',bg:'#f0e4d4',color:'#4b210b',size:14,weight:800}
+ },
+ dashboardHero:{
+  kicker:{align:'left',color:'#f5e7d2',size:11,weight:800,width:100,lineHeight:1.4},
+  heading:{align:'left',color:'#ffffff',size:27,weight:800,width:100,lineHeight:1.15},
+  description:{align:'left',color:'#f5e7d2',size:15,weight:400,width:100,lineHeight:1.8},
+  primaryButton:{align:'left',bg:'#fffdfa',color:'#4b210b',size:14,weight:800}
+ }
+};
+const HERO_ELEMENT_FIELDS=['Align','Color','Size','Weight','Width','LineHeight','Bg'];
+function readHeroElements(key){
+ const out={};
+ for(const [name,defaults] of Object.entries(HERO_ELEMENT_DEFAULTS[key])){
+  const item={...defaults};
+  for(const prop of Object.keys(defaults)){
+   const suffix=prop[0].toUpperCase()+prop.slice(1),base=key+(name==='primaryButton'?'PrimaryButton':name==='secondaryButton'?'SecondaryButton':name[0].toUpperCase()+name.slice(1)),el=$(base+suffix);
+   if(el)item[prop]=['size','weight','width','lineHeight'].includes(prop)?Number(el.value):el.value;
+  }
+  out[name]=item;
+ }
+ return out;
+}
+function fillHeroElements(key,config={}){
+ for(const [name,defaults] of Object.entries(HERO_ELEMENT_DEFAULTS[key])){
+  const item={...defaults,...(config[name]||{})};
+  for(const prop of Object.keys(defaults)){
+   const suffix=prop[0].toUpperCase()+prop.slice(1),el=$(key+name[0].toUpperCase()+name.slice(1)+suffix);
+   if(el)el.value=item[prop]??defaults[prop];
+  }
+ }
+}
+
 const heroValuesCache={};
 const heroSettingKey=key=>key==='homepageHero'?'homepage_hero_config':'dashboard_hero_config';
 const heroImageKey=key=>key==='homepageHero'?'homepage_hero_image_url':'dashboard_hero_image_url';
@@ -128,8 +167,9 @@ function fillHeroForm(key,value){
  const d={...HERO_DEFAULTS[key],...(value||{})};
  for(const prop of ['kicker','heading','description','buttonText'])$(key+prop[0].toUpperCase()+prop.slice(1)).value=d[prop]??'';
  const styles={...HERO_DEFAULTS[key].styles,...(d.styles||{})};
- const target=$(key+'Target').value||'all';
+ const target=$(key+'Target')?.value||'all';
  writeHeroStyle(key,styles[target]||styles.all||{});
+ fillHeroElements(key,d.elements||{});
  $(key+'Overlay').value=d.overlay??HERO_DEFAULTS[key].overlay;
  if(key==='homepageHero'){
   const a={...HERO_DEFAULTS.homepageHero.award,...(d.award||{})};
@@ -170,15 +210,17 @@ async function saveHeroSettings(key,event){
  const value={...current,...{
   kicker:$(key+'Kicker').value,heading:$(key+'Heading').value,
   description:$(key+'Description').value,buttonText:$(key+'ButtonText').value,
-  overlay:Number($(key+'Overlay').value),styles,
+  overlay:Number($(key+'Overlay').value),styles,elements:readHeroElements(key),
   ...(key==='homepageHero'?{award:{
    heading:$('homepageHeroAwardHeading').value,
    description:$('homepageHeroAwardDescription').value,
-   align:$('homepageHeroAwardAlign').value,
-   textColor:$('homepageHeroAwardTextColor').value,
+   align:$('homepageHeroAwardHeadingAlign').value,
+   textColor:$('homepageHeroAwardHeadingColor').value,
+   headingStyle:{align:$('homepageHeroAwardHeadingAlign').value,color:$('homepageHeroAwardHeadingColor').value,size:Number($('homepageHeroAwardHeadingSize').value),weight:Number($('homepageHeroAwardHeadingWeight').value),width:Number($('homepageHeroAwardHeadingWidth').value),lineHeight:Number($('homepageHeroAwardHeadingLineHeight').value)},
+   descriptionStyle:{align:$('homepageHeroAwardDescriptionAlign').value,color:$('homepageHeroAwardDescriptionColor').value,size:Number($('homepageHeroAwardDescriptionSize').value),weight:Number($('homepageHeroAwardDescriptionWeight').value),width:Number($('homepageHeroAwardDescriptionWidth').value),lineHeight:Number($('homepageHeroAwardDescriptionLineHeight').value)},
    headingSize:Number($('homepageHeroAwardHeadingSize').value),
    headingWeight:Number($('homepageHeroAwardHeadingWeight').value),
-   textWidth:Number($('homepageHeroAwardTextWidth').value),
+   textWidth:Number($('homepageHeroAwardHeadingWidth').value),
    textHeight:Number($('homepageHeroAwardTextHeight').value),
    descriptionSize:Number($('homepageHeroAwardDescriptionSize').value),
    overlayColor:$('homepageHeroAwardOverlayColor').value,
