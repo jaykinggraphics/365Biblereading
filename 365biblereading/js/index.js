@@ -772,8 +772,7 @@ function ensureDailyPosterStyles() {
         .daily-verse-preview,
         .daily-poster-full {
             background:
-                linear-gradient(90deg,rgba(15,10,7,.76),rgba(15,10,7,.35)),
-                linear-gradient(0deg,rgba(15,10,7,.65),transparent 60%),
+                linear-gradient(90deg,rgba(8,10,14,.06),rgba(8,10,14,.06)),
                 var(--daily-poster-background) center/cover;
         }
 
@@ -840,12 +839,13 @@ function ensureDailyPosterStyles() {
             max-width:850px;
             margin:20px auto;
             font-family:'Ranade',sans-serif !important;
-            font-size:clamp(22px,3vw,34px);
+            font-size:clamp(16px,2.1vw,22px);
             font-weight:500;
             line-height:1.5;
             color:#fff;
             text-align:center;
             overflow-wrap:anywhere;
+            text-shadow:0 2px 12px rgba(0,0,0,.28);
         }
 
         .daily-poster-bottom {
@@ -1109,8 +1109,7 @@ function ensureDailyPosterStyles() {
             border-radius:15px;
             color:white;
             background:
-                linear-gradient(90deg,rgba(12,9,7,.72),rgba(12,9,7,.25)),
-                linear-gradient(0deg,rgba(12,9,7,.72),transparent 75%),
+                linear-gradient(90deg,rgba(8,10,14,.06),rgba(8,10,14,.06)),
                 var(--daily-poster-background) center/cover;
         }
 
@@ -1118,8 +1117,7 @@ function ensureDailyPosterStyles() {
         .daily-poster-dark {
             color:#fff8ef !important;
             background:
-                linear-gradient(90deg,rgba(48,25,12,.70),rgba(55,31,17,.38)),
-                linear-gradient(0deg,rgba(39,19,9,.78),rgba(56,31,17,.10) 78%),
+                linear-gradient(90deg,rgba(8,10,14,.06),rgba(8,10,14,.06)),
                 var(--daily-poster-background) center/cover !important;
         }
 
@@ -1133,8 +1131,7 @@ function ensureDailyPosterStyles() {
         .daily-poster-light {
             color:#452817 !important;
             background:
-                linear-gradient(90deg,rgba(248,237,219,.76),rgba(244,226,199,.58)),
-                linear-gradient(0deg,rgba(248,235,214,.82),rgba(248,235,214,.38) 78%),
+                linear-gradient(90deg,rgba(255,255,255,.05),rgba(255,255,255,.05)),
                 var(--daily-poster-background) center/cover !important;
         }
 
@@ -1150,7 +1147,7 @@ function ensureDailyPosterStyles() {
         }
 
         .daily-poster-full .daily-poster-quote {
-            font-size:clamp(22px,5vw,32px);
+            font-size:clamp(17px,3vw,22px);
             line-height:1.5;
             margin:24px auto;
         }
