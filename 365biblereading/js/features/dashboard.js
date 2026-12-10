@@ -437,6 +437,8 @@ async function loadDailyVerse(sb) {
 
 /* Likes */
 
+let dailyVerseLikePending = false;
+
 async function loadDailyVerseLikes(sb) {
   if (!currentUser || !currentVerseDate) return;
 
@@ -484,38 +486,68 @@ async function loadDailyVerseLikes(sb) {
 }
 
 async function toggleDailyVerseLike() {
-  if (!currentUser || !currentVerseDate) return;
+  if (!currentUser || !currentVerseDate || dailyVerseLikePending) return;
 
-  const sb = await getSupabase();
+  dailyVerseLikePending = true;
 
-  const { data: existing, error: findError } = await sb
-    .from('daily_verse_likes')
-    .select('id')
-    .eq('verse_date', currentVerseDate)
-    .eq('user_id', currentUser.id)
-    .maybeSingle();
+  const buttons = [
+    $('verseLikeButton'),
+    $('dailyVerseLike')
+  ].filter(Boolean);
 
-  if (findError) throw findError;
+  buttons.forEach(button => {
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+  });
 
-  if (existing) {
-    const { error } = await sb
+  try {
+    const sb = await getSupabase();
+
+    const { data: existing, error: findError } = await sb
       .from('daily_verse_likes')
-      .delete()
-      .eq('id', existing.id);
+      .select('id')
+      .eq('verse_date', currentVerseDate)
+      .eq('user_id', currentUser.id)
+      .maybeSingle();
 
-    if (error) throw error;
-  } else {
-    const { error } = await sb
-      .from('daily_verse_likes')
-      .insert({
-        verse_date: currentVerseDate,
-        user_id: currentUser.id
+    if (findError) throw findError;
+
+    if (existing) {
+      const { error } = await sb
+        .from('daily_verse_likes')
+        .delete()
+        .eq('id', existing.id);
+
+      if (error) throw error;
+    } else {
+      const { error } = await sb
+        .from('daily_verse_likes')
+        .insert({
+          verse_date: currentVerseDate,
+          user_id: currentUser.id
+        });
+
+      // Another tab or overlapping request may have inserted the same like
+      // after our lookup. Treat PostgreSQL's unique-key response as already liked.
+      if (error && error.code !== '23505') throw error;
+    }
+
+    await loadDailyVerseLikes(sb);
+
+    if (!existing) {
+      buttons.forEach(button => {
+        button.classList.add('active');
+        button.setAttribute('aria-pressed', 'true');
       });
+    }
+  } finally {
+    dailyVerseLikePending = false;
 
-    if (error) throw error;
+    buttons.forEach(button => {
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+    });
   }
-
-  await loadDailyVerseLikes(sb);
 }
 
 /* Comments */
