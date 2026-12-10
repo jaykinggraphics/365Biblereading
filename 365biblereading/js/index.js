@@ -134,7 +134,7 @@ function applyHomepageHeroConfig(config = {}) {
     if (config.position) hero.dataset.position = config.position;
     if (config.headingSize) hero.style.setProperty('--hero-heading-size', config.headingSize + 'px');
     if (config.descriptionSize) hero.style.setProperty('--hero-description-size', config.descriptionSize + 'px');
-    if (config.overlay != null) hero.style.setProperty('--hero-overlay-opacity', String(Math.max(0, Math.min(95, Number(config.overlay))) / 100));
+    if (config.overlay != null) { const opacity = Math.max(0, Math.min(95, Number(config.overlay))) / 100; hero.style.setProperty('--hero-overlay-opacity', opacity); hero.style.setProperty('--hero-overlay-mid', opacity * .82); hero.style.setProperty('--hero-overlay-low', opacity * .48); }
 }
 async function loadAdminHomepageHeroImage() {
     const images = [...document.querySelectorAll('[data-homepage-hero-image]')];
