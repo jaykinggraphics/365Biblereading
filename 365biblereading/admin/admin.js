@@ -25,14 +25,48 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dateLabel=d=>d?new Date(d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'—';
 function notice(message,bad=false){$('notice').textContent=message;$('notice').classList.toggle('bad',bad);$('notice').hidden=false;window.scrollTo({top:0,behavior:'smooth'});}
-function setPage(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.page===page));$('pageTitle').textContent=({overview:'Overview',members:'Members',verse:'Verse of the Day',comments:'Daily comments',community:'Community',activity:'Reading & attendance',engagement:'Verse engagement',records:'Notes & quiz records',homepage:'Homepage image'})[page]||'Overview';if(page==='overview')loadOverview();if(page==='members')loadMembers();if(page==='verse')loadVerses();if(page==='comments')loadComments();if(page==='community')loadCommunity();if(page==='activity')loadActivity();if(page==='engagement')loadEngagement();if(page==='records')loadRecords();if(page==='homepage')loadHomepageImage();}
+function setPage(page){
+ document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));
+ document.querySelectorAll('.nav-item,.nav-subitem').forEach(x=>x.classList.toggle('active',x.dataset.page===page));
+ const group=page==='homepageHero'?'homepage':page==='dashboardHero'?'dashboard':null;
+ document.querySelectorAll('[data-group-toggle]').forEach(btn=>{
+  const active=btn.dataset.groupToggle===group;
+  btn.setAttribute('aria-expanded',String(active));
+  const submenu=document.querySelector('[data-submenu="'+btn.dataset.groupToggle+'"]');
+  if(submenu)submenu.hidden=!active;
+  btn.classList.toggle('group-active',active);
+ });
+ $('pageTitle').textContent=({overview:'Overview',members:'Members',verse:'Verse of the Day',comments:'Daily comments',community:'Community',activity:'Reading & attendance',engagement:'Verse engagement',records:'Notes & quiz records',homepageHero:'Homepage hero editor',dashboardHero:'Dashboard hero editor'})[page]||'Overview';
+ if(page==='overview')loadOverview();
+ if(page==='members')loadMembers();
+ if(page==='verse')loadVerses();
+ if(page==='comments')loadComments();
+ if(page==='community')loadCommunity();
+ if(page==='activity')loadActivity();
+ if(page==='engagement')loadEngagement();
+ if(page==='records')loadRecords();
+ if(page==='homepageHero')loadHeroManager('homepageHero');
+ if(page==='dashboardHero')loadHeroManager('dashboardHero');
+}
 async function adminFetch(action,payload={}){const {data,error}=await sb.functions.invoke('admin-users',{body:{action,...payload}});if(error)throw error;if(data?.error)throw new Error(data.error);return data;}
 async function checkAdmin(user){const {data,error}=await sb.from('daily_word_admins').select('role,active').eq('user_id',user.id).maybeSingle();if(error)throw error;if(!data||!data.active)throw new Error('This account is not authorised to access administration.');currentAdmin=user;currentRole=data.role;$('adminIdentity').textContent=user.email||'Administrator';$('adminRole').textContent=data.role==='super_admin'?'SUPER ADMIN':'ADMIN';}
 async function showApp(user){await checkAdmin(user);resetAdminIdleTimer();$('loginView').hidden=true;$('appView').hidden=false;$('todayLabel').textContent=new Intl.DateTimeFormat('en-NG',{dateStyle:'full',timeZone:'Africa/Lagos'}).format(new Date());setPage('overview');}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginButton').disabled=true;$('loginError').textContent='';try{const {data,error}=await sb.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginPassword').value});if(error)throw error;await showApp(data.user);}catch(err){$('loginError').textContent=err.message;await sb.auth.signOut();}finally{$('loginButton').disabled=false;}});
 $('logoutButton').addEventListener('click',async()=>{await sb.auth.signOut();currentAdmin=null;$('appView').hidden=true;$('loginView').hidden=false;$('loginPassword').value='';});
 sb.auth.onAuthStateChange(async(event,session)=>{if(event==='SIGNED_IN'&&session?.user&&$('appView').hidden){try{await showApp(session.user);}catch(e){$('loginError').textContent=e.message;await sb.auth.signOut();}}if(event==='SIGNED_OUT'){$('appView').hidden=true;$('loginView').hidden=false;}});
-$('nav').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b)setPage(b.dataset.page);});
+$('nav').addEventListener('click',e=>{
+ const toggle=e.target.closest('[data-group-toggle]');
+ if(toggle){
+  const group=toggle.dataset.groupToggle;
+  const submenu=document.querySelector('[data-submenu="'+group+'"]');
+  const open=toggle.getAttribute('aria-expanded')==='true';
+  toggle.setAttribute('aria-expanded',String(!open));
+  if(submenu)submenu.hidden=open;
+  return;
+ }
+ const b=e.target.closest('[data-page]');
+ if(b)setPage(b.dataset.page);
+});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)setPage(b.dataset.go);});
 async function count(table){const {count,error}=await sb.from(table).select('*',{count:'exact',head:true});if(error)throw error;return count||0;}
 async function loadOverview(){try{const [m,l,c,r]=await Promise.all([count('profiles'),count('daily_verse_likes'),count('daily_verse_comments'),count('reflections')]);$('statMembers').textContent=m.toLocaleString();$('statLikes').textContent=l.toLocaleString();$('statComments').textContent=c.toLocaleString();$('statReflections').textContent=r.toLocaleString();}catch(e){notice('Some overview totals could not load: '+e.message,true);}}
@@ -181,4 +215,4 @@ async function publishHeroImage(key){
  });
  $(key+'PublishImage').addEventListener('click',()=>publishHeroImage(key));
 });
-async function loadHomepageImage(){await Promise.all(['homepageHero','dashboardHero'].map(key=>loadHeroManager(key)));}
+async function loadHomepageImage(){await loadHeroManager('homepageHero');}
