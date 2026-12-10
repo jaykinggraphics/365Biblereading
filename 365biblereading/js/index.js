@@ -119,10 +119,32 @@ function setHomepageHeroImage(url) {
 
 function applyHomepageHeroConfig(config = {}) {
  const hero=document.querySelector('.public-hero');if(!hero)return;
- const set=(selector,value)=>{const el=hero.querySelector(selector);if(el&&value!=null){el.textContent=value;if(String(value).includes('\n'))el.style.whiteSpace='pre-line';}};
+ const set=(selector,value)=>{const el=hero.querySelector(selector);if(el&&value!=null){el.textContent=value;if(String(value).includes('\\n'))el.style.whiteSpace='pre-line';}};
  set('[data-home-hero-kicker]',config.kicker);set('[data-home-hero-heading]',config.heading);set('[data-home-hero-description]',config.description);set('[data-home-hero-button-text]',config.buttonText);
  const image=hero.querySelector('.public-image');
- if(image){const overlay=config.styles?Number(config.overlay??19):19;image.style.setProperty('--homepage-image-overlay',String(Math.max(0,Math.min(95,overlay))/100));}
+ if(image){
+  const overlay=config.styles?Number(config.overlay??19):19;
+  image.style.setProperty('--homepage-image-overlay',String(Math.max(0,Math.min(95,overlay))/100));
+  const award={heading:'Award of Excellence',description:'In recognition of your outstanding contribution to the growth and development of the Church of God.',align:'left',textColor:'#ffffff',headingSize:32,headingWeight:800,textWidth:92,textHeight:0,descriptionSize:15,overlayColor:'#4b210b',overlayOpacity:58,blendMode:'multiply',position:'bottom',padding:30,...(config.award||{})};
+  let layer=image.querySelector('.award-excellence-layer');
+  if(!layer){layer=document.createElement('div');layer.className='award-excellence-layer';layer.innerHTML='<div class="award-excellence-tint" aria-hidden="true"></div><div class="award-excellence-copy"><h2></h2><p></p></div>';image.appendChild(layer);}
+  const heading=layer.querySelector('h2'),description=layer.querySelector('p'),tint=layer.querySelector('.award-excellence-tint'),copy=layer.querySelector('.award-excellence-copy');
+  heading.textContent=award.heading||'';description.textContent=award.description||'';
+  layer.hidden=award.enabled===false;
+  const blend=['normal','multiply','overlay','soft-light','hard-light','screen','darken','lighten'].includes(award.blendMode)?award.blendMode:'multiply';
+  tint.style.backgroundColor=award.overlayColor||'#4b210b';
+  tint.style.opacity=String(Math.max(0,Math.min(100,Number(award.overlayOpacity??58)))/100);
+  tint.style.mixBlendMode=blend;
+  copy.style.textAlign=['left','center','right'].includes(award.align)?award.align:'left';
+  copy.style.color=award.textColor||'#fff';
+  copy.style.width=Math.max(20,Math.min(100,Number(award.textWidth??92)))+'%';
+  copy.style.minHeight=Math.max(0,Math.min(500,Number(award.textHeight||0)))+'px';
+  copy.style.padding=Math.max(8,Math.min(80,Number(award.padding??30)))+'px';
+  copy.style.justifyContent=award.position==='top'?'flex-start':award.position==='center'?'center':'flex-end';
+  heading.style.fontSize='clamp(18px,'+Math.max(14,Math.min(64,Number(award.headingSize??32)))+'px, '+Math.max(14,Math.min(64,Number(award.headingSize??32)))+'px)';
+  heading.style.fontWeight=String(Math.max(400,Math.min(900,Number(award.headingWeight??800))));
+  description.style.fontSize='clamp(12px,'+Math.max(10,Math.min(30,Number(award.descriptionSize??15)))+'px, '+Math.max(10,Math.min(30,Number(award.descriptionSize??15)))+'px)';
+ }
  const id='homepage-hero-admin-responsive-style';
  let style=document.getElementById(id);if(!style){style=document.createElement('style');style.id=id;document.head.appendChild(style);}
  const cssFor=s=>{
