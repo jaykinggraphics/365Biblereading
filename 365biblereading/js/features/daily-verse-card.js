@@ -1866,6 +1866,33 @@ window.createDailyVerseCard = function createDailyVerseCard(deps) {
     async function fetchTodayPoster() {
         const dateKey = dailyVerseDateKey();
         const chapterReference = todayPlanReference();
+
+        // A published study is the editorial source of truth for the
+        // Verse of the Day on both the public homepage and member dashboard.
+        try {
+            const sb = await getSupabase();
+            const { data: lesson, error } = await sb
+                .from('daily_studies')
+                .select('chapter_reference,key_verse_reference,key_verse_text,key_verse_version,published')
+                .eq('study_date', dateKey)
+                .eq('published', true)
+                .maybeSingle();
+
+            if (!error && lesson?.key_verse_text && lesson?.key_verse_reference) {
+                const verseMatch = String(lesson.key_verse_reference).match(/:(\\d+)/);
+                return {
+                    verse: lesson.key_verse_text,
+                    reference: lesson.key_verse_reference + ' (' + (lesson.key_verse_version || 'KJV') + ')',
+                    chapterReference: lesson.chapter_reference || chapterReference,
+                    verseNumber: verseMatch ? Number(verseMatch[1]) : 1,
+                    dateKey
+                };
+            }
+        } catch (error) {
+            // A missing/unavailable editorial record must not break the public card.
+            console.warn('Published daily study verse unavailable:', error);
+        }
+
         const passage = await fetchChapterData(chapterReference, 'NKJV');
         const verse = selectKeyVerse(passage.verses || [], chapterReference);
         if (!verse || !verse.text) throw new Error('No verse was returned.');
