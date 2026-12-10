@@ -558,7 +558,7 @@
   /*    Chapters not listed here use their book's mood (BOOK_POOL).      */
   /* ------------------------------------------------------------------ */
   var THEMES = {
-    'Genesis 1': 'creation light beginning',
+    'Genesis 1': '=light',
     'Genesis 2': 'eden garden sabbath',
     'Genesis 3': 'fall sin temptation serpent shame',
     'Genesis 4': 'cain abel jealous murder',
@@ -888,7 +888,26 @@
     }
     switch (name) {
       case 'light':
-        return '<g opacity=".9">' + star(200,190,34) + '<path d="M200 224L132 430H268Z" fill="#fff0bd" opacity=".12"/><path d="M200 224L168 430H232Z" fill="#fff8dc" opacity=".16"/><path d="M0 454Q100 414 200 454T400 454V500H0Z" fill="#1a2440" opacity=".6"/></g>';
+        return '<g>' +
+          /* First light breaking across the heavens. */
+          '<circle cx="292" cy="126" r="76" fill="#ffe7a0" opacity=".12"/>' +
+          '<circle cx="292" cy="126" r="48" fill="#fff0bd" opacity=".2"/>' +
+          '<circle cx="292" cy="126" r="25" fill="#fff8dc"/>' +
+          '<path d="M292 38V8M292 244V214M204 126H174M410 126H380M230 64L208 42M354 188L376 210M354 64L376 42M230 188L208 210" stroke="#fff0bd" stroke-width="3" stroke-linecap="round" opacity=".8"/>' +
+          /* Moon and stars make the separation of day and night visible. */
+          '<path d="M82 91A29 29 0 1 0 119 128A24 24 0 0 1 82 91Z" fill="#dce7f0" opacity=".9"/>' +
+          star(48,154,5) + star(145,58,5) + star(180,184,4) + star(350,246,5) + star(95,258,4) +
+          /* A living world: sea, land, and the first green growth. */
+          '<path d="M0 340Q58 312 112 337T220 333T400 322V500H0Z" fill="#286b79"/>' +
+          '<path d="M0 384Q60 352 116 372Q158 390 188 367Q231 339 274 367Q322 395 400 354V500H0Z" fill="#4b8c58"/>' +
+          '<path d="M0 429Q74 400 132 423T258 420T400 407V500H0Z" fill="#245c43"/>' +
+          '<path d="M55 371Q80 344 103 370Q91 388 65 388Z M284 366Q311 337 337 360Q322 382 294 382Z" fill="#a5c66c"/>' +
+          /* Birds over the waters and fish beneath them. */
+          '<g fill="none" stroke="#fff0d0" stroke-width="3" stroke-linecap="round"><path d="M72 286q12 -13 24 0q12 -13 24 0M150 244q10 -11 20 0q10 -11 20 0M320 286q10 -11 20 0q10 -11 20 0"/></g>' +
+          '<g fill="#f2d18b"><path d="M56 451q18 -15 37 0q-19 15 -37 0Z M316 442q17 -14 34 0q-17 14 -34 0Z"/><path d="M92 451l-10 -9v18Z M350 442l-9 -8v16Z"/></g>' +
+          /* Humanity appears within the newly made world. */
+          person(174,486,.43,"#d8b17a","open") + person(226,486,.43,"#a9b98a","open") +
+          '</g>';
       case 'garden':
         return '<g>' + person(176,465,.72,'#b47b48','open') + person(224,465,.72,'#8d9b65','open') + tree(72,470,1.35,'#443a26','#3c8050') + tree(332,472,1.15,'#443a26','#4c8b54') + '<path d="M176 440Q200 414 224 440" stroke="#f4d58c" stroke-width="3" fill="none"/><circle cx="200" cy="420" r="13" fill="#e7b95d"/><path d="M200 407Q185 393 181 408Q187 420 200 420Q214 408 219 396Q205 394 200 407Z" fill="#6d9c4e"/></g>';
       case 'hiding':
