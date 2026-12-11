@@ -1869,3 +1869,19 @@ html[data-theme="dark"] .attendance-link-button {
 .consistency-footer span{color:var(--blue);font-weight:800;white-space:nowrap}
 :root[data-theme="dark"] .consistency .week .week-day.is-complete .week-date{border-color:#d6a66d;background:#d6a66d;color:#1a0d08}
 @media(max-width:360px){.consistency{padding:17px 13px}.consistency .week{gap:3px}.consistency .week .week-day .week-date{width:31px;height:31px;font-size:11px}.consistency .week .week-day>b{font-size:8px}}
+
+/* Match the approved consistency-card reference precisely */
+.consistency-streak{display:flex;flex-direction:row;align-items:center;gap:6px;white-space:nowrap}
+.consistency-flame{width:18px;height:22px;display:flex;align-items:center;justify-content:center;color:#c77a3e;font-size:0}
+.consistency-flame svg{width:18px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.consistency-streak>div{display:flex;flex-direction:row;align-items:baseline;gap:5px}
+.consistency-streak strong{color:#c77a3e;font:800 22px/1 'Ranade',sans-serif}
+.consistency-streak small{color:var(--muted);font-size:11px;font-weight:500}
+.consistency .week .week-day .week-date{width:36px;height:36px}
+.consistency-footer{margin-top:0}
+:root[data-theme="dark"] .consistency{background:#050505;border-color:#292929}
+:root[data-theme="dark"] .consistency-head{border-bottom-color:#242424}
+:root[data-theme="dark"] .consistency-footer{border-top:0;padding-top:0}
+:root[data-theme="dark"] .consistency-streak strong{color:#d18445}
+:root[data-theme="dark"] .consistency-flame{color:#d18445}
+:root[data-theme="dark"] .consistency-footer span{color:#9b542b}
