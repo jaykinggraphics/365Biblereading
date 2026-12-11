@@ -280,6 +280,31 @@ async function loadDailyVerse() {
   }
 }
 
+/* Human-readable timestamp for community reflection previews. */
+function formatReflectionTime(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Recently';
+
+  const seconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+  if (seconds < 60) return 'Just now';
+
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m ago`;
+
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+
+  const days = Math.floor(hours / 24);
+  if (days === 1) return 'Yesterday';
+  if (days < 7) return `${days}d ago`;
+
+  return date.toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    ...(date.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {})
+  });
+}
+
 /* Community reflections */
 
 async function loadCommunityReflections(sb) {
@@ -315,26 +340,38 @@ async function loadCommunityReflections(sb) {
     ];
 
     const { data: authors, error: authorError } = await sb
-      .from('reflection_authors')
-      .select('id,username')
+      .from('profiles')
+      .select('id,username,avatar_url')
       .in('id', ids);
 
     if (authorError) throw authorError;
 
     const authorMap = new Map(
-      (authors || []).map(author => [
-        author.id,
-        author.username
-      ])
+      (authors || []).map(author => [author.id, author])
     );
 
-    list.innerHTML = posts.map(post => `
-      <article class="dashboard-reflection">
-        <b>${escapeHTML(authorMap.get(post.user_id) || 'Reader')}</b>
-        <span>${escapeHTML(post.chapter_reference || 'Bible reflection')}</span>
-        <p>${escapeHTML(post.content)}</p>
-      </article>
-    `).join('');
+    list.innerHTML = posts.map(post => {
+      const author = authorMap.get(post.user_id) || {};
+      const username = author.username || 'Reader';
+      const avatarUrl = author.avatar_url || '';
+      const avatar = avatarUrl
+        ? `<img class="dashboard-reflection-avatar" src="${escapeAttribute(avatarUrl)}" alt="" loading="lazy">`
+        : `<span class="dashboard-reflection-avatar dashboard-reflection-avatar-fallback" aria-hidden="true">${escapeHTML(username.charAt(0).toUpperCase())}</span>`;
+
+      return `
+        <article class="dashboard-reflection">
+          <div class="dashboard-reflection-author-row">
+            ${avatar}
+            <div class="dashboard-reflection-author-details">
+              <b>${escapeHTML(username)}</b>
+              <time datetime="${escapeAttribute(post.created_at)}">${escapeHTML(formatReflectionTime(post.created_at))}</time>
+            </div>
+          </div>
+          <span class="dashboard-reflection-reference">${escapeHTML(post.chapter_reference || 'Bible reflection')}</span>
+          <p>${escapeHTML(post.content)}</p>
+        </article>
+      `;
+    }).join('');
 
   } catch (error) {
     console.error('Community reflections:', error);
