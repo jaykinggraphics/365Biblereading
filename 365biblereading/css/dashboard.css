@@ -1947,8 +1947,22 @@ html[data-theme="dark"] .attendance-link-button {
   border: 1px solid var(--line);
 }
 .dashboard-reflection-avatar-fallback {
-  font-size: 14px;
-  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 0;
+}
+.dashboard-reflection-avatar-fallback svg {
+  display: block;
+  width: 19px;
+  height: 19px;
+  margin: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .dashboard-reflection-author-details {
   display: flex;
