@@ -7,6 +7,20 @@ let currentAvatarUrl = '';
 let selectedPhoto = null;
 let originalProfile = { firstName: '', lastName: '', username: '', avatarUrl: '' };
 
+function showProfileNotice(message) {
+  const modal = $('profileNotice');
+  const text = $('profileNoticeText');
+  if (!modal || !text) return;
+  text.textContent = message;
+  modal.hidden = false;
+  document.body.classList.add('profile-notice-open');
+}
+function closeProfileNotice() {
+  const modal = $('profileNotice');
+  if (modal) modal.hidden = true;
+  document.body.classList.remove('profile-notice-open');
+}
+
 function setMessage(message, type = '') {
   const el = $('profileMessage');
   if (!el) return;
@@ -115,12 +129,16 @@ async function saveProfile(event) {
   const firstName = $('profileFirstName').value.trim();
   const lastName = $('profileLastName').value.trim();
   const username = $('profileUsername').value.trim();
+  if (username !== originalProfile.username) {
+    showProfileNotice('You cannot change your username. Contact your admin to change it for you.');
+    return;
+  }
   const hasProfileChanges = firstName !== originalProfile.firstName ||
     lastName !== originalProfile.lastName ||
     username !== originalProfile.username ||
     Boolean(selectedPhoto);
   if (!hasProfileChanges) {
-    window.alert(originalProfile.avatarUrl
+    showProfileNotice(originalProfile.avatarUrl
       ? "You haven't made any changes to save."
       : "You have not added a profile picture yet. Please choose a profile picture.");
     return;
@@ -171,6 +189,12 @@ async function saveProfile(event) {
   }
 }
 
+$('profileNoticeClose')?.addEventListener('click', closeProfileNotice);
+$('profileNotice')?.querySelector('[data-profile-notice-close]')?.addEventListener('click', closeProfileNotice);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') closeProfileNotice();
+});
+
 function setupPhotoPicker() {
   const picker = $('profilePicture');
   const avatar = $('profileAvatar');
@@ -203,7 +227,7 @@ function setupPhotoPicker() {
   avatar?.addEventListener('click', openModal);
   $('previewCurrentPhoto')?.addEventListener('click', () => {
     if (!currentAvatarUrl) {
-      window.alert('You have not added a profile picture yet. Please choose Change profile picture to add one.');
+      showProfileNotice('You have not added a profile picture yet. Please choose a profile picture.');
       return;
     }
     $('currentPhotoPreview').src = currentAvatarUrl;
