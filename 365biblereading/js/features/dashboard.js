@@ -356,7 +356,7 @@ async function loadCommunityReflections(sb) {
       const avatarUrl = author.avatar_url || '';
       const avatar = avatarUrl
         ? `<img class="dashboard-reflection-avatar" src="${escapeHTML(avatarUrl)}" alt="" loading="lazy">`
-        : `<span class="dashboard-reflection-avatar dashboard-reflection-avatar-fallback" aria-hidden="true">${escapeHTML(username.charAt(0).toUpperCase())}</span>`;
+        : `<span class="dashboard-reflection-avatar dashboard-reflection-avatar-fallback" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg></span>`;
 
       return `
         <article class="dashboard-reflection">
