@@ -110,26 +110,33 @@ function renderWeek(attendance) {
   const container = $('dashboardWeek');
   if (!container) return;
 
-  const attended = new Set(
-    attendance.map(row => row.study_date)
-  );
-
-  const labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  const attended = new Set(attendance.map(row => row.study_date));
+  const labels = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
   const today = getLagosDate();
 
   container.innerHTML = getWeekDates().map((date, index) => {
     const key = formatLocalDate(date);
     const done = attended.has(key);
     const future = key > today;
+    const isToday = key === today;
 
     return `
-      <span class="week-day ${done ? 'is-complete' : ''} ${future ? 'is-future' : ''}"
+      <span class="week-day ${done ? 'is-complete' : ''} ${future ? 'is-future' : ''} ${isToday ? 'is-today' : ''}"
             title="${key}${done ? ' — Attendance marked' : ''}">
         <b>${labels[index]}</b>
-        <i>${done ? '✓' : '·'}</i>
+        <i class="week-date">${done ? '✓' : date.getDate()}</i>
       </span>
     `;
   }).join('');
+
+  const completedThisWeek = getWeekDates().filter(date =>
+    attended.has(formatLocalDate(date))
+  ).length;
+
+  const message = $('dashboardWeekMessage');
+  if (message) {
+    message.textContent = `${completedThisWeek} of 7 reading days completed this week.`;
+  }
 }
 
 /* Welcome greeting */
