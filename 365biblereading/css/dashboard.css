@@ -1846,130 +1846,29 @@ html[data-theme="dark"] .attendance-link-button {
   }
 }
 
-/* Reading consistency card — full weekly tracker design */
-.consistency{padding:22px;background:linear-gradient(145deg,var(--blue-pale),var(--surface))}
+
+/* Reading consistency card — approved arrangement only; preserve existing theme colours */
+.consistency{padding:22px}
 .consistency-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:17px;border-bottom:1px solid var(--line)}
 .consistency-title h2{margin:0;color:var(--ink);font-size:17px;font-weight:800}
 .consistency-title p{margin:6px 0 0;color:var(--muted);font-size:12px;line-height:1.45}
-.consistency-streak{display:flex;align-items:center;gap:8px;flex:0 0 auto}
-.consistency-flame{font-size:27px;line-height:1}
-.consistency-streak>div{display:flex;flex-direction:column;align-items:flex-start;gap:1px}
-.consistency-streak strong{color:var(--blue);font:800 30px/1 'Ranade',sans-serif}
-.consistency-streak small{color:var(--muted);font-size:10px;font-weight:700}
+.consistency-streak{display:flex;flex-direction:row;align-items:center;gap:6px;flex:0 0 auto;white-space:nowrap}
+.consistency-flame{width:18px;height:22px;display:flex;align-items:center;justify-content:center;font-size:0}
+.consistency-flame svg{width:18px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.consistency-streak>div{display:flex;flex-direction:row;align-items:baseline;gap:5px}
+.consistency-streak strong{font:800 22px/1 'Ranade',sans-serif}
+.consistency-streak small{font-size:11px;font-weight:500}
 .consistency .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:19px 0 16px}
-.consistency .week .week-day{min-width:0;display:flex;flex-direction:column;align-items:center;gap:9px;padding:0;background:transparent;color:var(--muted);opacity:1}
+.consistency .week .week-day{min-width:0;display:flex;flex-direction:column;align-items:center;gap:9px;padding:0;background:transparent;opacity:1}
 .consistency .week .week-day>b{font-size:9px;line-height:1;font-weight:800;letter-spacing:.035em}
-.consistency .week .week-day .week-date{width:35px;height:35px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--muted);font-size:12px;font-style:normal;font-weight:750}
-.consistency .week .week-day.is-complete .week-date{border-color:var(--blue);background:var(--blue);color:#fff;box-shadow:0 3px 9px rgba(113,52,15,.16)}
-.consistency .week .week-day.is-today .week-date{outline:2px solid var(--blue);outline-offset:3px}
-.consistency .week .week-day.is-future{opacity:.42}
+.consistency .week .week-day .week-date{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;font-size:12px;font-style:normal;font-weight:750}
 .consistency-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:13px;border-top:1px solid var(--line)}
 .consistency-footer p,.consistency-footer span{margin:0;font-size:11px;line-height:1.4}
 .consistency-footer p{color:var(--muted)}
-.consistency-footer span{color:var(--blue);font-weight:800;white-space:nowrap}
-:root[data-theme="dark"] .consistency .week .week-day.is-complete .week-date{border-color:#d6a66d;background:#d6a66d;color:#1a0d08}
-@media(max-width:360px){.consistency{padding:17px 13px}.consistency .week{gap:3px}.consistency .week .week-day .week-date{width:31px;height:31px;font-size:11px}.consistency .week .week-day>b{font-size:8px}}
-
-/* Match the approved consistency-card reference precisely */
-.consistency-streak{display:flex;flex-direction:row;align-items:center;gap:6px;white-space:nowrap}
-.consistency-flame{width:18px;height:22px;display:flex;align-items:center;justify-content:center;color:#c77a3e;font-size:0}
-.consistency-flame svg{width:18px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.consistency-streak>div{display:flex;flex-direction:row;align-items:baseline;gap:5px}
-.consistency-streak strong{color:#c77a3e;font:800 22px/1 'Ranade',sans-serif}
-.consistency-streak small{color:var(--muted);font-size:11px;font-weight:500}
-.consistency .week .week-day .week-date{width:36px;height:36px}
-.consistency-footer{margin-top:0}
-:root[data-theme="dark"] .consistency{background:#050505;border-color:#292929}
-:root[data-theme="dark"] .consistency-head{border-bottom-color:#242424}
-:root[data-theme="dark"] .consistency-footer{border-top:0;padding-top:0}
-:root[data-theme="dark"] .consistency-streak strong{color:#d18445}
-:root[data-theme="dark"] .consistency-flame{color:#d18445}
-:root[data-theme="dark"] .consistency-footer span{color:#9b542b}
-
-
-/* Final pixel-match pass for the approved Reading consistency reference */
-:root[data-theme="dark"] .consistency{
-  box-sizing:border-box;
-  min-height:207px;
-  padding:16px 12px 14px;
-  border:1px solid #292929;
-  border-radius:20px;
-  background:#050505;
-  color:#f4f0eb;
-}
-:root[data-theme="dark"] .consistency-head{
-  min-height:63px;
-  padding:0 0 17px;
-  border-bottom:1px solid #242424;
-}
-:root[data-theme="dark"] .consistency-title h2{
-  color:#f2eee9;
-  font-size:15px;
-  line-height:1.25;
-  font-weight:750;
-}
-:root[data-theme="dark"] .consistency-title p{
-  margin-top:6px;
-  color:#c7c0ba;
-  font-size:11px;
-}
-:root[data-theme="dark"] .consistency-streak{gap:5px}
-:root[data-theme="dark"] .consistency-streak strong{
-  color:#d18445;
-  font-size:22px;
-}
-:root[data-theme="dark"] .consistency-streak small{
-  color:#d2cbc4;
-  font-size:10px;
-}
-:root[data-theme="dark"] .consistency-flame{color:#c77a3e}
-:root[data-theme="dark"] .consistency .week{
-  gap:5px;
-  margin:21px 0 18px;
-}
-:root[data-theme="dark"] .consistency .week .week-day{gap:9px}
-:root[data-theme="dark"] .consistency .week .week-day>b{
-  color:#ded8d2;
-  font-size:9px;
-  font-weight:700;
-}
-:root[data-theme="dark"] .consistency .week .week-day .week-date{
-  width:36px;
-  height:36px;
-  border:0;
-  background:#202020;
-  color:#d7d2cc;
-  font-size:12px;
-}
-:root[data-theme="dark"] .consistency .week .week-day.is-complete .week-date{
-  border:0;
-  background:#71340f;
-  color:#fff4e9;
-  box-shadow:none;
-}
-:root[data-theme="dark"] .consistency .week .week-day.is-today .week-date{
-  outline:0;
-}
-:root[data-theme="dark"] .consistency-footer{
-  padding:0;
-  border:0;
-}
-:root[data-theme="dark"] .consistency-footer p{
-  color:#e1dbd5;
-  font-size:11px;
-}
-:root[data-theme="dark"] .consistency-footer span{
-  color:#96552f;
-  font-size:11px;
-  font-weight:600;
-}
-@media(max-width:700px){
-  :root[data-theme="dark"] .consistency{
-    min-height:0;
-    padding:16px 12px 14px;
-  }
-  :root[data-theme="dark"] .consistency .week{gap:3px}
-  :root[data-theme="dark"] .consistency .week .week-day .week-date{
-    width:34px;height:34px;
-  }
+.consistency-footer span{font-weight:800;white-space:nowrap}
+@media(max-width:360px){
+  .consistency{padding:17px 13px}
+  .consistency .week{gap:3px}
+  .consistency .week .week-day .week-date{width:31px;height:31px;font-size:11px}
+  .consistency .week .week-day>b{font-size:8px}
 }
