@@ -139,6 +139,9 @@ function renderWeek(attendance) {
   }
 }
 
+// Paint the tracker immediately; real attendance replaces this once loaded.
+renderWeek([]);
+
 /* Welcome greeting */
 
 function prepareWelcomeGreeting() {
