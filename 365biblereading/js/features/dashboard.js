@@ -135,7 +135,7 @@ function renderWeek(attendance) {
 
   const message = $('dashboardWeekMessage');
   if (message) {
-    message.textContent = `${completedThisWeek} of 7 reading days completed this week.`;
+    message.textContent = `${completedThisWeek} of 7 reading days completed`;
   }
 }
 
@@ -241,8 +241,7 @@ async function loadDashboardData(sb, user) {
   const streakLarge = $('dashboardStreakLarge');
 
   if (streakLarge) {
-    streakLarge.innerHTML =
-      `${streak} <small>day streak</small>`;
+    streakLarge.textContent = streak;
   }
 
   renderWeek(attendance);
