@@ -1872,3 +1872,8 @@ html[data-theme="dark"] .attendance-link-button {
   .consistency .week .week-day .week-date{width:31px;height:31px;font-size:11px}
   .consistency .week .week-day>b{font-size:8px}
 }
+
+/* Consistency tracker: use square date tiles, keeping the existing colours. */
+.consistency .week .week-day .week-date {
+  border-radius: 7px;
+}
