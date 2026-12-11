@@ -1885,3 +1885,91 @@ html[data-theme="dark"] .attendance-link-button {
 :root[data-theme="dark"] .consistency-streak strong{color:#d18445}
 :root[data-theme="dark"] .consistency-flame{color:#d18445}
 :root[data-theme="dark"] .consistency-footer span{color:#9b542b}
+
+
+/* Final pixel-match pass for the approved Reading consistency reference */
+:root[data-theme="dark"] .consistency{
+  box-sizing:border-box;
+  min-height:207px;
+  padding:16px 12px 14px;
+  border:1px solid #292929;
+  border-radius:20px;
+  background:#050505;
+  color:#f4f0eb;
+}
+:root[data-theme="dark"] .consistency-head{
+  min-height:63px;
+  padding:0 0 17px;
+  border-bottom:1px solid #242424;
+}
+:root[data-theme="dark"] .consistency-title h2{
+  color:#f2eee9;
+  font-size:15px;
+  line-height:1.25;
+  font-weight:750;
+}
+:root[data-theme="dark"] .consistency-title p{
+  margin-top:6px;
+  color:#c7c0ba;
+  font-size:11px;
+}
+:root[data-theme="dark"] .consistency-streak{gap:5px}
+:root[data-theme="dark"] .consistency-streak strong{
+  color:#d18445;
+  font-size:22px;
+}
+:root[data-theme="dark"] .consistency-streak small{
+  color:#d2cbc4;
+  font-size:10px;
+}
+:root[data-theme="dark"] .consistency-flame{color:#c77a3e}
+:root[data-theme="dark"] .consistency .week{
+  gap:5px;
+  margin:21px 0 18px;
+}
+:root[data-theme="dark"] .consistency .week .week-day{gap:9px}
+:root[data-theme="dark"] .consistency .week .week-day>b{
+  color:#ded8d2;
+  font-size:9px;
+  font-weight:700;
+}
+:root[data-theme="dark"] .consistency .week .week-day .week-date{
+  width:36px;
+  height:36px;
+  border:0;
+  background:#202020;
+  color:#d7d2cc;
+  font-size:12px;
+}
+:root[data-theme="dark"] .consistency .week .week-day.is-complete .week-date{
+  border:0;
+  background:#71340f;
+  color:#fff4e9;
+  box-shadow:none;
+}
+:root[data-theme="dark"] .consistency .week .week-day.is-today .week-date{
+  outline:0;
+}
+:root[data-theme="dark"] .consistency-footer{
+  padding:0;
+  border:0;
+}
+:root[data-theme="dark"] .consistency-footer p{
+  color:#e1dbd5;
+  font-size:11px;
+}
+:root[data-theme="dark"] .consistency-footer span{
+  color:#96552f;
+  font-size:11px;
+  font-weight:600;
+}
+@media(max-width:700px){
+  :root[data-theme="dark"] .consistency{
+    min-height:0;
+    padding:16px 12px 14px;
+  }
+  :root[data-theme="dark"] .consistency .week{gap:3px}
+  :root[data-theme="dark"] .consistency .week .week-day .week-date{
+    width:34px;height:34px;
+  }
+}
