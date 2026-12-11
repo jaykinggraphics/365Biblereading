@@ -2071,3 +2071,41 @@ html[data-theme="dark"] .attendance-link-button {
     padding-inline: 5px;
   }
 }
+
+
+/* =========================================
+   CLEAN APP HEADER — NO LEFT SIDEBAR
+   The shared footer navigation is the primary
+   navigation on every screen size.
+   ========================================= */
+.sidebar {
+  display: none !important;
+}
+
+.main {
+  margin-left: 0 !important;
+}
+
+.top-title {
+  display: none !important;
+}
+
+.top-brand-mobile {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.top-brand-mobile img {
+  display: block;
+  width: 150px;
+  height: 58px;
+  object-fit: contain;
+}
+
+@media (max-width: 700px) {
+  .top-brand-mobile img {
+    width: 115px;
+    height: 44px;
+  }
+}
