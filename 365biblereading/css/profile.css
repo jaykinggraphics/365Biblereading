@@ -22,24 +22,29 @@
 .profile-account-note{font-size:13px;color:var(--muted);line-height:1.7;margin:0}
 @media(max-width:700px){.profile-card{padding:18px}.profile-fields{grid-template-columns:1fr}.profile-avatar{width:88px;height:88px}}
 
-/* Profile picture preview and crop editor */
+/* Profile picture dialogs — use the site's regular card shape and theme tokens. */
 .photo-modal[hidden],.photo-choice-view[hidden],.photo-preview-view[hidden],.photo-editor-view[hidden]{display:none!important}
 .photo-modal{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:18px}
 .photo-modal-backdrop{position:absolute;inset:0;background:rgba(20,12,8,.68);backdrop-filter:blur(3px)}
-.photo-dialog{position:relative;width:min(100%,460px);max-height:min(90vh,760px);overflow:auto;background:var(--card,#fff);color:var(--text,#24170f);border:1px solid var(--line);border-radius:22px;padding:26px;box-shadow:0 24px 80px rgba(0,0,0,.25)}
-.photo-dialog h2{font-size:20px;margin:0 36px 16px 0}
-.photo-modal-close{position:absolute;right:16px;top:12px;border:0;background:transparent;color:inherit;font-size:30px;cursor:pointer}
+.photo-dialog{position:relative;width:min(100%,460px);max-height:min(90vh,760px);overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:19px;padding:24px;box-shadow:var(--shadow)}
+.photo-dialog h2{font-size:20px;margin:0 38px 16px 0;color:var(--ink)}
+.photo-modal-close{position:absolute;right:15px;top:11px;width:36px;height:36px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font-size:25px;cursor:pointer}
 .photo-choice-view p,.photo-editor-help{font-size:13px;color:var(--muted);line-height:1.6}
-.photo-choice-actions,.photo-editor-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
-.photo-choice-actions>*{flex:1;justify-content:center}
-.photo-preview-view{display:grid;justify-items:center;gap:18px}
-.photo-preview-view img{width:min(100%,340px);aspect-ratio:1;object-fit:contain;border-radius:16px;background:var(--blue-pale)}
-.photo-crop-window{position:relative;width:min(100%,320px);aspect-ratio:1;margin:16px auto;overflow:hidden;border-radius:50%;background:#21170f;touch-action:none;cursor:grab;border:3px solid var(--line)}
+.photo-choice-actions,.photo-editor-actions{display:grid;gap:10px;margin-top:18px}
+.photo-choice-actions>*{width:100%;min-height:44px;justify-content:flex-start;text-align:left;border-radius:10px;padding:12px 15px}
+.photo-preview-view{display:grid;justify-items:stretch;gap:14px}
+.photo-preview-view img{display:block;width:100%;max-height:360px;aspect-ratio:1;object-fit:contain;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.photo-crop-window{position:relative;width:min(100%,320px);aspect-ratio:1;margin:16px auto;overflow:hidden;border-radius:50%;background:var(--blue-pale);touch-action:none;cursor:grab;border:2px solid var(--line)}
 .photo-crop-window:active{cursor:grabbing}
 .photo-crop-window img{position:absolute;max-width:none;max-height:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
-.photo-zoom-label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}
+.photo-zoom-label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px;color:var(--ink)}
 .photo-zoom{width:100%;accent-color:var(--burnt)}
-.photo-editor-actions{justify-content:flex-end}
-.photo-editor-actions button{min-height:42px}
+.photo-editor-actions{grid-template-columns:1fr 1fr}
+.photo-editor-actions button{min-height:42px;border-radius:10px}
+.photo-editor-actions #applyPhotoCrop{grid-column:1/-1;grid-row:1}
 body.photo-modal-open{overflow:hidden}
-@media(max-width:520px){.photo-dialog{padding:22px 18px;border-radius:18px}.photo-choice-actions{flex-direction:column}.photo-editor-actions{display:grid;grid-template-columns:1fr 1fr}.photo-editor-actions #applyPhotoCrop{grid-column:1/-1;grid-row:1}}
+:root[data-theme="dark"] .photo-dialog{background:var(--surface);color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] .photo-modal-close{background:var(--bg);color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] .photo-preview-view img{background:var(--bg);border-color:var(--line)}
+:root[data-theme="dark"] .photo-crop-window{background:var(--blue-pale);border-color:var(--line)}
+@media(max-width:520px){.photo-dialog{padding:20px 16px;border-radius:16px}.photo-choice-actions{gap:9px}.photo-editor-actions{gap:8px}}
