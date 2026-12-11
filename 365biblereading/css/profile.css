@@ -50,3 +50,127 @@ body.photo-modal-open{overflow:hidden}
 @media(max-width:520px){.photo-dialog{padding:20px 16px;border-radius:16px}.photo-choice-actions{gap:9px}.photo-editor-actions{gap:8px}}
 
 .profile-change-photo{display:inline-flex;width:max-content;cursor:pointer;align-items:center;justify-content:center;border-radius:10px}
+
+
+/* Brand-shaped profile actions and notices: match the dashboard Explore control. */
+.profile-form-actions #saveProfileButton,
+.photo-choice-actions .secondary-btn,
+.photo-choice-actions .primary-btn,
+.photo-editor-actions button,
+.photo-preview-view > button,
+.profile-avatar-actions .profile-change-photo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 15px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--blue-pale);
+  color: var(--blue);
+  font: 800 12px 'Ranade', sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background .2s ease, border-color .2s ease, transform .2s ease;
+}
+.profile-form-actions #saveProfileButton:hover,
+.photo-choice-actions button:hover,
+.photo-editor-actions button:hover,
+.photo-preview-view > button:hover,
+.profile-avatar-actions .profile-change-photo:hover {
+  border-color: var(--blue);
+  background: var(--surface);
+}
+.profile-form-actions #saveProfileButton:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+.photo-choice-actions {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 9px;
+}
+.photo-choice-actions button {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 10px;
+  text-align: center;
+  line-height: 1.25;
+  white-space: normal;
+}
+.photo-editor-actions #applyPhotoCrop {
+  grid-column: auto;
+  grid-row: auto;
+}
+.photo-editor-actions {
+  grid-template-columns: repeat(3,minmax(0,1fr));
+}
+.profile-avatar-actions { min-width: 0; }
+.profile-avatar-actions .profile-change-photo { width: max-content; }
+.profile-notice[hidden] { display: none !important; }
+.profile-notice {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+.profile-notice-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(20,12,8,.58);
+  backdrop-filter: blur(3px);
+}
+.profile-notice-card {
+  position: relative;
+  width: min(100%,390px);
+  padding: 23px;
+  border: 1px solid var(--line);
+  border-radius: 19px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+.profile-notice-mark {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 12px;
+  border-radius: 12px;
+  background: var(--blue-pale);
+  color: var(--blue);
+  font-size: 21px;
+  font-weight: 800;
+}
+.profile-notice-card p {
+  margin: 0 0 17px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.profile-notice-card button {
+  min-width: 90px;
+  min-height: 37px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--blue-pale);
+  color: var(--blue);
+  font: 800 12px 'Ranade',sans-serif;
+  cursor: pointer;
+}
+body.profile-notice-open { overflow: hidden; }
+@media(max-width:520px) {
+  .photo-dialog { width: min(100%,420px); padding: 18px 14px; }
+  .photo-choice-actions { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+  .photo-choice-actions button { min-height: 40px; padding: 7px 6px; font-size: 11px; }
+  .photo-editor-actions { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+  .photo-editor-actions button { min-width: 0; padding-inline: 6px; font-size: 11px; }
+  .profile-form-actions #saveProfileButton { min-height: 38px; }
+}
