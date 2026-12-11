@@ -77,9 +77,11 @@ function setupShell() {
 
 async function loadProfile() {
   const sb = await getSupabase();
-  const { data: authData, error: authError } = await sb.auth.getUser();
-  if (authError) throw authError;
-  currentUser = authData.user;
+  // Read the persisted session first; getUser() can return
+  // "Auth session missing" when no session has been restored.
+  const { data: sessionData, error: sessionError } = await sb.auth.getSession();
+  if (sessionError) throw sessionError;
+  currentUser = sessionData.session?.user || null;
   if (!currentUser) {
     location.replace('../auth/login.html');
     return;
