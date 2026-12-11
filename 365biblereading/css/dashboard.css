@@ -1764,3 +1764,84 @@ html[data-theme="dark"] .attendance-link-button {
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .topbar{background:var(--bg)}
 }
+
+
+/* =========================================
+   WEEKLY CONSISTENCY — REFINED DAY TRACKER
+   ========================================= */
+
+.consistency .week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 20px;
+  align-items: start;
+}
+
+.consistency .week .week-day {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  opacity: 1;
+}
+
+.consistency .week .week-day > b {
+  font-size: 9px;
+  line-height: 1;
+  font-weight: 750;
+  letter-spacing: .045em;
+}
+
+.consistency .week .week-day .week-date {
+  width: 35px;
+  height: 35px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+  transition: background .2s ease, color .2s ease, border-color .2s ease, transform .2s ease;
+}
+
+.consistency .week .week-day.is-complete .week-date {
+  border-color: var(--burnt);
+  background: var(--burnt);
+  color: #fffaf2;
+  box-shadow: 0 3px 9px rgba(113, 52, 15, .18);
+}
+
+.consistency .week .week-day.is-today .week-date {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+
+.consistency .week .week-day.is-future {
+  opacity: .48;
+}
+
+:root[data-theme="dark"] .consistency .week .week-day.is-complete .week-date {
+  border-color: #d6a66d;
+  background: #d6a66d;
+  color: #1a0d08;
+}
+
+@media (max-width: 360px) {
+  .consistency .week { gap: 3px; }
+  .consistency .week .week-day .week-date {
+    width: 31px;
+    height: 31px;
+    font-size: 11px;
+  }
+}
