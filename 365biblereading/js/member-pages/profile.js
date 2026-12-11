@@ -151,7 +151,16 @@ async function saveProfile(event) {
 }
 
 function setupPhotoPicker() {
-  $('profilePicture')?.addEventListener('change', event => {
+  const picker = $('profilePicture');
+  const avatar = $('profileAvatar');
+  avatar?.addEventListener('click', () => picker?.click());
+  avatar?.addEventListener('keydown', event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      picker?.click();
+    }
+  });
+  picker?.addEventListener('change', event => {
     const file = event.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
