@@ -355,7 +355,7 @@ async function loadCommunityReflections(sb) {
       const username = author.username || 'Reader';
       const avatarUrl = author.avatar_url || '';
       const avatar = avatarUrl
-        ? `<img class="dashboard-reflection-avatar" src="${escapeAttribute(avatarUrl)}" alt="" loading="lazy">`
+        ? `<img class="dashboard-reflection-avatar" src="${escapeHTML(avatarUrl)}" alt="" loading="lazy">`
         : `<span class="dashboard-reflection-avatar dashboard-reflection-avatar-fallback" aria-hidden="true">${escapeHTML(username.charAt(0).toUpperCase())}</span>`;
 
       return `
@@ -364,7 +364,7 @@ async function loadCommunityReflections(sb) {
             ${avatar}
             <div class="dashboard-reflection-author-details">
               <b>${escapeHTML(username)}</b>
-              <time datetime="${escapeAttribute(post.created_at)}">${escapeHTML(formatReflectionTime(post.created_at))}</time>
+              <time datetime="${escapeHTML(post.created_at)}">${escapeHTML(formatReflectionTime(post.created_at))}</time>
             </div>
           </div>
           <span class="dashboard-reflection-reference">${escapeHTML(post.chapter_reference || 'Bible reflection')}</span>
