@@ -153,13 +153,79 @@ async function saveProfile(event) {
 function setupPhotoPicker() {
   const picker = $('profilePicture');
   const avatar = $('profileAvatar');
-  avatar?.addEventListener('click', () => picker?.click());
-  avatar?.addEventListener('keydown', event => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      picker?.click();
+  const modal = $('photoModal');
+  const choice = $('photoChoiceView');
+  const preview = $('photoPreviewView');
+  const editor = $('photoEditorView');
+  const cropWindow = $('photoCropWindow');
+  const editorImage = $('photoEditorImage');
+  const zoom = $('photoZoom');
+  let sourceImage = null;
+  let baseScale = 1;
+  let zoomValue = 1;
+  let panX = 0, panY = 0;
+  let drag = null;
+  let editorObjectUrl = '';
+
+  const showView = view => {
+    choice.hidden = view !== 'choice';
+    preview.hidden = view !== 'preview';
+    editor.hidden = view !== 'editor';
+    $('photoModalTitle').textContent = view === 'preview' ? 'Preview profile picture' : view === 'editor' ? 'Adjust profile picture' : 'Profile picture';
+  };
+  const openModal = () => { modal.hidden = false; document.body.classList.add('photo-modal-open'); showView('choice'); };
+  const closeModal = () => {
+    modal.hidden = true;
+    document.body.classList.remove('photo-modal-open');
+    drag = null;
+  };
+  avatar?.addEventListener('click', openModal);
+  $('previewCurrentPhoto')?.addEventListener('click', () => {
+    if (!currentAvatarUrl) {
+      setMessage('You have not added a profile picture yet. Choose Change profile picture to add one.');
+      return;
     }
+    $('currentPhotoPreview').src = currentAvatarUrl;
+    showView('preview');
   });
+  $('previewBackButton')?.addEventListener('click', () => showView('choice'));
+  $('chooseNewPhoto')?.addEventListener('click', () => picker?.click());
+  modal?.querySelectorAll('[data-photo-close]').forEach(el => el.addEventListener('click', closeModal));
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !modal.hidden) closeModal(); });
+
+  function drawEditor() {
+    if (!sourceImage) return;
+    const size = cropWindow.clientWidth;
+    const width = sourceImage.naturalWidth, height = sourceImage.naturalHeight;
+    baseScale = Math.max(size / width, size / height);
+    const scale = baseScale * zoomValue;
+    const renderedWidth = width * scale, renderedHeight = height * scale;
+    const minX = Math.min(0, size - renderedWidth), minY = Math.min(0, size - renderedHeight);
+    panX = Math.max(minX, Math.min(0, panX));
+    panY = Math.max(minY, Math.min(0, panY));
+    editorImage.style.width = renderedWidth + 'px';
+    editorImage.style.height = renderedHeight + 'px';
+    editorImage.style.left = ((size - renderedWidth) / 2 + panX) + 'px';
+    editorImage.style.top = ((size - renderedHeight) / 2 + panY) + 'px';
+  }
+  function resetCrop() {
+    zoomValue = 1; panX = 0; panY = 0;
+    zoom.value = '1';
+    drawEditor();
+  }
+  function openEditor(file) {
+    if (editorObjectUrl) URL.revokeObjectURL(editorObjectUrl);
+    editorObjectUrl = URL.createObjectURL(file);
+    sourceImage = new Image();
+    sourceImage.onload = () => {
+      resetCrop();
+      showView('editor');
+      requestAnimationFrame(drawEditor);
+    };
+    sourceImage.onerror = () => setMessage('This image could not be opened. Please choose another image.', 'error');
+    sourceImage.src = editorObjectUrl;
+    editorImage.src = editorObjectUrl;
+  }
   picker?.addEventListener('change', event => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -168,17 +234,67 @@ function setupPhotoPicker() {
       event.target.value = '';
       return;
     }
-    if (file.size > 2 * 1024 * 1024) {
-      setMessage('Your profile picture must be 2 MB or smaller.', 'error');
+    if (file.size > 8 * 1024 * 1024) {
+      setMessage('Your image must be 8 MB or smaller.', 'error');
       event.target.value = '';
       return;
     }
-    selectedPhoto = file;
-    const reader = new FileReader();
-    reader.onload = () => paintAvatar(String(reader.result || ''));
-    reader.readAsDataURL(file);
-    setMessage('Photo selected. Save changes to upload it.');
+    openModal();
+    openEditor(file);
   });
+  zoom?.addEventListener('input', () => {
+    const previous = zoomValue;
+    zoomValue = Number(zoom.value);
+    const size = cropWindow.clientWidth;
+    const oldScale = baseScale * previous, newScale = baseScale * zoomValue;
+    const oldW = sourceImage.naturalWidth * oldScale, oldH = sourceImage.naturalHeight * oldScale;
+    const oldX = (size - oldW) / 2 + panX, oldY = (size - oldH) / 2 + panY;
+    const centerX = size / 2, centerY = size / 2;
+    const ratio = newScale / oldScale;
+    const newW = sourceImage.naturalWidth * newScale, newH = sourceImage.naturalHeight * newScale;
+    panX = (centerX - (centerX - oldX) * ratio) - (size - newW) / 2;
+    panY = (centerY - (centerY - oldY) * ratio) - (size - newH) / 2;
+    drawEditor();
+  });
+  $('resetPhotoCrop')?.addEventListener('click', resetCrop);
+  $('cancelPhotoCrop')?.addEventListener('click', () => { picker.value = ''; closeModal(); });
+  cropWindow?.addEventListener('pointerdown', event => {
+    if (!sourceImage) return;
+    drag = {x:event.clientX,y:event.clientY,panX,panY};
+    cropWindow.setPointerCapture(event.pointerId);
+  });
+  cropWindow?.addEventListener('pointermove', event => {
+    if (!drag) return;
+    panX = drag.panX + event.clientX - drag.x;
+    panY = drag.panY + event.clientY - drag.y;
+    drawEditor();
+  });
+  cropWindow?.addEventListener('pointerup', () => { drag = null; });
+  cropWindow?.addEventListener('pointercancel', () => { drag = null; });
+  $('applyPhotoCrop')?.addEventListener('click', () => {
+    if (!sourceImage) return;
+    const size = 600;
+    const viewSize = cropWindow.clientWidth;
+    const scale = Math.max(viewSize / sourceImage.naturalWidth, viewSize / sourceImage.naturalHeight) * zoomValue;
+    const renderedWidth = sourceImage.naturalWidth * scale, renderedHeight = sourceImage.naturalHeight * scale;
+    const x = (viewSize - renderedWidth) / 2 + panX;
+    const y = (viewSize - renderedHeight) / 2 + panY;
+    const canvas = document.createElement('canvas');
+    canvas.width = size; canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(sourceImage, x * size / viewSize, y * size / viewSize, renderedWidth * size / viewSize, renderedHeight * size / viewSize);
+    canvas.toBlob(blob => {
+      if (!blob) { setMessage('Could not prepare this image. Please try again.', 'error'); return; }
+      selectedPhoto = new File([blob], 'profile-picture.jpg', {type:'image/jpeg'});
+      const previewUrl = URL.createObjectURL(blob);
+      paintAvatar(previewUrl);
+      setMessage('Preview applied. Tap Save changes to update your profile picture.');
+      closeModal();
+      picker.value = '';
+      if (editorObjectUrl) { URL.revokeObjectURL(editorObjectUrl); editorObjectUrl = ''; }
+    }, 'image/jpeg', .92);
+  });
+  window.addEventListener('resize', () => { if (!modal.hidden && !editor.hidden) drawEditor(); });
 }
 
 setupShell();
