@@ -1893,3 +1893,106 @@ html[data-theme="dark"] .attendance-link-button {
     border-radius: 16px;
   }
 }
+
+
+/* Community reflections: chat-style author header and theme-aware Explore control. */
+.community-card .section-heading a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 15px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--blue-pale);
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background .2s ease, border-color .2s ease;
+}
+.community-card .section-heading a:hover {
+  border-color: var(--blue);
+  background: var(--surface);
+}
+.community-reflections-list {
+  display: grid;
+  gap: 0;
+}
+.community-card .dashboard-reflection {
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+}
+.community-card .dashboard-reflection:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.dashboard-reflection-author-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.dashboard-reflection-avatar {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--blue-pale);
+  color: var(--blue);
+  border: 1px solid var(--line);
+}
+.dashboard-reflection-avatar-fallback {
+  font-size: 14px;
+  font-weight: 800;
+}
+.dashboard-reflection-author-details {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.dashboard-reflection-author-details b {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.dashboard-reflection-author-details time {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.3;
+}
+.community-card .dashboard-reflection-reference {
+  display: inline-block;
+  margin: 11px 0 0 48px;
+  color: var(--blue);
+  font-size: 11px;
+  font-weight: 750;
+}
+.community-card .dashboard-reflection p {
+  margin: 5px 0 0 48px;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 420px) {
+  .community-card .section-heading a {
+    min-height: 34px;
+    padding: 0 12px;
+  }
+  .dashboard-reflection-avatar {
+    width: 35px;
+    height: 35px;
+    flex-basis: 35px;
+  }
+  .community-card .dashboard-reflection-reference,
+  .community-card .dashboard-reflection p {
+    margin-left: 45px;
+  }
+}
