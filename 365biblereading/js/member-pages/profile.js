@@ -218,9 +218,8 @@ function setupPhotoPicker() {
     editorObjectUrl = URL.createObjectURL(file);
     sourceImage = new Image();
     sourceImage.onload = () => {
-      resetCrop();
       showView('editor');
-      requestAnimationFrame(drawEditor);
+      requestAnimationFrame(resetCrop);
     };
     sourceImage.onerror = () => setMessage('This image could not be opened. Please choose another image.', 'error');
     sourceImage.src = editorObjectUrl;
