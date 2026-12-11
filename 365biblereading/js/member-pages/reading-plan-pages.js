@@ -62,11 +62,10 @@ function monthHref(index) { return `month.html?m=${index}`; }
 function renderMonths(email) {
   const container = document.getElementById('monthList');
   if (!container) return;
-  const availableThrough = getAvailableMonthIndex(email);
   container.innerHTML = MONTHS.map((month, index) => {
     const available = isMonthAvailable(index, email);
-    const status = available ? '✓ Available' : '♙ Not started';
-    return `<a class="month-row ${available ? 'available' : 'locked'}" style="--month-gradient:linear-gradient(105deg,${MONTH_STYLES[index]})" href="${available ? monthHref(index) : '#'}" data-month="${index}" ${available ? '' : 'aria-disabled="true" tabindex="-1"'}><div class="month-row-main"><div class="month-title-line"><h2>${month}</h2><span class="month-status">${status}</span></div><p>${rangeForMonth(index)}</p></div><span class="month-chevron" aria-hidden="true">›</span></a>`;
+    const status = available ? '✓ Available' : '🔒 Locked';
+    return `<a class="month-row ${available ? 'available' : 'locked'}" style="--month-gradient:linear-gradient(105deg,${MONTH_STYLES[index]})" href="${monthHref(index)}" data-month="${index}" aria-label="${month}, ${available ? 'available' : 'locked'}"><div class="month-row-main"><div class="month-title-line"><h2>${month}</h2><span class="month-status">${status}</span></div><p>${rangeForMonth(index)}</p></div><span class="month-chevron" aria-hidden="true">›</span></a>`;
   }).join('');
 }
 function renderDays(email = '') {
@@ -82,15 +81,18 @@ function renderDays(email = '') {
   if (range) range.textContent = rangeForMonth(monthIndex);
   if (!container) return;
   const today = getLagosDate();
-  const todayDay = today.year === 2027 && today.month === monthIndex + 1 ? today.day : (today.year > 2027 ? days : 0);
+  const monthAvailable = isMonthAvailable(monthIndex, email);
+  const todayDay = today.year === 2027 && today.month === monthIndex + 1
+    ? today.day
+    : (today.year > 2027 || (today.year === 2027 && today.month > monthIndex + 1) ? days : 0);
   container.innerHTML = Array.from({ length: days }, (_, offset) => {
     const day = offset + 1;
     const dayNumber = getPlanDayNumber(2027, monthIndex + 1, day);
     const reference = chapterAt(dayNumber);
-    const available = isTestAccess(email) || day <= todayDay;
+    const available = isTestAccess(email) || (monthAvailable && day <= todayDay);
     const isToday = day === todayDay;
     const href = `day.html?m=${monthIndex}&d=${day}`;
-    return `<a class="day-row ${available ? 'day-open' : 'day-locked'}" href="${available ? href : '#'}" ${available ? '' : 'aria-disabled="true" tabindex="-1"'}><span class="day-number">${String(day).padStart(2, '0')}</span><span class="day-detail"><b>${month} ${day}</b><small>${reference}</small></span><span class="day-status">${available ? (isToday ? 'Today · Read →' : 'Available →') : 'Locked'}</span></a>`;
+    return `<a class="day-row ${available ? 'day-open' : 'day-locked'}" href="${available ? href : '#'}" ${available ? '' : 'aria-disabled="true" tabindex="-1"'}><span class="day-number">${String(day).padStart(2, '0')}</span><span class="day-detail"><b>${month} ${day}</b><small>${reference}</small></span><span class="day-status">${available ? (isToday ? 'Today · Read →' : 'Available →') : '🔒 Locked'}</span></a>`;
   }).join('');
 }
 
