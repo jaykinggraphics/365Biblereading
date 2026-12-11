@@ -48,3 +48,5 @@ body.photo-modal-open{overflow:hidden}
 :root[data-theme="dark"] .photo-preview-view img{background:var(--bg);border-color:var(--line)}
 :root[data-theme="dark"] .photo-crop-window{background:var(--blue-pale);border-color:var(--line)}
 @media(max-width:520px){.photo-dialog{padding:20px 16px;border-radius:16px}.photo-choice-actions{gap:9px}.photo-editor-actions{gap:8px}}
+
+.profile-change-photo{display:inline-flex;width:max-content;cursor:pointer;align-items:center;justify-content:center;border-radius:10px}
