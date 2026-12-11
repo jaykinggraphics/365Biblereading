@@ -1,4 +1,4 @@
-import { MONTHS, MONTH_STYLES, chapterAt, rangeForMonth, getPlanDayNumber, getLagosDate, getAvailableMonthIndex, isMonthAvailable } from '../bible/reading-plan.js';
+import { MONTHS, MONTH_STYLES, chapterAt, rangeForMonth, getPlanDayNumber, getLagosDate, getAvailableMonthIndex, isMonthAvailable, isTestAccess } from '../bible/reading-plan.js';
 import { getSupabase } from '../supabase.js';
 import { toast, friendlyAuthError } from '../helpers.js';
 
@@ -69,7 +69,7 @@ function renderMonths(email) {
     return `<a class="month-row ${available ? 'available' : 'locked'}" style="--month-gradient:linear-gradient(105deg,${MONTH_STYLES[index]})" href="${available ? monthHref(index) : '#'}" data-month="${index}" ${available ? '' : 'aria-disabled="true" tabindex="-1"'}><div class="month-row-main"><div class="month-title-line"><h2>${month}</h2><span class="month-status">${status}</span></div><p>${rangeForMonth(index)}</p></div><span class="month-chevron" aria-hidden="true">›</span></a>`;
   }).join('');
 }
-function renderDays() {
+function renderDays(email = '') {
   const params = new URLSearchParams(window.location.search);
   const raw = Number(params.get('m') ?? 0);
   const monthIndex = Number.isInteger(raw) ? Math.max(0, Math.min(11, raw)) : 0;
@@ -87,7 +87,7 @@ function renderDays() {
     const day = offset + 1;
     const dayNumber = getPlanDayNumber(2027, monthIndex + 1, day);
     const reference = chapterAt(dayNumber);
-    const available = day <= todayDay;
+    const available = isTestAccess(email) || day <= todayDay;
     const isToday = day === todayDay;
     const href = `day.html?m=${monthIndex}&d=${day}`;
     return `<a class="day-row ${available ? 'day-open' : 'day-locked'}" href="${available ? href : '#'}" ${available ? '' : 'aria-disabled="true" tabindex="-1"'}><span class="day-number">${String(day).padStart(2, '0')}</span><span class="day-detail"><b>${month} ${day}</b><small>${reference}</small></span><span class="day-status">${available ? (isToday ? 'Today · Read →' : 'Available →') : 'Locked'}</span></a>`;
@@ -104,7 +104,7 @@ async function init() {
       return;
     }
     if (page === 'study') renderMonths(data.user.email || '');
-    if (page === 'month') renderDays();
+    if (page === 'month') renderDays(data.user.email || '');
   } catch (error) {
     console.error('Reading plan page:', error);
     toast(friendlyAuthError(error));
