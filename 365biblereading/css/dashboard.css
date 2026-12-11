@@ -2010,3 +2010,64 @@ html[data-theme="dark"] .attendance-link-button {
     margin-left: 45px;
   }
 }
+
+
+/* =========================================
+   SHARED BOTTOM NAVIGATION — TABLET / DESKTOP
+   Keep the same Home, Study, Plus, Notes and
+   Community navigation visible on every screen.
+   ========================================= */
+@media (min-width: 701px) {
+  .bottom-nav {
+    position: fixed;
+    z-index: 997;
+    left: 50%;
+    right: auto;
+    bottom: 18px;
+    width: min(620px, calc(100vw - 300px));
+    min-height: 76px;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    gap: 8px;
+    padding: 9px 18px;
+    transform: translateX(-50%);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: var(--surface);
+    box-shadow: 0 10px 34px rgba(40,20,8,.14);
+  }
+
+  .bottom-nav-link {
+    min-height: 56px;
+    padding: 5px 9px;
+  }
+
+  .bottom-nav-link span {
+    font-size: 11px;
+  }
+
+  .bottom-plus {
+    margin: 0 8px;
+  }
+
+  .main {
+    padding-bottom: 125px;
+  }
+
+  .quick-actions-menu {
+    bottom: 108px;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 900px) {
+  .bottom-nav {
+    width: min(570px, calc(100vw - 245px));
+    gap: 3px;
+    padding-inline: 10px;
+  }
+
+  .bottom-nav-link {
+    padding-inline: 5px;
+  }
+}
