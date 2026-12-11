@@ -219,27 +219,25 @@
 
           <!-- WEEKLY CONSISTENCY -->
           <section class="card consistency">
-            <div class="section-heading">
-              <h2>Your consistency</h2>
-              <span class="soft-tag">This week</span>
+            <div class="consistency-head">
+              <div class="consistency-title">
+                <h2>Reading consistency</h2>
+                <p>Keep showing up in the Word.</p>
+              </div>
+              <div class="consistency-streak" aria-label="Current attendance streak">
+                <span class="consistency-flame" aria-hidden="true">🔥</span>
+                <div>
+                  <strong id="dashboardStreakLarge">0</strong>
+                  <small>day streak</small>
+                </div>
+              </div>
             </div>
-
-            <strong class="streak-number" id="dashboardStreakLarge">
-              0 <small>day streak</small>
-            </strong>
-
-            <p id="dashboardWeekMessage">
-              Your attendance history will build here.
-            </p>
-
-            <div class="week" id="dashboardWeek">
-              <span data-week-day="1">M</span>
-              <span data-week-day="2">T</span>
-              <span data-week-day="3">W</span>
-              <span data-week-day="4">T</span>
-              <span data-week-day="5">F</span>
-              <span data-week-day="6">S</span>
-              <span data-week-day="0">S</span>
+            <div class="week" id="dashboardWeek" aria-label="This week's reading attendance">
+              <span data-week-day="1">MON</span><span data-week-day="2">TUE</span><span data-week-day="3">WED</span><span data-week-day="4">THU</span><span data-week-day="5">FRI</span><span data-week-day="6">SAT</span><span data-week-day="0">SUN</span>
+            </div>
+            <div class="consistency-footer">
+              <p id="dashboardWeekMessage">0 of 7 reading days completed</p>
+              <span>Keep going!</span>
             </div>
           </section>
 
