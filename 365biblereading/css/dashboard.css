@@ -1877,3 +1877,15 @@ html[data-theme="dark"] .attendance-link-button {
 .consistency .week .week-day .week-date {
   border-radius: 7px;
 }
+
+
+/* Match the consistency panel's outer corners to the other dashboard cards. */
+.card.consistency {
+  border-radius: 19px;
+}
+
+@media (max-width: 767px) {
+  .card.consistency {
+    border-radius: 16px;
+  }
+}
