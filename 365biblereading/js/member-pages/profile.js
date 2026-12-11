@@ -5,6 +5,7 @@ const $ = id => document.getElementById(id);
 let currentUser = null;
 let currentAvatarUrl = '';
 let selectedPhoto = null;
+let originalProfile = { firstName: '', lastName: '', username: '', avatarUrl: '' };
 
 function setMessage(message, type = '') {
   const el = $('profileMessage');
@@ -96,7 +97,14 @@ async function loadProfile() {
   $('profileFirstName').value = firstName;
   $('profileLastName').value = lastName;
   $('profileUsername').value = data?.username || meta.username || '';
-  paintAvatar(data?.avatar_url || meta.avatar_url || '');
+  const avatarUrl = data?.avatar_url || meta.avatar_url || '';
+  originalProfile = {
+    firstName: firstName.trim(),
+    lastName: lastName.trim(),
+    username: $('profileUsername').value.trim(),
+    avatarUrl
+  };
+  paintAvatar(avatarUrl);
 }
 
 async function saveProfile(event) {
@@ -105,6 +113,16 @@ async function saveProfile(event) {
   const firstName = $('profileFirstName').value.trim();
   const lastName = $('profileLastName').value.trim();
   const username = $('profileUsername').value.trim();
+  const hasProfileChanges = firstName !== originalProfile.firstName ||
+    lastName !== originalProfile.lastName ||
+    username !== originalProfile.username ||
+    Boolean(selectedPhoto);
+  if (!hasProfileChanges) {
+    window.alert(originalProfile.avatarUrl
+      ? "You haven't made any changes to save."
+      : "You have not added a profile picture yet. Please choose a profile picture.");
+    return;
+  }
   if (!firstName || !lastName || username.length < 3 || username.length > 30 || !/^[A-Za-z0-9._@-]+$/.test(username)) {
     setMessage('Enter your first name, last name and a valid username (3–30 characters).', 'error');
     return;
@@ -137,6 +155,7 @@ async function saveProfile(event) {
     const { error } = await sb.from('profiles').upsert(payload, { onConflict: 'id' });
     if (error) throw error;
     currentAvatarUrl = avatarUrl;
+    originalProfile = { firstName, lastName, username, avatarUrl };
     selectedPhoto = null;
     $('profilePicture').value = '';
     setMessage('Your profile has been updated.', 'success');
@@ -182,7 +201,7 @@ function setupPhotoPicker() {
   avatar?.addEventListener('click', openModal);
   $('previewCurrentPhoto')?.addEventListener('click', () => {
     if (!currentAvatarUrl) {
-      setMessage('You have not added a profile picture yet. Choose Change profile picture to add one.');
+      window.alert('You have not added a profile picture yet. Please choose Change profile picture to add one.');
       return;
     }
     $('currentPhotoPreview').src = currentAvatarUrl;
