@@ -649,7 +649,7 @@ html[data-theme="dark"] .attendance-link-button {
    ========================================= */
 
 .consistency {
-  background: linear-gradient(145deg, var(--blue-pale), var(--surface));
+  background: var(--surface);
 }
 
 .streak-number {
@@ -1311,7 +1311,7 @@ html[data-theme="dark"] .attendance-link-button {
 }
 
 :root[data-theme="dark"] .consistency {
-  background: linear-gradient(145deg, var(--blue-pale), var(--surface));
+  background: var(--surface);
 }
 
 :root[data-theme="dark"] .theme-toggle {
@@ -1879,9 +1879,13 @@ html[data-theme="dark"] .attendance-link-button {
 }
 
 
-/* Match the consistency panel's outer corners to the other dashboard cards. */
+/* Reading consistency uses the exact same card surface and shape as every dashboard card. */
 .card.consistency {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
   border-radius: 19px;
+  box-shadow: var(--shadow);
 }
 
 @media (max-width: 767px) {
