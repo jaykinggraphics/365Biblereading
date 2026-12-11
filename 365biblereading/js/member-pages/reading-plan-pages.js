@@ -1,4 +1,4 @@
-import { MONTHS, MONTH_STYLES, chapterAt, rangeForMonth, getPlanDayNumber, getLagosDate, getAvailableMonthIndex, isMonthAvailable, isTestAccess } from '../bible/reading-plan.js';
+import { MONTHS, MONTH_STYLES, chapterAt, rangeForMonth, getPlanDayNumber, getLagosDate, isMonthAvailable, isTestAccess } from '../bible/reading-plan.js';
 import { getSupabase } from '../supabase.js';
 import { toast, friendlyAuthError } from '../helpers.js';
 
