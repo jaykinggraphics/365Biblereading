@@ -32,7 +32,7 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
               </button>
               <div class="profile-avatar-actions">
-                <label class="secondary-btn" for="profilePicture" class="secondary-btn profile-change-photo">Change photo</label>
+                <label class="profile-change-photo" for="profilePicture">Change photo</label>
                 <input id="profilePicture" type="file" accept="image/*" hidden>
                 <p>JPG, PNG or WEBP. Maximum size: 8 MB.</p>
               </div>
@@ -99,6 +99,14 @@
         </div>
       </section>
     </div>
-  <script type="module" src="../js/member-pages/profile.js?v=20261212-session-fix"></script>
+  <div class="profile-notice" id="profileNotice" hidden>
+    <div class="profile-notice-backdrop" data-profile-notice-close></div>
+    <section class="profile-notice-card" role="alertdialog" aria-modal="true" aria-labelledby="profileNoticeText">
+      <div class="profile-notice-mark" aria-hidden="true">!</div>
+      <p id="profileNoticeText"></p>
+      <button id="profileNoticeClose" type="button">OK</button>
+    </section>
+  </div>
+  <script type="module" src="../js/member-pages/profile.js?v=20261212-brand-actions"></script>
 </body>
 </html>
