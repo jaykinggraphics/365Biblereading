@@ -283,6 +283,7 @@ async function saveUserProfile(
       {
         id: user.id,
         age,
+        phone_number: pendingProfile?.phone_number || user.user_metadata?.phone_number || null,
         updated_at: new Date().toISOString()
       },
       {
