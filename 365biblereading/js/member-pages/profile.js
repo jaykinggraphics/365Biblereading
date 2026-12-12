@@ -366,14 +366,15 @@ function setupPhotoPicker() {
   $('resetPhotoCrop')?.addEventListener('click', resetCrop);
   $('cancelPhotoCrop')?.addEventListener('click', () => { picker.value = ''; closeModal(); });
 
-  function pointerPosition(event) {
+  function cropPoint(clientX, clientY) {
     const rect = cropWindow.getBoundingClientRect();
-    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    return { x: clientX - rect.left, y: clientY - rect.top };
   }
-  function beginPinch() {
-    const points = [...activePointers.values()];
-    if (points.length < 2 || !sourceImage) return;
-    const a = points[0], b = points[1];
+  function startDrag(point) {
+    drag = { x: point.x, y: point.y, left: imageLeft, top: imageTop };
+    pinch = null;
+  }
+  function startPinch(a, b) {
     pinch = {
       distance: Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)),
       center: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
@@ -383,78 +384,140 @@ function setupPhotoPicker() {
     };
     drag = null;
   }
+  function moveDrag(point) {
+    if (!drag) return;
+    const bounded = keepImageInFrame(
+      drag.left + point.x - drag.x,
+      drag.top + point.y - drag.y
+    );
+    imageLeft = bounded.left;
+    imageTop = bounded.top;
+    drawEditor();
+  }
+  function movePinch(a, b) {
+    if (!pinch) return;
+    const center = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const distance = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
+    const minZoom = Number(zoom.min) || 1;
+    const maxZoom = Number(zoom.max) || 3;
+    const nextZoom = Math.max(minZoom, Math.min(maxZoom, pinch.zoom * distance / pinch.distance));
+    const ratio = nextZoom / pinch.zoom;
+    const nextLeft = center.x - (pinch.center.x - pinch.left) * ratio;
+    const nextTop = center.y - (pinch.center.y - pinch.top) * ratio;
+    zoomValue = nextZoom;
+    zoom.value = String(nextZoom);
+    const bounded = keepImageInFrame(nextLeft, nextTop, nextZoom);
+    imageLeft = bounded.left;
+    imageTop = bounded.top;
+    drawEditor();
+  }
+
+  // Desktop uses mouse pointers. Mobile uses native touch events below so
+  // one-finger movement and two-finger pinch are handled without pointer-capture
+  // cancellation interrupting a drag on iOS or Android.
   cropWindow?.addEventListener('pointerdown', event => {
-    if (!sourceImage || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    if (!sourceImage || event.pointerType === 'touch' || event.button !== 0) return;
     event.preventDefault();
     try { cropWindow.setPointerCapture(event.pointerId); } catch (_) {}
-    const point = pointerPosition(event);
+    const point = cropPoint(event.clientX, event.clientY);
     activePointers.set(event.pointerId, point);
-    if (activePointers.size >= 2) {
-      beginPinch();
-    } else {
-      drag = { x: point.x, y: point.y, left: imageLeft, top: imageTop };
-    }
+    startDrag(point);
   });
   cropWindow?.addEventListener('pointermove', event => {
-    if (!activePointers.has(event.pointerId) || !sourceImage) return;
+    if (event.pointerType === 'touch' || !activePointers.has(event.pointerId) || !sourceImage) return;
     event.preventDefault();
-    const point = pointerPosition(event);
-    activePointers.set(event.pointerId, point);
-    if (activePointers.size >= 2) {
-      if (!pinch) beginPinch();
-      if (!pinch) return;
-      const points = [...activePointers.values()];
-      const a = points[0], b = points[1];
-      const center = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-      const distance = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
+    moveDrag(cropPoint(event.clientX, event.clientY));
+  });
+  function endMousePointer(event) {
+    if (!activePointers.has(event.pointerId)) return;
+    activePointers.delete(event.pointerId);
+    drag = null;
+    try {
+      if (cropWindow.hasPointerCapture(event.pointerId)) cropWindow.releasePointerCapture(event.pointerId);
+    } catch (_) {}
+  }
+  cropWindow?.addEventListener('pointerup', endMousePointer);
+  cropWindow?.addEventListener('pointercancel', endMousePointer);
+
+  let touchDrag = null;
+  let touchPinch = null;
+  function touchPoints(touches) {
+    return Array.from(touches, touch => cropPoint(touch.clientX, touch.clientY));
+  }
+  cropWindow?.addEventListener('touchstart', event => {
+    if (!sourceImage) return;
+    event.preventDefault();
+    const points = touchPoints(event.touches);
+    if (points.length >= 2) {
+      touchPinch = {
+        distance: Math.max(1, Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y)),
+        center: { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 },
+        zoom: zoomValue,
+        left: imageLeft,
+        top: imageTop
+      };
+      touchDrag = null;
+    } else if (points.length === 1) {
+      touchDrag = { x: points[0].x, y: points[0].y, left: imageLeft, top: imageTop };
+      touchPinch = null;
+    }
+  }, { passive: false });
+  cropWindow?.addEventListener('touchmove', event => {
+    if (!sourceImage) return;
+    event.preventDefault();
+    const points = touchPoints(event.touches);
+    if (points.length >= 2 && touchPinch) {
+      const center = { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 };
+      const distance = Math.max(1, Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y));
       const minZoom = Number(zoom.min) || 1;
       const maxZoom = Number(zoom.max) || 3;
-      const nextZoom = Math.max(minZoom, Math.min(maxZoom, pinch.zoom * distance / pinch.distance));
-      const ratio = nextZoom / pinch.zoom;
-      const nextLeft = center.x - (pinch.center.x - pinch.left) * ratio;
-      const nextTop = center.y - (pinch.center.y - pinch.top) * ratio;
+      const nextZoom = Math.max(minZoom, Math.min(maxZoom, touchPinch.zoom * distance / touchPinch.distance));
+      const ratio = nextZoom / touchPinch.zoom;
+      const nextLeft = center.x - (touchPinch.center.x - touchPinch.left) * ratio;
+      const nextTop = center.y - (touchPinch.center.y - touchPinch.top) * ratio;
       zoomValue = nextZoom;
       zoom.value = String(nextZoom);
       const bounded = keepImageInFrame(nextLeft, nextTop, nextZoom);
       imageLeft = bounded.left;
       imageTop = bounded.top;
       drawEditor();
-    } else if (drag) {
+    } else if (points.length === 1 && touchDrag) {
+      const point = points[0];
       const bounded = keepImageInFrame(
-        drag.left + point.x - drag.x,
-        drag.top + point.y - drag.y
+        touchDrag.left + point.x - touchDrag.x,
+        touchDrag.top + point.y - touchDrag.y
       );
       imageLeft = bounded.left;
       imageTop = bounded.top;
       drawEditor();
     }
-  });
-  function endPointer(event) {
-    if (!activePointers.has(event.pointerId)) return;
-    activePointers.delete(event.pointerId);
-    if (activePointers.size >= 2) {
-      beginPinch();
-    } else if (activePointers.size === 1) {
-      const [id, point] = [...activePointers.entries()][0];
-      drag = { x: point.x, y: point.y, left: imageLeft, top: imageTop };
-      pinch = null;
+  }, { passive: false });
+  function endTouch(event) {
+    if (!event.touches.length) {
+      touchDrag = null;
+      touchPinch = null;
+      return;
+    }
+    const points = touchPoints(event.touches);
+    if (points.length >= 2) {
+      touchPinch = {
+        distance: Math.max(1, Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y)),
+        center: { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 },
+        zoom: zoomValue,
+        left: imageLeft,
+        top: imageTop
+      };
+      touchDrag = null;
     } else {
-      drag = null;
-      pinch = null;
+      touchDrag = { x: points[0].x, y: points[0].y, left: imageLeft, top: imageTop };
+      touchPinch = null;
     }
-    try {
-      if (cropWindow.hasPointerCapture(event.pointerId)) cropWindow.releasePointerCapture(event.pointerId);
-    } catch (_) {}
   }
-  cropWindow?.addEventListener('pointerup', endPointer);
-  cropWindow?.addEventListener('pointercancel', endPointer);
-  cropWindow?.addEventListener('lostpointercapture', event => {
-    if (activePointers.has(event.pointerId)) {
-      activePointers.delete(event.pointerId);
-      drag = null;
-      pinch = null;
-    }
-  });
+  cropWindow?.addEventListener('touchend', endTouch, { passive: false });
+  cropWindow?.addEventListener('touchcancel', () => {
+    touchDrag = null;
+    touchPinch = null;
+  }, { passive: false });
 
   $('applyPhotoCrop')?.addEventListener('click', () => {
     if (!sourceImage) return;
