@@ -7,7 +7,7 @@
   <title>My Profile — Daily Word</title>
   <link rel="icon" href="../assets/Logo%20Extension.png">
   <link rel="stylesheet" href="../css/dashboard.css?v=20261212-profile-repair">
-  <link rel="stylesheet" href="../css/profile.css?v=20261212-desktop-field-alignment">
+  <link rel="stylesheet" href="../css/profile.css?v=20261212-username-locked-error-x">
 </head>
 <body data-page="profile">
   <div class="app-layout">
@@ -40,7 +40,7 @@
             <div class="profile-fields">
               <div class="profile-field"><label for="profileFirstName">First name</label><input id="profileFirstName" name="first_name" autocomplete="given-name" required></div>
               <div class="profile-field"><label for="profileLastName">Last name</label><input id="profileLastName" name="last_name" autocomplete="family-name" required></div>
-              <div class="profile-field"><label for="profileUsername">Username</label><input id="profileUsername" name="username" autocomplete="username" minlength="3" maxlength="30" required><small class="profile-field-hint">(Contact your admin if you want to change your username)</small></div>
+              <div class="profile-field"><label for="profileUsername">Username</label><input id="profileUsername" name="username" autocomplete="username" minlength="3" maxlength="30" readonly disabled aria-disabled="true" required><small class="profile-field-hint">(Contact your admin if you want to change your username)</small></div>
               <div class="profile-field"><label for="profileEmail">Email address</label><input id="profileEmail" type="email" readonly disabled aria-disabled="true"></div>
             </div>
             <div class="profile-form-actions">
@@ -107,6 +107,6 @@
       <button id="profileNoticeClose" type="button">OK</button>
     </section>
   </div>
-  <script type="module" src="../js/member-pages/profile.js?v=20261212-profile-details-fix"></script>
+  <script type="module" src="../js/member-pages/profile.js?v=20261212-username-locked-error-x"></script>
 </body>
 </html>
