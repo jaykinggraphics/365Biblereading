@@ -244,19 +244,17 @@ body.profile-notice-open { overflow: hidden; }
     align-content: start;
     min-height: 0;
   }
-  .profile-field-hint {
-    min-height: 14px;
-    margin-top: 0;
-    line-height: 14px;
+  .profile-field label {
+    min-height: 16px;
+    line-height: 16px;
   }
   .profile-field input {
     box-sizing: border-box;
     height: 46px;
   }
-  .profile-field:has(#profileEmail) {
-    padding-top: 21px;
-  }
-  .profile-field:has(#profileEmail) label {
-    margin-bottom: 0;
+  .profile-field-hint {
+    min-height: 0;
+    margin-top: 0;
+    line-height: 14px;
   }
 }
