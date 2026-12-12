@@ -2109,3 +2109,60 @@ html[data-theme="dark"] .attendance-link-button {
     height: 44px;
   }
 }
+
+
+/* Community reflection author row: clear spacing, username label and aligned fallback icon. */
+.community-card .dashboard-reflection-author-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.community-card .dashboard-reflection-avatar-fallback {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  line-height: 1;
+  overflow: hidden;
+}
+
+.community-card .dashboard-reflection-avatar-fallback svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  flex: 0 0 17px;
+}
+
+.community-card .dashboard-reflection-author-details {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  min-width: 0;
+}
+
+.community-card .dashboard-reflection-author-details b {
+  display: inline-flex;
+  align-items: center;
+  min-height: 27px;
+  max-width: 100%;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--blue-pale);
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.community-card .dashboard-reflection-author-details time {
+  display: inline-block;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.3;
+}
