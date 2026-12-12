@@ -84,14 +84,7 @@ function initializePasswordToggle() {
   toggleButton.addEventListener('click', () => {
     const isPassword = passwordInput.type === 'password';
 
-    passwordInput.type = isPassword ? 'text' : 'password';
-
-    // Match the simple eye symbol used on the registration page.
-    if (eyeIcon) {
-      eyeIcon.textContent = '◉';
-    }
-
-    toggleButton.setAttribute(
+    passwordInput.type = isPassword ? 'text' : 'password';toggleButton.setAttribute(
       'aria-label',
       isPassword ? 'Hide password' : 'Show password'
     );
