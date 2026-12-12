@@ -282,7 +282,29 @@ button {
 }
 
 :root[data-theme="dark"] .auth-recovery-links a:hover {
-  color: #c8f5e4;
+  color: #a8e6cf;
+}
+
+/* Login button hover and touch feedback */
+#authSubmit {
+  transition: background-color .2s ease, filter .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+
+#authSubmit:hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(65, 35, 15, .18);
+}
+
+#authSubmit:active {
+  filter: brightness(.96);
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+#authSubmit:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
 }
 
 /* Login button */
