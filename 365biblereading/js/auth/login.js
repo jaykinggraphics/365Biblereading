@@ -63,14 +63,17 @@ function initializePasswordToggle() {
 
     passwordInput.type = isPassword ? 'text' : 'password';
 
+    // Match the simple eye symbol used on the registration page.
     if (eyeIcon) {
-      eyeIcon.textContent = isPassword ? '🙈' : '👁';
+      eyeIcon.textContent = '◉';
     }
 
     toggleButton.setAttribute(
       'aria-label',
       isPassword ? 'Hide password' : 'Show password'
     );
+
+    toggleButton.setAttribute('aria-pressed', String(isPassword));
   });
 }
 
