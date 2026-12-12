@@ -2182,33 +2182,36 @@ html[data-theme="dark"] .attendance-link-button {
 }
 
 
-/* Community reflection Like and Share controls — Daily Word brand styling. */
+/* Compact reflection actions, aligned with the reference and reflection text. */
 .community-card .dashboard-reflection-actions {
   display: flex;
   align-items: center;
-  gap: 9px;
-  margin: 12px 0 0 42px;
+  gap: 7px;
+  margin: 9px 0 0 42px;
 }
 .community-card .dashboard-reflection-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 6px 12px;
+  gap: 5px;
+  min-height: 27px;
+  padding: 3px 9px;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 20px;
   background: var(--blue-pale);
   color: var(--blue);
   font: inherit;
-  font-size: 12px;
-  font-weight: 750;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
   cursor: pointer;
   transition: background .18s ease, border-color .18s ease, color .18s ease;
 }
 .community-card .dashboard-reflection-action svg {
-  width: 15px;
-  height: 15px;
+  display: block;
+  width: 13px;
+  height: 13px;
+  flex: 0 0 13px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
@@ -2228,5 +2231,11 @@ html[data-theme="dark"] .attendance-link-button {
 @media (max-width: 420px) {
   .community-card .dashboard-reflection-actions {
     margin-left: 40px;
+    gap: 6px;
+  }
+  .community-card .dashboard-reflection-action {
+    min-height: 26px;
+    padding: 3px 8px;
+    font-size: 10.5px;
   }
 }
