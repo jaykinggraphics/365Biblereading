@@ -251,7 +251,7 @@ function setupPhotoPicker() {
   let sourceImage = null;
   let baseScale = 1;
   let zoomValue = 1.15;
-  let panX = 0, panY = 0;
+  let imageLeft = 0, imageTop = 0;
   let drag = null;
   let editorObjectUrl = '';
   const activePointers = new Map();
@@ -285,29 +285,40 @@ function setupPhotoPicker() {
   modal?.querySelectorAll('[data-photo-close]').forEach(el => el.addEventListener('click', closeModal));
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && !modal.hidden) closeModal(); });
 
-  function cropBounds(renderedSize, viewSize) {
-    const excess = Math.max(0, renderedSize - viewSize);
-    return { min: -excess / 2, max: excess / 2 };
+  function imageMetrics(level = zoomValue) {
+    const size = cropWindow.clientWidth;
+    baseScale = Math.max(size / sourceImage.naturalWidth, size / sourceImage.naturalHeight);
+    const scale = baseScale * level;
+    return {
+      size,
+      width: sourceImage.naturalWidth * scale,
+      height: sourceImage.naturalHeight * scale
+    };
+  }
+  function keepImageInFrame(left, top, level = zoomValue) {
+    const { size, width, height } = imageMetrics(level);
+    return {
+      left: Math.max(size - width, Math.min(0, left)),
+      top: Math.max(size - height, Math.min(0, top))
+    };
   }
   function drawEditor() {
     if (!sourceImage) return;
-    const size = cropWindow.clientWidth;
-    const width = sourceImage.naturalWidth, height = sourceImage.naturalHeight;
-    baseScale = Math.max(size / width, size / height);
-    const scale = baseScale * zoomValue;
-    const renderedWidth = width * scale, renderedHeight = height * scale;
-    const boundsX = cropBounds(renderedWidth, size);
-    const boundsY = cropBounds(renderedHeight, size);
-    panX = Math.max(boundsX.min, Math.min(boundsX.max, panX));
-    panY = Math.max(boundsY.min, Math.min(boundsY.max, panY));
-    editorImage.style.width = renderedWidth + 'px';
-    editorImage.style.height = renderedHeight + 'px';
-    editorImage.style.left = ((size - renderedWidth) / 2 + panX) + 'px';
-    editorImage.style.top = ((size - renderedHeight) / 2 + panY) + 'px';
+    const { width, height } = imageMetrics();
+    const bounded = keepImageInFrame(imageLeft, imageTop);
+    imageLeft = bounded.left;
+    imageTop = bounded.top;
+    editorImage.style.width = width + 'px';
+    editorImage.style.height = height + 'px';
+    editorImage.style.left = imageLeft + 'px';
+    editorImage.style.top = imageTop + 'px';
   }
   function resetCrop() {
-    zoomValue = 1.15; panX = 0; panY = 0;
+    zoomValue = 1.15;
     zoom.value = '1.15';
+    const { size, width, height } = imageMetrics();
+    imageLeft = (size - width) / 2;
+    imageTop = (size - height) / 2;
     drawEditor();
   }
   function openEditor(file) {
@@ -341,15 +352,15 @@ function setupPhotoPicker() {
   zoom?.addEventListener('input', () => {
     if (!sourceImage) return;
     const previous = zoomValue;
-    zoomValue = Number(zoom.value);
+    const next = Number(zoom.value);
     const size = cropWindow.clientWidth;
-    const oldScale = baseScale * previous, newScale = baseScale * zoomValue;
-    const oldW = sourceImage.naturalWidth * oldScale, oldH = sourceImage.naturalHeight * oldScale;
-    const oldX = (size - oldW) / 2 + panX, oldY = (size - oldH) / 2 + panY;
-    const ratio = newScale / oldScale;
-    const newW = sourceImage.naturalWidth * newScale, newH = sourceImage.naturalHeight * newScale;
-    panX = (size / 2 - (size / 2 - oldX) * ratio) - (size - newW) / 2;
-    panY = (size / 2 - (size / 2 - oldY) * ratio) - (size - newH) / 2;
+    const ratio = next / previous;
+    imageLeft = size / 2 - (size / 2 - imageLeft) * ratio;
+    imageTop = size / 2 - (size / 2 - imageTop) * ratio;
+    zoomValue = next;
+    const bounded = keepImageInFrame(imageLeft, imageTop, zoomValue);
+    imageLeft = bounded.left;
+    imageTop = bounded.top;
     drawEditor();
   });
   $('resetPhotoCrop')?.addEventListener('click', resetCrop);
@@ -359,32 +370,16 @@ function setupPhotoPicker() {
     const rect = cropWindow.getBoundingClientRect();
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
   }
-  function clampPan(x, y, zoom = zoomValue) {
-    const size = cropWindow.clientWidth;
-    const width = sourceImage.naturalWidth * baseScale * zoom;
-    const height = sourceImage.naturalHeight * baseScale * zoom;
-    const maxX = Math.max(0, (width - size) / 2);
-    const maxY = Math.max(0, (height - size) / 2);
-    return {
-      x: Math.max(-maxX, Math.min(maxX, x)),
-      y: Math.max(-maxY, Math.min(maxY, y))
-    };
-  }
   function beginPinch() {
     const points = [...activePointers.values()];
     if (points.length < 2 || !sourceImage) return;
     const a = points[0], b = points[1];
-    const center = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-    const distance = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
-    const size = cropWindow.clientWidth;
-    const width = sourceImage.naturalWidth * baseScale * zoomValue;
-    const height = sourceImage.naturalHeight * baseScale * zoomValue;
     pinch = {
-      distance,
-      center,
+      distance: Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)),
+      center: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
       zoom: zoomValue,
-      left: (size - width) / 2 + panX,
-      top: (size - height) / 2 + panY
+      left: imageLeft,
+      top: imageTop
     };
     drag = null;
   }
@@ -392,12 +387,12 @@ function setupPhotoPicker() {
     if (!sourceImage || (event.pointerType === 'mouse' && event.button !== 0)) return;
     event.preventDefault();
     try { cropWindow.setPointerCapture(event.pointerId); } catch (_) {}
-    activePointers.set(event.pointerId, pointerPosition(event));
+    const point = pointerPosition(event);
+    activePointers.set(event.pointerId, point);
     if (activePointers.size >= 2) {
       beginPinch();
     } else {
-      const point = pointerPosition(event);
-      drag = { x: point.x, y: point.y, panX, panY };
+      drag = { x: point.x, y: point.y, left: imageLeft, top: imageTop };
     }
   });
   cropWindow?.addEventListener('pointermove', event => {
@@ -416,28 +411,21 @@ function setupPhotoPicker() {
       const maxZoom = Number(zoom.max) || 3;
       const nextZoom = Math.max(minZoom, Math.min(maxZoom, pinch.zoom * distance / pinch.distance));
       const ratio = nextZoom / pinch.zoom;
-      const size = cropWindow.clientWidth;
-      const nextWidth = sourceImage.naturalWidth * baseScale * nextZoom;
-      const nextHeight = sourceImage.naturalHeight * baseScale * nextZoom;
       const nextLeft = center.x - (pinch.center.x - pinch.left) * ratio;
       const nextTop = center.y - (pinch.center.y - pinch.top) * ratio;
-      const bounded = clampPan(
-        nextLeft - (size - nextWidth) / 2,
-        nextTop - (size - nextHeight) / 2,
-        nextZoom
-      );
       zoomValue = nextZoom;
       zoom.value = String(nextZoom);
-      panX = bounded.x;
-      panY = bounded.y;
+      const bounded = keepImageInFrame(nextLeft, nextTop, nextZoom);
+      imageLeft = bounded.left;
+      imageTop = bounded.top;
       drawEditor();
     } else if (drag) {
-      const bounded = clampPan(
-        drag.panX + point.x - drag.x,
-        drag.panY + point.y - drag.y
+      const bounded = keepImageInFrame(
+        drag.left + point.x - drag.x,
+        drag.top + point.y - drag.y
       );
-      panX = bounded.x;
-      panY = bounded.y;
+      imageLeft = bounded.left;
+      imageTop = bounded.top;
       drawEditor();
     }
   });
@@ -448,16 +436,14 @@ function setupPhotoPicker() {
       beginPinch();
     } else if (activePointers.size === 1) {
       const [id, point] = [...activePointers.entries()][0];
-      drag = { x: point.x, y: point.y, panX, panY };
+      drag = { x: point.x, y: point.y, left: imageLeft, top: imageTop };
       pinch = null;
     } else {
       drag = null;
       pinch = null;
     }
     try {
-      if (cropWindow.hasPointerCapture(event.pointerId)) {
-        cropWindow.releasePointerCapture(event.pointerId);
-      }
+      if (cropWindow.hasPointerCapture(event.pointerId)) cropWindow.releasePointerCapture(event.pointerId);
     } catch (_) {}
   }
   cropWindow?.addEventListener('pointerup', endPointer);
@@ -472,16 +458,19 @@ function setupPhotoPicker() {
 
   $('applyPhotoCrop')?.addEventListener('click', () => {
     if (!sourceImage) return;
-    const size = 600;
-    const viewSize = cropWindow.clientWidth;
-    const scale = Math.max(viewSize / sourceImage.naturalWidth, viewSize / sourceImage.naturalHeight) * zoomValue;
-    const renderedWidth = sourceImage.naturalWidth * scale, renderedHeight = sourceImage.naturalHeight * scale;
-    const x = (viewSize - renderedWidth) / 2 + panX;
-    const y = (viewSize - renderedHeight) / 2 + panY;
+    const outputSize = 600;
+    const { size: viewSize, width: renderedWidth, height: renderedHeight } = imageMetrics();
     const canvas = document.createElement('canvas');
-    canvas.width = size; canvas.height = size;
+    canvas.width = outputSize;
+    canvas.height = outputSize;
     const ctx = canvas.getContext('2d');
-    ctx.drawImage(sourceImage, x * size / viewSize, y * size / viewSize, renderedWidth * size / viewSize, renderedHeight * size / viewSize);
+    ctx.drawImage(
+      sourceImage,
+      imageLeft * outputSize / viewSize,
+      imageTop * outputSize / viewSize,
+      renderedWidth * outputSize / viewSize,
+      renderedHeight * outputSize / viewSize
+    );
     canvas.toBlob(blob => {
       if (!blob) { setMessage('Could not prepare this image. Please try again.', 'error'); return; }
       selectedPhoto = new File([blob], 'profile-picture.jpg', {type:'image/jpeg'});
