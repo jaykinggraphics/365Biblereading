@@ -346,22 +346,28 @@ async function completeProfile(
     String(Date.now())
   );
 
-  showVerifyMessage(
-    'Your account has been verified and your profile has been created successfully. Redirecting...',
-    false
-  );
+  // Show a branded success popup before automatically opening the dashboard.
+  const successModal = document.getElementById('verificationSuccessModal');
+
+  if (successModal) {
+    successModal.hidden = false;
+    successModal.style.display = 'flex';
+  } else {
+    showVerifyMessage(
+      'Your account has been verified successfully. Redirecting to your dashboard...',
+      false
+    );
+  }
 
   setVerifyButtonState(
     button,
     true,
-    'Completed'
+    'Verified'
   );
 
-  setTimeout(() => {
-    window.location.replace(
-      '../pages/dashboard.html'
-    );
-  }, 900);
+  window.setTimeout(() => {
+    window.location.replace('../pages/dashboard.html');
+  }, 2000);
 }
 
 
