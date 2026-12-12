@@ -179,7 +179,7 @@ async function saveProfile(event) {
     selectedPhoto = null;
     $('profilePicture').value = '';
     setMessage('Your profile has been updated.', 'success');
-    toast('Profile saved successfully.');
+    showProfileNotice('Your profile has been updated successfully.');
   } catch (error) {
     console.error('Save profile:', error);
     setMessage(friendlyAuthError(error), 'error');
