@@ -359,17 +359,28 @@ function setupPhotoPicker() {
     const rect = cropWindow.getBoundingClientRect();
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
   }
+  function clampPan(x, y) {
+    const size = cropWindow.clientWidth;
+    const width = sourceImage.naturalWidth * baseScale * zoomValue;
+    const height = sourceImage.naturalHeight * baseScale * zoomValue;
+    const maxX = Math.max(0, (width - size) / 2);
+    const maxY = Math.max(0, (height - size) / 2);
+    return {
+      x: Math.max(-maxX, Math.min(maxX, x)),
+      y: Math.max(-maxY, Math.min(maxY, y))
+    };
+  }
   function beginPinch() {
     const points = [...activePointers.values()];
     if (points.length < 2 || !sourceImage) return;
     const a = points[0], b = points[1];
     const center = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-    const distance = Math.hypot(b.x - a.x, b.y - a.y);
+    const distance = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
     const size = cropWindow.clientWidth;
     const width = sourceImage.naturalWidth * baseScale * zoomValue;
     const height = sourceImage.naturalHeight * baseScale * zoomValue;
     pinch = {
-      distance: Math.max(1, distance),
+      distance,
       center,
       zoom: zoomValue,
       left: (size - width) / 2 + panX,
@@ -378,9 +389,9 @@ function setupPhotoPicker() {
     drag = null;
   }
   cropWindow?.addEventListener('pointerdown', event => {
-    if (!sourceImage) return;
+    if (!sourceImage || (event.pointerType === 'mouse' && event.button !== 0)) return;
     event.preventDefault();
-    cropWindow.setPointerCapture(event.pointerId);
+    try { cropWindow.setPointerCapture(event.pointerId); } catch (_) {}
     activePointers.set(event.pointerId, pointerPosition(event));
     if (activePointers.size >= 2) {
       beginPinch();
@@ -391,33 +402,46 @@ function setupPhotoPicker() {
   });
   cropWindow?.addEventListener('pointermove', event => {
     if (!activePointers.has(event.pointerId) || !sourceImage) return;
+    event.preventDefault();
     const point = pointerPosition(event);
     activePointers.set(event.pointerId, point);
     if (activePointers.size >= 2) {
       if (!pinch) beginPinch();
+      if (!pinch) return;
       const points = [...activePointers.values()];
       const a = points[0], b = points[1];
       const center = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       const distance = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
-      const nextZoom = Math.max(Number(zoom.min) || 1, Math.min(Number(zoom.max) || 3, pinch.zoom * distance / pinch.distance));
+      const minZoom = Number(zoom.min) || 1;
+      const maxZoom = Number(zoom.max) || 3;
+      const nextZoom = Math.max(minZoom, Math.min(maxZoom, pinch.zoom * distance / pinch.distance));
       const ratio = nextZoom / pinch.zoom;
       const size = cropWindow.clientWidth;
-      const oldLeftAtCenter = pinch.left + center.x - pinch.center.x;
-      const oldTopAtCenter = pinch.top + center.y - pinch.center.y;
-      const newWidth = sourceImage.naturalWidth * baseScale * nextZoom;
-      const newHeight = sourceImage.naturalHeight * baseScale * nextZoom;
-      panX = (center.x - (center.x - oldLeftAtCenter) * ratio) - (size - newWidth) / 2;
-      panY = (center.y - (center.y - oldTopAtCenter) * ratio) - (size - newHeight) / 2;
+      const nextWidth = sourceImage.naturalWidth * baseScale * nextZoom;
+      const nextHeight = sourceImage.naturalHeight * baseScale * nextZoom;
+      const nextLeft = center.x - (pinch.center.x - pinch.left) * ratio;
+      const nextTop = center.y - (pinch.center.y - pinch.top) * ratio;
+      const bounded = clampPan(
+        nextLeft - (size - nextWidth) / 2,
+        nextTop - (size - nextHeight) / 2
+      );
       zoomValue = nextZoom;
       zoom.value = String(nextZoom);
+      panX = bounded.x;
+      panY = bounded.y;
       drawEditor();
     } else if (drag) {
-      panX = drag.panX + point.x - drag.x;
-      panY = drag.panY + point.y - drag.y;
+      const bounded = clampPan(
+        drag.panX + point.x - drag.x,
+        drag.panY + point.y - drag.y
+      );
+      panX = bounded.x;
+      panY = bounded.y;
       drawEditor();
     }
   });
   function endPointer(event) {
+    if (!activePointers.has(event.pointerId)) return;
     activePointers.delete(event.pointerId);
     if (activePointers.size >= 2) {
       beginPinch();
@@ -429,9 +453,21 @@ function setupPhotoPicker() {
       drag = null;
       pinch = null;
     }
+    try {
+      if (cropWindow.hasPointerCapture(event.pointerId)) {
+        cropWindow.releasePointerCapture(event.pointerId);
+      }
+    } catch (_) {}
   }
   cropWindow?.addEventListener('pointerup', endPointer);
   cropWindow?.addEventListener('pointercancel', endPointer);
+  cropWindow?.addEventListener('lostpointercapture', event => {
+    if (activePointers.has(event.pointerId)) {
+      activePointers.delete(event.pointerId);
+      drag = null;
+      pinch = null;
+    }
+  });
 
   $('applyPhotoCrop')?.addEventListener('click', () => {
     if (!sourceImage) return;
