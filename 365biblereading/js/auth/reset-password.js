@@ -1,10 +1,71 @@
 import { getSupabase } from '../supabase.js';
-const $=id=>document.getElementById(id);
-function message(id,text,error=true){const el=$(id);if(!el)return;el.hidden=false;el.textContent=text;el.className='auth-message '+(error?'error':'success');}
-function theme(){const t=localStorage.getItem('dw-theme')||'light';document.documentElement.dataset.theme=t;document.querySelectorAll('[data-theme-logo]').forEach(i=>i.src=t==='dark'?'../assets/logo1.png':'../assets/logo2.png');}
-$('themeToggle')?.addEventListener('click',()=>{localStorage.setItem('dw-theme',(localStorage.getItem('dw-theme')||'light')==='dark'?'light':'dark');theme();});theme();
-const sb=await getSupabase();
-const {data:{session}}=await sb.auth.getSession();
-if(location.hash.includes('type=recovery')||session){$('recoveryForm').hidden=true;$('newPasswordForm').hidden=false;$('resetHeading').textContent='Choose a new password';}
-$('recoveryForm')?.addEventListener('submit',async e=>{e.preventDefault();const btn=$('recoverySubmit');btn.disabled=true;btn.textContent='Sending...';try{const email=$('recoveryEmail').value.trim().toLowerCase();const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:new URL('reset-password.html',location.href).href});if(error)throw error;message('recoveryMessage','If an account exists for that email, a password reset link has been sent. Please check your inbox.',false);}catch(err){message('recoveryMessage',err.message||'Unable to send the reset link.');}finally{btn.disabled=false;btn.textContent='Send password reset link';}});
-$('newPasswordForm')?.addEventListener('submit',async e=>{e.preventDefault();const p=$('newPassword').value;const confirm=$('confirmNewPassword').value;if(p.length<6||p!==confirm){message('newPasswordMessage',p!==confirm?'Your passwords do not match.':'Use at least 6 characters.');return;}const btn=$('saveNewPassword');btn.disabled=true;btn.textContent='Updating...';try{const {error}=await sb.auth.updateUser({password:p});if(error)throw error;message('newPasswordMessage','Your password has been changed successfully. You can now log in.',false);setTimeout(()=>location.replace('login.html'),1200);}catch(err){message('newPasswordMessage',err.message||'Unable to update your password.');}finally{btn.disabled=false;btn.textContent='Update password';}});
+
+const $ = id => document.getElementById(id);
+
+function applyTheme() {
+  const theme = localStorage.getItem('dw-theme') || 'light';
+  document.documentElement.dataset.theme = theme;
+  document.querySelectorAll('[data-theme-logo]').forEach(img => {
+    img.src = theme === 'dark' ? '../assets/logo1.png' : '../assets/logo2.png';
+  });
+}
+
+function showError(message) {
+  const el = $('recoveryMessage');
+  el.hidden = false;
+  el.textContent = message;
+  el.className = 'auth-message error';
+}
+
+function openOtpSentModal(email) {
+  $('otpSentText').textContent = `If ${email} is registered with Daily Word, a verification code has been sent to this email address. Enter the code on the next screen.`;
+  $('otpSentModal').hidden = false;
+}
+
+function continueToOtp() {
+  $('otpSentModal').hidden = true;
+  window.location.href = 'verify-otp.html';
+}
+
+$('themeToggle')?.addEventListener('click', () => {
+  const next = (localStorage.getItem('dw-theme') || 'light') === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('dw-theme', next);
+  applyTheme();
+});
+applyTheme();
+
+$('otpSentOk')?.addEventListener('click', continueToOtp);
+$('otpSentModal')?.addEventListener('click', event => {
+  if (event.target.matches('[data-dismiss-otp]')) continueToOtp();
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !$('otpSentModal').hidden) continueToOtp();
+});
+
+const sb = await getSupabase();
+
+$('recoveryForm')?.addEventListener('submit', async event => {
+  event.preventDefault();
+  const email = $('recoveryEmail').value.trim().toLowerCase();
+  const button = $('recoverySubmit');
+  $('recoveryMessage').hidden = true;
+  button.disabled = true;
+  button.textContent = 'Sending OTP...';
+
+  try {
+    sessionStorage.removeItem('dw-recovery-email');
+    sessionStorage.removeItem('dw-password-recovery-verified');
+
+    const { error } = await sb.auth.resetPasswordForEmail(email);
+    if (error) throw error;
+
+    sessionStorage.setItem('dw-recovery-email', email);
+    openOtpSentModal(email);
+  } catch (error) {
+    console.error('Password recovery request failed:', error);
+    showError(error?.message || 'We could not send the verification code. Please try again.');
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Send OTP';
+  }
+});
