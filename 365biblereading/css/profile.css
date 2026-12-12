@@ -233,3 +233,30 @@ body.profile-notice-open { overflow: hidden; }
   box-shadow: none;
   border-color: var(--line);
 }
+
+
+/* Desktop: keep username and email fields aligned with the name fields. */
+@media (min-width: 701px) {
+  .profile-fields {
+    align-items: start;
+  }
+  .profile-field {
+    align-content: start;
+    min-height: 0;
+  }
+  .profile-field-hint {
+    min-height: 14px;
+    margin-top: 0;
+    line-height: 14px;
+  }
+  .profile-field input {
+    box-sizing: border-box;
+    height: 46px;
+  }
+  .profile-field:has(#profileEmail) {
+    padding-top: 21px;
+  }
+  .profile-field:has(#profileEmail) label {
+    margin-bottom: 0;
+  }
+}
