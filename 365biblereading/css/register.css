@@ -484,14 +484,15 @@ button {
 .photo-modal[hidden],.register-photo-choice[hidden],.photo-editor-view[hidden]{display:none!important}
 .photo-modal{position:fixed;inset:0;z-index:9100;display:grid;place-items:center;padding:16px}
 .photo-modal-backdrop{position:absolute;inset:0;width:100%;height:100%;border:0;background:rgba(20,12,8,.68);backdrop-filter:blur(4px)}
-.photo-dialog{position:relative;width:min(100%,340px);max-height:min(90dvh,760px);overflow:auto;padding:22px;border:1px solid var(--line);border-radius:19px;background:var(--surface);color:var(--ink);box-shadow:0 24px 75px rgba(0,0,0,.3)}
+.photo-dialog{position:relative;width:min(100%,280px);max-height:min(88dvh,680px);overflow:auto;padding:20px 18px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:0 20px 55px rgba(0,0,0,.28)}
 .photo-dialog h2{margin:0 42px 14px 0;color:var(--ink);font-size:19px}
 .photo-modal-close{position:absolute;top:12px;right:14px;width:36px;height:36px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:25px}
-.register-photo-choice{display:grid;gap:10px}
+.register-photo-choice{display:grid;justify-items:center;gap:9px}
 .register-photo-choice p,.photo-editor-help{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
 .register-photo-choice button{width:100%}
-.register-photo-action{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--blue-pale);color:var(--blue-dark);font:700 13px 'Ranade',sans-serif;cursor:pointer}
-.register-photo-action:hover{filter:brightness(.97)}
+.register-photo-action{display:flex;align-items:center;justify-content:center;width:min(100%,178px);min-height:39px;padding:8px 12px;border:1px solid #78370f;border-radius:9px;background:#c7ff32;color:#4b210b;font:700 13px 'Ranade',sans-serif;cursor:pointer;transition:filter .18s ease,transform .18s ease}
+.register-photo-action:hover{filter:brightness(.94);transform:translateY(-1px)}
+:root[data-theme="dark"] .register-photo-action{background:#c7ff32;color:#28170e;border-color:#c7ff32}
 .register-photo-action:disabled{opacity:.45;cursor:not-allowed}
 .register-photo-viewer{display:grid;gap:14px}
 .register-photo-viewer[hidden]{display:none!important}
@@ -507,7 +508,8 @@ button {
 body.register-photo-modal-open{overflow:hidden}
 :root[data-theme="dark"] .photo-dialog{background:var(--surface);color:var(--ink);border-color:var(--line)}
 :root[data-theme="dark"] .photo-modal-close{background:var(--bg);color:var(--ink);border-color:var(--line)}
-@media(max-width:520px){.photo-dialog{width:min(100%,320px);padding:20px 16px;border-radius:16px}.register-avatar{width:82px;height:82px}}
+@media(max-width:520px){.photo-dialog{width:min(100%,264px);padding:18px 14px;border-radius:15px}.photo-dialog h2{font-size:17px;margin-bottom:12px}.register-photo-choice{gap:8px}.register-photo-action{width:min(100%,168px);min-height:38px;padding:8px 10px;font-size:12px}.register-avatar{width:82px;height:82px}}
+@media(max-width:350px){.photo-modal{padding:10px}.photo-dialog{width:min(100%,248px);padding:16px 12px}.register-photo-action{width:min(100%,158px)}}
 
 /* Country flag is displayed only in the country-code selector, never inside the phone input. */
 .register-country-trigger .register-country-flag{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif!important;font-size:20px;line-height:1}
