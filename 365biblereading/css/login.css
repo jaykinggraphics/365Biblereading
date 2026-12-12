@@ -384,3 +384,72 @@ button {
 }
 
 .auth-recovery-links{display:flex;flex-direction:column;gap:7px;margin-top:12px;font-size:12px;color:var(--muted)}.auth-recovery-links a{color:var(--blue);font-weight:800}
+
+
+/* =========================================
+   LOGIN ERROR POPUP
+   ========================================= */
+.login-error-modal[hidden] { display: none !important; }
+.login-error-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+}
+.login-error-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 11, 6, .62);
+  backdrop-filter: blur(3px);
+}
+.login-error-card {
+  position: relative;
+  z-index: 1;
+  width: min(410px, 100%);
+  padding: 30px 26px 25px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 22px 65px rgba(0,0,0,.25);
+  text-align: center;
+  animation: loginErrorIn .2s ease-out;
+}
+.login-error-icon {
+  width: 62px;
+  height: 62px;
+  margin: 0 auto 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fde8e7;
+  color: #c9362b;
+  border: 1px solid #f6c8c4;
+  font: 400 48px/1 Arial, sans-serif;
+}
+.login-error-card h2 {
+  margin: 0 0 10px;
+  color: var(--ink);
+  font-size: 21px;
+  font-weight: 800;
+}
+.login-error-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.login-error-card .full-btn { width: 100%; margin-top: 23px; }
+@keyframes loginErrorIn {
+  from { opacity: 0; transform: translateY(9px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-error-card { animation: none; }
+}
+:root[data-theme="dark"] .login-error-card {
+  background: var(--surface);
+  border-color: var(--line);
+}
