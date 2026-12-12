@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#542407"><title>Daily Word — Administration</title>
+<link rel="icon" href="../assets/Logo%20Extension.png"><link rel="stylesheet" href="admin.css?v=20261212-redesign-1">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<section id="loginView" class="login-shell">
+  <form id="loginForm" class="login-card">
+    <img src="../assets/logo2.png" alt="Daily Word" class="login-logo">
+    <p class="eyebrow">SECURE ADMINISTRATION</p><h1>Welcome back</h1><p class="muted">Sign in with an authorised administrator account.</p>
+    <label>Email address<input id="loginEmail" type="email" autocomplete="username" required></label>
+    <label>Password<input id="loginPassword" type="password" autocomplete="current-password" required></label>
+    <button class="primary" id="loginButton">Sign in</button><p id="loginError" class="error" role="alert"></p>
+    <small>Administrator accounts are created privately. Public registration is disabled.</small>
+  </form>
+</section>
+<div id="appView" class="app-shell" hidden>
+  <div id="sideBackdrop" class="side-backdrop"></div>
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#"><img src="../assets/logo2.png" alt="Daily Word"></a>
+    <div class="side-label">WORKSPACE</div>
+    <nav id="nav">
+      <div class="nav-group">OVERVIEW</div>
+      <button class="nav-item active" data-page="overview"><i>◈</i>Overview</button>
+      <div class="nav-group">CONTENT</div>
+      <button class="nav-item" data-page="studies"><i>✎</i>Daily Bible Study</button>
+      <button class="nav-item" data-page="verse"><i>✦</i>Verse of the Day</button>
+      <button class="nav-item" data-page="quizzes"><i>?</i>Bible Quiz Builder</button>
+      <button class="nav-item" data-page="bulk"><i>⇪</i>Bulk upload</button>
+      <button class="nav-item" data-page="homepage"><i>▣</i>Homepage image</button>
+      <div class="nav-group">PEOPLE</div>
+      <button class="nav-item" data-page="members"><i>☺</i>Members</button>
+      <button class="nav-item" data-page="comments"><i>✉</i>Daily comments</button>
+      <button class="nav-item" data-page="community"><i>❖</i>Community</button>
+      <div class="nav-group">INSIGHTS</div>
+      <button class="nav-item" data-page="activity"><i>✓</i>Reading &amp; attendance</button>
+      <button class="nav-item" data-page="engagement"><i>♥</i>Verse engagement</button>
+      <button class="nav-item" data-page="records"><i>▤</i>Notes &amp; quiz records</button>
+    </nav>
+    <div class="side-bottom"><span id="adminIdentity">Administrator</span><span id="adminRole" class="role-chip"></span><button id="logoutButton" class="logout">Sign out</button></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><button id="menuButton" class="menu-btn" type="button" aria-label="Open menu">☰</button><div><p class="eyebrow">DAILY WORD CONTROL CENTRE</p><h1 id="pageTitle">Overview</h1></div><span class="secure-label">● Secure session</span></header>
+    <div id="notice" class="notice" hidden></div>
+    <section class="page active" id="page-overview">
+      <div class="welcome"><div><p class="eyebrow">ADMINISTRATION</p><h2>Good to see you.</h2><p class="muted">Monitor the reading community and manage the platform.</p></div><div class="date-pill" id="todayLabel"></div></div>
+      <div class="stats-grid">
+        <article class="stat"><span>Total members</span><strong id="statMembers">—</strong><small>Registered profiles</small></article>
+        <article class="stat"><span>Daily verse likes</span><strong id="statLikes">—</strong><small>All recorded likes</small></article>
+        <article class="stat"><span>Daily comments</span><strong id="statComments">—</strong><small>All recorded comments</small></article>
+        <article class="stat"><span>Public reflections</span><strong id="statReflections">—</strong><small>Community posts</small></article>
+      </div>
+      <div class="panel"><div class="panel-head"><div><h3>Quick access</h3><p class="muted">Common administration tasks</p></div></div><div class="quick-grid"><button data-go="members">Review members <b>→</b></button><button data-go="studies">Prepare daily study <b>→</b></button><button data-go="comments">Moderate comments <b>→</b></button><button data-go="activity">View reading activity <b>→</b></button></div></div>
+      <div class="panel security-note"><h3>Account security</h3><p>Current passwords are never visible to administrators. You can send a password-reset email or update an account through the secure administration function. Never request or store a member's password.</p></div>
+    </section>
+    <section class="page" id="page-members">
+      <div class="toolbar"><input id="memberSearch" placeholder="Search name, username or email…"><button class="secondary" id="refreshMembers">Refresh</button></div>
+      <div class="panel table-panel"><div class="panel-head"><div><h3>Member accounts</h3><p class="muted">Review profiles and manage member access.</p></div><span id="memberTotal" class="muted"></span></div><div class="table-wrap"><table><thead><tr><th>Member</th><th>Email</th><th>Joined</th><th>Actions</th></tr></thead><tbody id="membersBody"><tr><td colspan="4">Open Members to load records.</td></tr></tbody></table></div></div>
+      <div id="memberEditor" class="panel editor" hidden><div class="panel-head"><div><h3>Edit member</h3><p class="muted">Profile details are stored in the member profile.</p></div><button class="icon-btn" id="closeEditor">×</button></div><form id="memberForm" class="form-grid"><input type="hidden" id="editUserId"><label>Full name<input id="editFullName" required></label><label>Username<input id="editUsername" required></label><label>Email address<input id="editEmail" type="email" required></label><div class="form-actions"><button class="primary">Save profile</button><button type="button" class="secondary" id="sendReset">Send password reset</button><button type="button" class="danger" id="deleteMember">Delete member account</button></div></form></div>
+    </section>
+    <section class="page" id="page-studies">
+      <div class="panel">
+        <div class="panel-head"><div><h3>Prepare a daily Bible study</h3><p class="muted">Choose a date. The assigned chapter is filled from the 2027 reading plan. Publishing makes this lesson available to every member.</p></div><span id="studyPublishStatus" class="role-chip">Not published</span></div>
+        <form id="dailyStudyForm" class="form-grid">
+          <label>Date<input id="studyDate" type="date" min="2027-01-01" max="2027-12-31" value="2027-01-01" required></label>
+          <label>Today's chapter<input id="studyChapter" readonly></label>
+          <label class="wide">Introduction<textarea id="studyIntroduction" rows="3" placeholder="Introduce the passage and its main setting..." required></textarea></label>
+          <label class="wide">Biblical background<textarea id="studyBackground" rows="4" placeholder="Explain the historical, literary and biblical context..." required></textarea></label>
+          <label>Key verse reference<input id="studyKeyReference" placeholder="Genesis 1:3" required></label>
+          <label>Translation<input id="studyKeyVersion" value="KJV" required></label>
+          <label class="wide">Key verse text<textarea id="studyKeyText" rows="3" placeholder="Enter the exact verse text..." required></textarea></label>
+          <label class="wide">Study reflection<textarea id="studyReflection" rows="8" placeholder="Write the chapter-specific exposition and explanation..." required></textarea></label>
+          <label class="wide">Questions for reflection<textarea id="studyQuestions" rows="6" placeholder="Write one question per line. These will appear as numbered questions." required></textarea></label>
+          <label class="wide">Practical application<textarea id="studyApplication" rows="4" placeholder="How should readers respond to this passage?"></textarea></label>
+          <label class="wide">Prayer point<textarea id="studyPrayer" rows="3" placeholder="A prayer shaped by this passage..."></textarea></label>
+          <label class="publish-toggle"><input id="studyPublished" type="checkbox"> Publish this study for everyone</label>
+          <div class="form-actions"><button class="primary" id="saveDailyStudy">Save daily study</button><button type="button" class="secondary" id="loadDailyStudy">Load saved study</button></div>
+        </form>
+      </div>
+      <div class="panel table-panel"><div class="panel-head"><div><h3>Prepared studies</h3><p class="muted">Drafts are visible only to administrators. Published lessons are shared across the website.</p></div><button class="secondary" id="refreshDailyStudies">Refresh</button></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Chapter</th><th>Key verse</th><th>Status</th><th>Action</th></tr></thead><tbody id="dailyStudiesBody"><tr><td colspan="5">Load prepared studies.</td></tr></tbody></table></div></div>
+    </section>
+    <section class="page" id="page-quizzes">
+      <div class="panel">
+        <div class="panel-head"><div><h3>Prepare a chapter-specific Bible quiz</h3><p class="muted">Create 10 or 20 multiple-choice questions. Each question has four options and one correct answer.</p></div><span id="quizPublishStatus" class="role-chip">Not published</span></div>
+        <form id="dailyQuizForm" class="form-grid">
+          <label>Date<input id="quizDate" type="date" min="2027-01-01" max="2027-12-31" value="2027-01-01" required></label>
+          <label>Assigned chapter<input id="quizChapter" readonly></label>
+          <label>Number of questions<select id="quizQuestionCount"><option value="10">10 questions</option><option value="20" selected>20 questions</option></select></label>
+          <div class="wide" id="quizQuestionsEditor"></div>
+          <label class="publish-toggle"><input id="quizPublished" type="checkbox"> Publish this quiz for everyone</label>
+          <div class="form-actions"><button class="primary" id="saveDailyQuiz">Save quiz</button><button type="button" class="secondary" id="loadDailyQuiz">Load saved quiz</button></div>
+        </form>
+      </div>
+      <div class="panel table-panel"><div class="panel-head"><div><h3>Prepared quizzes</h3><p class="muted">Edit or delete quizzes. Published quizzes appear on members' Bible Quiz page.</p></div><button class="secondary" id="refreshDailyQuizzes">Refresh</button></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Chapter</th><th>Questions</th><th>Status</th><th>Source</th><th>Actions</th></tr></thead><tbody id="dailyQuizzesBody"><tr><td colspan="6">Load prepared quizzes.</td></tr></tbody></table></div></div>
+    </section>
+    <section class="page" id="page-verse">
+  <div class="panel">
+    <div class="panel-head"><div><h3>Verse of the Day</h3><p class="muted">The Verse of the Day is now the key verse from the published daily Bible study. There is one shared source, so members and homepage visitors see the same verse.</p></div></div>
+    <p class="muted">To prepare or change the verse, open Daily Bible Study, select the date, enter the key verse and publish the lesson.</p>
+    <button class="primary" type="button" data-go="studies">Prepare daily Bible study</button>
+  </div>
+</section>
+<section class="page" id="page-comments">
+      <div class="toolbar"><input id="commentDate" type="date"><button class="secondary" id="loadComments">Load date</button><button class="secondary" id="allComments">Recent comments</button></div>
+      <div class="panel table-panel"><div class="panel-head"><div><h3>Daily verse discussion</h3><p class="muted">Comments, authors and individual comment likes.</p></div><span id="commentTotal" class="muted"></span></div><div class="table-wrap"><table><thead><tr><th>Comment</th><th>Member</th><th>Verse date</th><th>Likes</th><th>Action</th></tr></thead><tbody id="commentsBody"><tr><td colspan="5">Load comments to begin.</td></tr></tbody></table></div></div>
+    </section>
+    <section class="page" id="page-community">
+      <div class="panel table-panel"><div class="panel-head"><div><h3>Community reflections</h3><p class="muted">Public written reflections and their visibility.</p></div><button class="secondary" id="refreshCommunity">Refresh</button></div><div class="table-wrap"><table><thead><tr><th>Reflection</th><th>Member</th><th>Chapter</th><th>Likes</th><th>Visibility</th></tr></thead><tbody id="communityBody"><tr><td colspan="5">Open Community to load posts.</td></tr></tbody></table></div></div>
+    </section>
+    <section class="page" id="page-activity">
+      <div class="toolbar"><input id="activityUser" placeholder="Filter by member UUID (optional)"><button class="secondary" id="loadActivity">Refresh activity</button></div>
+      <div class="stats-grid compact"><article class="stat"><span>Completed readings</span><strong id="activityProgress">—</strong></article><article class="stat"><span>Attendance records</span><strong id="activityAttendance">—</strong></article><article class="stat"><span>Private notes</span><strong id="activityNotes">—</strong></article><article class="stat"><span>Quiz attempts</span><strong id="activityQuiz">—</strong></article></div>
+      <div class="panel"><h3>Activity data</h3><p class="muted">Counts cover the whole platform unless a member UUID is supplied.</p><div id="activityDetails" class="activity-details">Load activity to view totals.</div></div>
+    </section>
+
+<section class="page" id="page-engagement"><div class="toolbar"><label>Select date <input id="engagementDate" type="date"></label><button class="secondary" id="loadEngagement">Load engagement</button></div><div class="stats-grid compact"><article class="stat"><span>Verse likes</span><strong id="dayLikes">—</strong></article><article class="stat"><span>Verse shares</span><strong id="dayShares">—</strong></article><article class="stat"><span>Comments</span><strong id="dayComments">—</strong></article><article class="stat"><span>Comment likes</span><strong id="dayCommentLikes">—</strong></article></div><div class="panel table-panel"><div class="panel-head"><div><h3>Daily verse engagement</h3><p class="muted">Select any date to view its separate engagement history.</p></div></div><div class="table-wrap"><table><thead><tr><th>Member</th><th>Activity</th><th>Date</th><th>Reference</th><th>Recorded</th></tr></thead><tbody id="engagementBody"><tr><td colspan="5">Choose a date and load engagement.</td></tr></tbody></table></div></div></section>
+<section class="page" id="page-homepage"><div class="panel"><div class="panel-head"><div><h3>Homepage hero image</h3><p class="muted">Choose a replacement image for the public homepage.</p></div></div><div class="hero-image-manager"><img id="heroImagePreview" alt="Current homepage hero image preview" src="https://images.unsplash.com/photo-1504052434569-70ad5836ab65?w=900&amp;auto=format&amp;fit=crop&amp;q=80"><label>Select image (JPG, PNG or WEBP, up to 8 MB)<input id="heroImageFile" type="file" accept="image/jpeg,image/png,image/webp"></label><button class="primary" id="publishHeroImage" type="button">Publish homepage image</button><p class="muted" id="heroImageStatus" role="status">The existing image will remain until you publish a replacement.</p></div></div></section>
+<section class="page" id="page-records"><div class="toolbar"><input id="recordsUser" placeholder="Member UUID (optional)"><button class="secondary" id="loadRecords">Load records</button></div><div class="panel table-panel"><div class="panel-head"><div><h3>Private Bible study notes</h3><p class="muted">Restricted administrator access. Notes remain private to members on the public website.</p></div><span id="notesTotal" class="muted"></span></div><div class="table-wrap"><table><thead><tr><th>Member ID</th><th>Study date</th><th>Chapter</th><th>Note</th><th>Updated</th></tr></thead><tbody id="notesBody"><tr><td colspan="5">Load records to view notes.</td></tr></tbody></table></div></div><div class="panel table-panel"><div class="panel-head"><div><h3>Quiz performance</h3><p class="muted">Attempts, scores and pass status.</p></div><span id="quizTotal" class="muted"></span></div><div class="table-wrap"><table><thead><tr><th>Member ID</th><th>Study date</th><th>Chapter</th><th>Score</th><th>Correct</th><th>Result</th></tr></thead><tbody id="quizBody"><tr><td colspan="6">Load records to view quiz attempts.</td></tr></tbody></table></div></div></section>
+<section class="page" id="page-bulk">
+      <div class="panel">
+        <div class="panel-head"><div><h3>Bulk upload</h3><p class="muted">Prepare many days offline, paste them here and publish in one go. Existing dates are overwritten. A study's key verse is also that day's Verse of the Day.</p></div></div>
+        <div class="bulk-grid">
+          <label>What are you uploading?<select id="bulkType"><option value="studies">Daily Bible studies (with Verse of the Day)</option><option value="quizzes">Daily quizzes</option></select></label>
+          <label>Publishing<select id="bulkPublish"><option value="keep">Use each row's "published" value</option><option value="all">Publish everything now</option><option value="draft">Save everything as draft</option></select></label>
+        </div>
+        <label class="bulk-label">Paste a JSON list, or choose a .json file<textarea id="bulkText" rows="14" spellcheck="false" placeholder="[ { ... }, { ... } ]"></textarea></label>
+        <input id="bulkFile" type="file" accept=".json,application/json" hidden>
+        <div class="form-actions"><button type="button" class="secondary" id="bulkTemplate">Download template</button><button type="button" class="secondary" id="bulkChoose">Choose file</button><button type="button" class="secondary" id="bulkCheck">Check</button><button type="button" class="primary" id="bulkSend">Upload</button></div>
+        <div id="bulkResult" class="bulk-result" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="confirmModal" class="modal" hidden><div class="modal-card"><h3 id="confirmTitle">Please confirm</h3><p id="confirmText"></p><div class="form-actions"><button id="confirmCancel" class="secondary">Cancel</button><button id="confirmAccept" class="danger">Continue</button></div></div></div>
+<script type="module" src="admin.js?v=20261212-redesign-1"></script>
+</body></html>
