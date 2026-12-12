@@ -579,10 +579,6 @@ function collectRegistrationData() {
     throw new Error('Please enter a valid phone number and select the correct country code.');
   }
 
-  if (!phoneWidget || !phoneWidget.isValidNumber()) {
-    throw new Error('Please enter a valid phone number and select the correct country code.');
-  }
-
   const age = Number(ageValue);
 
   if (!Number.isInteger(age) || age < 1 || age > 120) {
