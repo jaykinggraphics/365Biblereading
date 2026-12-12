@@ -602,3 +602,15 @@ body.register-photo-modal-open{overflow:hidden}
 .recovery-modal-card .full-btn{width:100%;min-height:46px;margin-top:22px}
 @keyframes recoveryPop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:700px){.recovery-modal-card{padding:27px 21px 22px}}
+
+
+/* Live username and email availability feedback */
+.availability-message{display:block;margin:7px 0 0;font-size:12px;line-height:1.45;font-weight:600}
+.availability-message[hidden]{display:none!important}
+.availability-message.checking{color:var(--muted)}
+.availability-message.available{color:#218653}
+.availability-message.taken,.availability-message.invalid{color:#c0392b}
+.availability-message.check-error{color:#9a5b17}
+:root[data-theme="dark"] .availability-message.available{color:#79d6a4}
+:root[data-theme="dark"] .availability-message.taken,:root[data-theme="dark"] .availability-message.invalid{color:#ff8b83}
+:root[data-theme="dark"] .availability-message.check-error{color:#e7b66f}
