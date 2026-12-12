@@ -80,6 +80,7 @@ function renderDays(email = '') {
   if (title) title.textContent = `${month} 2027`;
   if (range) range.textContent = rangeForMonth(monthIndex);
   if (!container) return;
+  container.style.setProperty('--month-gradient', `linear-gradient(105deg,${MONTH_STYLES[monthIndex]})`);
   const today = getLagosDate();
   const monthAvailable = isMonthAvailable(monthIndex, email);
   const todayDay = today.year === 2027 && today.month === monthIndex + 1
