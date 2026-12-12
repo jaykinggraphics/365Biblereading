@@ -512,3 +512,51 @@ body.register-photo-modal-open{overflow:hidden}
 /* Keep the native file chooser fully hidden; the avatar opens it from the photo modal. */
 .auth-card input#authProfilePicture[hidden]{display:none!important}
 .phone-country-option .country-flag{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif!important}
+
+
+/* Compact, responsive profile-photo control below the password fields. */
+.register-avatar-card{
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  width:100%;
+  min-height:82px;
+  margin:18px 0 4px;
+  padding:9px 12px;
+  border:1px solid var(--line);
+  border-radius:15px;
+  background:var(--bg);
+}
+.register-avatar-row{display:none!important}
+.register-avatar{
+  width:62px;
+  height:62px;
+  border:1px solid var(--line);
+  box-shadow:0 2px 8px rgba(65,35,15,.08);
+}
+.register-avatar svg{width:29px;height:29px}
+.register-avatar-card .register-avatar img{width:100%;height:100%;object-fit:cover}
+.register-country-trigger .register-country-flag,
+.phone-country-option .country-flag{
+  font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif!important;
+  font-variant-emoji:emoji;
+  display:inline-block;
+  min-width:1.25em;
+  text-align:center;
+}
+.register-phone-control .iti__flag-container,
+.register-phone-control .iti__selected-country,
+.register-phone-control .iti__selected-country-primary,
+.register-phone-control .iti__selected-dial-code{display:none!important}
+.register-phone-control .iti{width:100%!important;min-width:0}
+.register-phone-control .iti input{width:100%!important;min-width:0}
+@media(max-width:520px){
+  .register-avatar-card{min-height:76px;margin-top:15px;padding:7px 10px;border-radius:13px}
+  .register-avatar{width:58px;height:58px}
+  .register-avatar svg{width:27px;height:27px}
+  .register-phone-control{gap:7px}
+  .register-country-trigger{min-width:94px;padding-inline:8px}
+}
+@media(min-width:521px){
+  .register-avatar-card{min-height:82px}
+}
