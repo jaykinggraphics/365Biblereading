@@ -812,14 +812,41 @@ export async function handleRegisterSubmit(event) {
 
 function initializePhoneInput() {
   const input = getElement('authPhone');
+  const modal = getElement('phoneCountryModal');
+  const picker = getElement('phoneCountryPicker');
+  const closeButton = getElement('closePhoneCountryModal');
+
   if (!input || !window.intlTelInput) return;
+
   phoneInput = input;
   phoneWidget = window.intlTelInput(input, {
     initialCountry: 'ng',
     separateDialCode: true,
     nationalMode: true,
+    countrySearch: true,
+    dropdownContainer: picker,
     preferredCountries: ['ng','gh','ke','za','ug','tz','rw','eg','gb','us','ca','in'],
     loadUtils: () => import('https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/utils.js')
+  });
+
+  const closeCountryModal = () => {
+    phoneWidget?.closeDropdown();
+    if (modal) modal.hidden = true;
+  };
+
+  input.addEventListener('open:countrydropdown', () => {
+    if (modal) modal.hidden = false;
+  });
+
+  input.addEventListener('close:countrydropdown', () => {
+    if (modal) modal.hidden = true;
+  });
+
+  closeButton?.addEventListener('click', closeCountryModal);
+  modal?.querySelector('[data-close-phone-modal]')?.addEventListener('click', closeCountryModal);
+
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && modal && !modal.hidden) closeCountryModal();
   });
 }
 
@@ -890,6 +917,24 @@ function initializeUsernameSuggestions() {
    INITIALISE REGISTRATION PAGE
    ========================================================= */
 
+/* REGISTRATION THEME */
+function applyRegisterTheme() {
+  const theme = localStorage.getItem('dw-theme') || 'light';
+  document.documentElement.dataset.theme = theme;
+  document.querySelectorAll('[data-theme-logo]').forEach(img => {
+    img.src = theme === 'dark' ? '../assets/logo1.png' : '../assets/logo2.png';
+  });
+}
+
+function initializeRegisterTheme() {
+  applyRegisterTheme();
+  getElement('themeToggle')?.addEventListener('click', () => {
+    const current = localStorage.getItem('dw-theme') || 'light';
+    localStorage.setItem('dw-theme', current === 'dark' ? 'light' : 'dark');
+    applyRegisterTheme();
+  });
+}
+
 export function initRegister() {
   const form = getElement('authForm');
 
@@ -900,6 +945,7 @@ export function initRegister() {
     handleRegisterSubmit
   );
 
+  initializeRegisterTheme();
   initializePhoneInput();
   initializeUsernameInput();
   initializeUsernameSuggestions();
