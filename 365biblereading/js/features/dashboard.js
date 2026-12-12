@@ -602,10 +602,35 @@ function setupLogout() {
   });
 }
 
+
+/* Scroll reveal: animate dashboard sections as they enter the viewport. */
+function setupDashboardScrollReveal() {
+  const targets = document.querySelectorAll(
+    '.welcome, .stats, .home-grid > .main-stack > *, .home-grid > .side-stack > *'
+  );
+  if (!targets.length || !('IntersectionObserver' in window)) return;
+
+  const observer = new IntersectionObserver((entries, activeObserver) => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('is-visible');
+      activeObserver.unobserve(entry.target);
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -35px 0px' });
+
+  targets.forEach((element, index) => {
+    element.classList.add('scroll-reveal');
+    element.style.transitionDelay = `${Math.min(index % 3, 2) * 90}ms`;
+    observer.observe(element);
+  });
+}
+
 /* Dashboard initialisation */
 
 async function initDashboard() {
   prepareWelcomeGreeting();
+
+  setupDashboardScrollReveal();
 
   setupQuickActions();
   setupThemeToggle();
