@@ -5,6 +5,7 @@ const $ = id => document.getElementById(id);
 let currentUser = null;
 let currentAvatarUrl = '';
 let selectedPhoto = null;
+let phoneWidget = null;
 let originalProfile = { firstName: '', lastName: '', username: '', avatarUrl: '' };
 
 function showProfileNotice(message, type = 'info') {
@@ -130,6 +131,13 @@ async function loadProfile() {
     data?.username || meta.username || meta.user_name || meta.userName || ''
   ).trim();
   const avatarUrl = data?.avatar_url || meta.avatar_url || '';
+  const { data: privateData, error: privateError } = await sb.from('private_profiles').select('phone_number').eq('id', currentUser.id).maybeSingle();
+  if (privateError) console.warn('Private phone lookup:', privateError);
+  const phoneInput = $('settingsPhone');
+  if (phoneInput && window.intlTelInput) {
+    phoneWidget = window.intlTelInput(phoneInput, { initialCountry: 'ng', separateDialCode: true, nationalMode: true, preferredCountries: ['ng','gh','ke','za','ug','tz','rw','eg','gb','us','ca','in'], loadUtils: () => import('https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/utils.js') });
+    if (privateData?.phone_number) phoneWidget.setNumber(privateData.phone_number);
+  }
   originalProfile = {
     firstName: firstName.trim(),
     lastName: lastName.trim(),
@@ -376,8 +384,42 @@ function setupPhotoPicker() {
   window.addEventListener('resize', () => { if (!modal.hidden && !editor.hidden) drawEditor(); });
 }
 
+async function savePhoneNumber() {
+  const button = $('savePhoneButton'); const status = $('securityMessage');
+  try {
+    if (!phoneWidget || !phoneWidget.isValidNumber()) throw new Error('Enter a valid phone number and country code.');
+    button.disabled = true; button.textContent = 'Updating...';
+    const sb = await getSupabase();
+    const phone_number = phoneWidget.getNumber();
+    const { error } = await sb.from('private_profiles').upsert({ id: currentUser.id, phone_number, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+    if (error) throw error;
+    status.textContent = 'Your phone number has been updated successfully.'; status.className = 'profile-message success';
+  } catch (error) { status.textContent = friendlyAuthError(error) || error.message; status.className = 'profile-message error'; }
+  finally { button.disabled = false; button.textContent = 'Update phone number'; }
+}
+async function changePassword() {
+  const button = $('changePasswordButton'); const status = $('securityMessage');
+  const current = $('currentPassword').value; const next = $('settingsNewPassword').value; const confirm = $('confirmSettingsPassword').value;
+  try {
+    if (!current || !next || !confirm) throw new Error('Complete all password fields.');
+    if (next.length < 6) throw new Error('Your new password must contain at least 6 characters.');
+    if (next !== confirm) throw new Error('Your new passwords do not match.');
+    button.disabled = true; button.textContent = 'Changing...';
+    const sb = await getSupabase();
+    const { error: verifyError } = await sb.auth.signInWithPassword({ email: currentUser.email, password: current });
+    if (verifyError) throw new Error('Your current password is incorrect.');
+    const { error } = await sb.auth.updateUser({ password: next });
+    if (error) throw error;
+    $('currentPassword').value = ''; $('settingsNewPassword').value = ''; $('confirmSettingsPassword').value = '';
+    status.textContent = 'Your password has been changed successfully.'; status.className = 'profile-message success';
+  } catch (error) { status.textContent = friendlyAuthError(error) || error.message; status.className = 'profile-message error'; }
+  finally { button.disabled = false; button.textContent = 'Change password'; }
+}
+
 setupShell();
 setupPhotoPicker();
+$('savePhoneButton')?.addEventListener('click', savePhoneNumber);
+$('changePasswordButton')?.addEventListener('click', changePassword);
 $('profileForm')?.addEventListener('submit', saveProfile);
 loadProfile().catch(error => {
   console.error('Load profile:', error);
