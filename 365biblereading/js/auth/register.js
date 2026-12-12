@@ -141,6 +141,18 @@ async function isUsernameAvailable(sb, username) {
 }
 
 
+async function isEmailAvailable(sb, email) {
+  const { data, error } = await sb.rpc('is_email_available', {
+    candidate_email: email
+  });
+  if (error) {
+    console.error('Email availability error:', error);
+    throw new Error('Unable to check email availability. Please try again.');
+  }
+  return data === true;
+}
+
+
 /* =========================================================
    USERNAME SUGGESTIONS
    ========================================================= */
@@ -770,10 +782,18 @@ export async function handleRegisterSubmit(event) {
     );
 
     if (!available) {
-      throw new Error(
-        'This username is already taken. Please choose another one.'
-      );
+      setAvailabilityStatus('usernameAvailability', 'taken', 'This username has been taken. Please choose another one.');
+      throw new Error('Please choose an available username.');
     }
+
+    setAvailabilityStatus('usernameAvailability', 'available', 'This username is available.');
+
+    const emailAvailable = await isEmailAvailable(sb, registration.email);
+    if (!emailAvailable) {
+      setAvailabilityStatus('emailAvailability', 'taken', 'This email address has already been used. Please use another email address.');
+      throw new Error('Please use an email address that has not been registered before.');
+    }
+    setAvailabilityStatus('emailAvailability', 'available', 'This email address is available.');
 
     let pendingPicture = null;
 
@@ -952,42 +972,102 @@ function initializePhoneInput() {
   updateSelectedCountry();
 }
 
-function initializeUsernameInput() {
-  const input = getElement('authUsername');
-  const emailInput = getElement('authEmail');
-
-  if (!input) return;
-
-  function checkUsername() {
-    const email = emailInput?.value.trim() || '';
-
-    const result = validateUsername(
-      input.value,
-      email
-    );
-
-    if (input.value.trim() && !result.valid) {
-      input.setCustomValidity(result.message);
-    } else {
-      input.setCustomValidity('');
-    }
-
-    return result;
-  }
-
-  input.addEventListener('input', () => {
-    checkUsername();
-    clearRegisterMessage();
-  });
-
-  // Recheck if the email field changes or is autofilled.
-  emailInput?.addEventListener('input', checkUsername);
-  emailInput?.addEventListener('change', checkUsername);
-
-  // Check again when the user leaves the username field.
-  input.addEventListener('blur', checkUsername);
+function setAvailabilityStatus(elementId, state, message) {
+  const element = getElement(elementId);
+  if (!element) return;
+  element.hidden = !message;
+  element.textContent = message || '';
+  element.classList.remove('checking', 'available', 'taken', 'invalid', 'check-error');
+  if (state) element.classList.add(state);
 }
 
+function initializeUsernameInput() {
+  const usernameInput = getElement('authUsername');
+  const emailInput = getElement('authEmail');
+  if (!usernameInput || !emailInput) return;
+
+  let usernameTimer = null;
+  let emailTimer = null;
+  let usernameRequest = 0;
+  let emailRequest = 0;
+
+  const checkUsername = async () => {
+    const value = usernameInput.value.trim();
+    const email = emailInput.value.trim().toLowerCase();
+    const local = validateUsername(value, email);
+    const requestId = ++usernameRequest;
+
+    if (!value) {
+      setAvailabilityStatus('usernameAvailability', '', '');
+      return;
+    }
+    if (!local.valid) {
+      setAvailabilityStatus('usernameAvailability', 'invalid', local.message);
+      return;
+    }
+    setAvailabilityStatus('usernameAvailability', 'checking', 'Checking username availability...');
+    try {
+      const sb = await getSupabase();
+      const available = await isUsernameAvailable(sb, local.username);
+      if (requestId !== usernameRequest || usernameInput.value.trim() !== value) return;
+      setAvailabilityStatus('usernameAvailability', available ? 'available' : 'taken',
+        available ? 'This username is available.' : 'This username has been taken. Please choose another one.');
+    } catch (error) {
+      console.error('Live username check failed:', error);
+      if (requestId !== usernameRequest) return;
+      setAvailabilityStatus('usernameAvailability', 'check-error', 'Unable to check this username right now. Please try again.');
+    }
+  };
+
+  const checkEmail = async () => {
+    const value = emailInput.value.trim().toLowerCase();
+    const requestId = ++emailRequest;
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!value) {
+      setAvailabilityStatus('emailAvailability', '', '');
+      return;
+    }
+    if (!emailPattern.test(value)) {
+      setAvailabilityStatus('emailAvailability', 'invalid', 'Please enter a valid email address.');
+      return;
+    }
+    setAvailabilityStatus('emailAvailability', 'checking', 'Checking email availability...');
+    try {
+      const sb = await getSupabase();
+      const available = await isEmailAvailable(sb, value);
+      if (requestId !== emailRequest || emailInput.value.trim().toLowerCase() !== value) return;
+      setAvailabilityStatus('emailAvailability', available ? 'available' : 'taken',
+        available ? 'This email address is available.' : 'This email address has already been used. Please use another email address.');
+    } catch (error) {
+      console.error('Live email check failed:', error);
+      if (requestId !== emailRequest) return;
+      setAvailabilityStatus('emailAvailability', 'check-error', 'Unable to check this email right now. Please try again.');
+    }
+  };
+
+  const scheduleUsernameCheck = () => {
+    clearTimeout(usernameTimer);
+    checkUsername();
+    usernameTimer = setTimeout(checkUsername, 450);
+  };
+  const scheduleEmailCheck = () => {
+    clearTimeout(emailTimer);
+    checkEmail();
+    emailTimer = setTimeout(checkEmail, 450);
+  };
+
+  usernameInput.addEventListener('input', () => {
+    clearRegisterMessage();
+    scheduleUsernameCheck();
+  });
+  emailInput.addEventListener('input', () => {
+    clearRegisterMessage();
+    scheduleEmailCheck();
+    scheduleUsernameCheck();
+  });
+  usernameInput.addEventListener('blur', checkUsername);
+  emailInput.addEventListener('blur', checkEmail);
+}
 
 /* =========================================================
    USERNAME SUGGESTION EVENTS
