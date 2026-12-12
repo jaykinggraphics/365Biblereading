@@ -892,7 +892,15 @@ function initializePhoneInput() {
   const countries=window.intlTelInput.getCountryData();
   const updateSelectedCountry=()=>{
     const selected=phoneWidget.getSelectedCountryData();
-    if(flag)flag.textContent=countryFlag(selected.iso2);
+    if(flag){
+      const flagImage=document.createElement('img');
+      flagImage.className='country-flag-image';
+      flagImage.src=`https://flagcdn.com/w40/${selected.iso2.toLowerCase()}.png`;
+      flagImage.alt='';
+      flagImage.setAttribute('aria-hidden','true');
+      flagImage.onerror=()=>{flag.textContent=countryFlag(selected.iso2);};
+      flag.replaceChildren(flagImage);
+    }
     if(dial)dial.textContent='+'+selected.dialCode;
     list?.querySelectorAll('.phone-country-option').forEach(option=>{
       const active=option.dataset.iso2===selected.iso2;
@@ -912,7 +920,13 @@ function initializePhoneInput() {
     matches.forEach(country=>{
       const option=document.createElement('button');option.type='button';option.className='phone-country-option';option.dataset.iso2=country.iso2;option.setAttribute('role','option');
       option.innerHTML='<span class="country-flag" aria-hidden="true"></span><span class="country-name"></span><span class="country-dial"></span>';
-      option.querySelector('.country-flag').textContent=countryFlag(country.iso2);
+      const flagImage=document.createElement('img');
+      flagImage.className='country-flag-image';
+      flagImage.src=`https://flagcdn.com/w40/${country.iso2.toLowerCase()}.png`;
+      flagImage.alt='';
+      flagImage.setAttribute('aria-hidden','true');
+      flagImage.onerror=()=>{flagImage.replaceWith(document.createTextNode(countryFlag(country.iso2)));};
+      option.querySelector('.country-flag').appendChild(flagImage);
       option.querySelector('.country-name').textContent=country.name;
       option.querySelector('.country-dial').textContent='+'+country.dialCode;
       option.addEventListener('click',()=>{phoneWidget.setCountry(country.iso2);updateSelectedCountry();closeCountryModal();input.focus();});
