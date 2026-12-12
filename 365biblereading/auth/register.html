@@ -11,7 +11,7 @@
 
 <link rel="icon" href="../assets/Logo%20Extension.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/css/intlTelInput.css">
-<link rel="stylesheet" href="../css/register.css?v=20261212-registration-ui-2">
+<link rel="stylesheet" href="../css/register.css?v=20261212-registration-ui-3">
 </head>
 
 <body data-page="register">
@@ -149,15 +149,17 @@
 
 
       <!-- PROFILE PICTURE -->
-      <label class="form-label" for="authProfilePicture">Profile picture <span class="optional-label">(Optional)</span></label>
-      <div class="register-photo-picker">
-        <label class="register-photo-choose" for="authProfilePicture"><span class="register-photo-plus" aria-hidden="true">+</span><span>Choose profile picture</span></label>
-        <input id="authProfilePicture" name="profile_picture" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-        <small class="register-photo-help">JPG, PNG or WEBP. Maximum file size: 2 MB.</small>
-        <div id="profilePicturePreview" class="register-photo-preview" hidden>
-          <img id="profilePictureImage" src="" alt="Selected profile picture preview">
-          <div class="register-photo-details"><strong id="profilePictureFileName">Profile picture selected</strong><span>Preview</span><button type="button" id="removeProfilePicture">Remove photo</button></div>
+      <label class="form-label">Profile picture <span class="optional-label">(Optional)</span></label>
+      <div class="register-avatar-row">
+        <button class="register-avatar" id="registerAvatar" type="button" aria-label="Add or change profile picture" aria-haspopup="dialog">
+          <svg id="registerAvatarPlaceholder" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>
+          <img id="registerAvatarImage" alt="Profile picture preview" hidden>
+        </button>
+        <div class="register-avatar-hint">
+          <strong>Tap the circle to add a photo</strong>
+          <small>JPG, PNG or WEBP · Maximum 2 MB</small>
         </div>
+        <input id="authProfilePicture" name="profile_picture" type="file" accept="image/jpeg,image/png,image/webp" hidden>
       </div>
 
 
@@ -181,7 +183,7 @@
       <!-- PHONE NUMBER -->
       <label class="form-label" for="authPhone">Phone number</label>
       <div class="register-phone-control">
-        <button type="button" class="register-country-trigger" id="openPhoneCountryModal" aria-label="Choose country code" aria-haspopup="dialog"><span id="selectedCountryFlag" aria-hidden="true">🇳🇬</span><span id="selectedCountryDialCode">+234</span><span class="register-country-chevron" aria-hidden="true">▾</span></button>
+        <button type="button" class="register-country-trigger" id="openPhoneCountryModal" aria-label="Choose country code" aria-haspopup="dialog"><span id="selectedCountryFlag" class="register-country-flag" aria-hidden="true">🇳🇬</span><span id="selectedCountryDialCode">+234</span><span class="register-country-chevron" aria-hidden="true">▾</span></button>
         <input class="field register-phone-number" id="authPhone" name="phone" type="tel" required autocomplete="tel-national" placeholder="Enter your phone number">
       </div>
       <small class="phone-help">Choose your country code, then enter your phone number.</small>
@@ -330,6 +332,31 @@
 </main>
 
 
+<!-- REGISTRATION PROFILE PHOTO MODAL -->
+<div class="photo-modal" id="registerPhotoModal" hidden>
+  <button class="photo-modal-backdrop" type="button" data-register-photo-close aria-label="Close profile picture options"></button>
+  <section class="photo-dialog" role="dialog" aria-modal="true" aria-labelledby="registerPhotoModalTitle">
+    <button class="photo-modal-close" type="button" data-register-photo-close aria-label="Close">&times;</button>
+    <h2 id="registerPhotoModalTitle">Profile picture</h2>
+    <div class="register-photo-choice" id="registerPhotoChoice">
+      <p>What would you like to do with your profile picture?</p>
+      <button class="primary-btn" id="registerUploadPhoto" type="button">Upload image</button>
+      <button class="secondary-btn" id="registerRemovePhoto" type="button">Remove image</button>
+    </div>
+    <div class="photo-editor-view" id="registerPhotoEditor" hidden>
+      <p class="photo-editor-help">Move the image inside the circle to position it. Use the slider to resize it, then select OK.</p>
+      <div class="photo-crop-window" id="registerPhotoCropWindow"><img id="registerPhotoEditorImage" alt="Adjust your profile picture"></div>
+      <label class="photo-zoom-label" for="registerPhotoZoom">Resize image</label>
+      <input id="registerPhotoZoom" class="photo-zoom" type="range" min="1" max="3" step="0.01" value="1">
+      <div class="photo-editor-actions">
+        <button class="secondary-btn" id="registerResetPhotoCrop" type="button">Reset</button>
+        <button class="secondary-btn" id="registerCancelPhotoCrop" type="button">Cancel</button>
+        <button class="primary-btn" id="registerApplyPhotoCrop" type="button">OK</button>
+      </div>
+    </div>
+  </section>
+</div>
+
 <!-- COUNTRY SELECTOR MODAL -->
 <div class="phone-country-modal" id="phoneCountryModal" hidden>
   <button type="button" class="phone-country-backdrop" data-close-phone-modal aria-label="Close country selector"></button>
@@ -341,7 +368,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/intlTelInput.min.js"></script>
-<script type="module" src="../js/auth/register.js?v=20261212-registration-ui-2"></script>
+<script type="module" src="../js/auth/register.js?v=20261212-registration-ui-3"></script>
 
 </body>
 </html>
