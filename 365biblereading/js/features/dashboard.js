@@ -152,30 +152,39 @@ function prepareWelcomeGreeting() {
 }
 
 async function loadProfileName(sb, user) {
-  let username = user.user_metadata?.username || '';
+  const metadata = user.user_metadata || {};
+  let firstName = metadata.first_name || '';
+  let lastName = metadata.last_name || '';
+  let fullName = metadata.full_name || metadata.name || '';
 
   const { data, error } = await sb
     .from('profiles')
-    .select('username')
+    .select('first_name,last_name,full_name,username')
     .eq('id', user.id)
     .maybeSingle();
 
   if (error) {
-    console.warn('Profile username:', error);
+    console.warn('Profile name:', error);
   }
 
-  if (data?.username) {
-    username = data.username;
-  }
+  firstName = data?.first_name || firstName;
+  lastName = data?.last_name || lastName;
+  fullName = data?.full_name || fullName;
 
-  if (!username) {
-    username = user.email?.split('@')[0] || 'Reader';
-  }
+  // Prefer the member's actual name; never substitute their email when
+  // registration/profile name details are available.
+  const displayName = firstName.trim() ||
+    fullName.trim().split(/\\s+/)[0] ||
+    lastName.trim() ||
+    data?.username ||
+    metadata.username ||
+    user.email?.split('@')[0] ||
+    'Reader';
 
   const heading = $('dashboardWelcomeName');
 
   if (heading) {
-    heading.textContent = `Welcome back, ${username}`;
+    heading.textContent = `Welcome back, ${displayName}`;
     heading.style.visibility = 'visible';
   }
 }
