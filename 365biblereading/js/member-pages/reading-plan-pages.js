@@ -99,14 +99,16 @@ function renderDays(email = '') {
 async function init() {
   try {
     const sb = await getSupabase();
-    const { data, error } = await sb.auth.getUser();
+    // Use the persisted session restored by Supabase on page load.
+    const { data, error } = await sb.auth.getSession();
     if (error) throw error;
-    if (!data?.user) {
+    const user = data?.session?.user;
+    if (!user) {
       window.location.replace('../auth/login.html');
       return;
     }
-    if (page === 'study') renderMonths(data.user.email || '');
-    if (page === 'month') renderDays(data.user.email || '');
+    if (page === 'study') renderMonths(user.email || '');
+    if (page === 'month') renderDays(user.email || '');
   } catch (error) {
     console.error('Reading plan page:', error);
     toast(friendlyAuthError(error));
