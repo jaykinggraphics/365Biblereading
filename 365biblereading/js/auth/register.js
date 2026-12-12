@@ -890,6 +890,22 @@ export async function handleRegisterSubmit(event) {
   } catch (error) {
     console.error('Registration error:', error);
 
+    const authErrorText = String(error?.message || error || '').toLowerCase();
+    if (
+      authErrorText.includes('already registered') ||
+      authErrorText.includes('already been registered') ||
+      authErrorText.includes('user already exists') ||
+      authErrorText.includes('email_exists')
+    ) {
+      setAvailabilityStatus(
+        'emailAvailability',
+        'taken',
+        'This email address has already been used. Please use another email address.'
+      );
+      setButtonState(false);
+      return;
+    }
+
     showRegisterMessage(
       friendlyAuthError(error) ||
       error.message ||
@@ -1047,12 +1063,20 @@ function initializeUsernameInput() {
 
   const scheduleUsernameCheck = () => {
     clearTimeout(usernameTimer);
-    checkUsername();
+    if (usernameInput.value.trim()) {
+      setAvailabilityStatus('usernameAvailability', 'checking', 'Checking username availability...');
+    } else {
+      setAvailabilityStatus('usernameAvailability', '', '');
+    }
     usernameTimer = setTimeout(checkUsername, 450);
   };
   const scheduleEmailCheck = () => {
     clearTimeout(emailTimer);
-    checkEmail();
+    if (emailInput.value.trim()) {
+      setAvailabilityStatus('emailAvailability', 'checking', 'Checking email availability...');
+    } else {
+      setAvailabilityStatus('emailAvailability', '', '');
+    }
     emailTimer = setTimeout(checkEmail, 450);
   };
 
