@@ -194,3 +194,19 @@ body.profile-notice-open { overflow: hidden; }
   color: #9be0ae;
   border-color: #356747;
 }
+
+
+.profile-notice.is-success .profile-notice-mark {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+.profile-notice.is-success .profile-notice-mark svg {
+  width: 27px;
+  height: 27px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
