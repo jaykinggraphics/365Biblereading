@@ -376,17 +376,6 @@ function initializeProfilePicture() {
     if(hasPhoto) avatarImage.style.display='block';
     else avatarImage.style.removeProperty('display');
   };
-  // Restore a previously cropped registration photo after a page refresh.
-  const savedPhoto=localStorage.getItem(REGISTER_PHOTO_DRAFT_KEY);
-  if(savedPhoto){
-    avatarImage.src=savedPhoto;
-    setAvatarPhotoVisible(true);
-    selectedProfilePictureReady=fetch(savedPhoto)
-      .then(response=>response.blob())
-      .then(blob=>{selectedProfilePicture=new File([blob],'profile-picture.jpg',{type:'image/jpeg'});})
-      .catch(error=>{console.error('Unable to restore registration photo:',error);});
-  }
-
   const showChoice=()=>{choice.hidden=false;editor.hidden=true;viewer.hidden=true;};
   const showEditor=()=>{choice.hidden=true;editor.hidden=false;viewer.hidden=true;};
   const showViewer=()=>{
@@ -417,7 +406,6 @@ function initializeProfilePicture() {
     picker.value='';
     setAvatarPhotoVisible(false);
     avatarImage.removeAttribute('src');
-    localStorage.removeItem(REGISTER_PHOTO_DRAFT_KEY);
     selectedProfilePictureReady=Promise.resolve();
     if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl='';}
     closeModal();
@@ -502,8 +490,6 @@ function initializeProfilePicture() {
       selectedProfilePictureReady=Promise.resolve();
       if(previewUrl)URL.revokeObjectURL(previewUrl);
       previewUrl=URL.createObjectURL(blob);
-      // Save the cropped image synchronously so an immediate refresh cannot lose it.
-      localStorage.setItem(REGISTER_PHOTO_DRAFT_KEY,canvas.toDataURL('image/jpeg',.92));
       avatarImage.src=previewUrl;
       setAvatarPhotoVisible(true);
       picker.value='';
