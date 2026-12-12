@@ -286,3 +286,5 @@ body.profile-notice-open { overflow: hidden; }
   color: #ffaaa5;
   border-color: #743b38;
 }
+
+.profile-security-section{display:grid;gap:9px;margin:12px 0 22px;max-width:520px}.profile-security-section label{font-size:13px;font-weight:700}.profile-security-section input{width:100%;min-height:46px;padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink)}.profile-security-section button{width:max-content;max-width:100%;margin-top:5px}.profile-security-section h3{margin:0 0 4px;font-size:15px}.profile-security-section .iti{width:100%}.profile-security-section .iti input{padding-left:90px}
