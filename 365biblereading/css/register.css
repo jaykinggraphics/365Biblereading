@@ -589,3 +589,16 @@ body.register-photo-modal-open{overflow:hidden}
 .phone-country-option .country-flag{display:inline-flex;align-items:center;justify-content:center;width:25px;height:18px;overflow:hidden;flex:none;font-size:16px}
 .country-flag-image{display:block;width:24px;height:18px;object-fit:cover;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.10)}
 .register-country-trigger .country-flag-image{width:24px;height:18px}
+
+
+/* Registration success confirmation */
+.recovery-modal[hidden]{display:none!important}
+.recovery-modal{position:fixed;inset:0;z-index:1100;display:grid;place-items:center;padding:20px}
+.recovery-modal-backdrop{position:absolute;inset:0;background:rgba(16,9,5,.58);backdrop-filter:blur(3px)}
+.recovery-modal-card{position:relative;width:min(410px,100%);padding:30px 25px 25px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink);box-shadow:0 22px 70px rgba(0,0,0,.25);text-align:center;animation:recoveryPop .18s ease-out}
+.recovery-modal-mark{width:52px;height:52px;margin:0 auto 15px;display:grid;place-items:center;border-radius:50%;background:rgba(24,118,71,.12);color:#218653;font-size:27px;font-weight:800}
+.recovery-modal-card h2{margin:0 0 9px;font-size:20px}
+.recovery-modal-card p{margin:0;color:var(--muted);font-size:13px;line-height:1.65;overflow-wrap:anywhere}
+.recovery-modal-card .full-btn{width:100%;min-height:46px;margin-top:22px}
+@keyframes recoveryPop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:700px){.recovery-modal-card{padding:27px 21px 22px}}
