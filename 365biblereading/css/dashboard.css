@@ -2182,7 +2182,7 @@ html[data-theme="dark"] .attendance-link-button {
 }
 
 
-/* Compact reflection actions, aligned with the reference and reflection text. */
+/* Compact, squared reflection icon actions. */
 .community-card .dashboard-reflection-actions {
   display: flex;
   align-items: center;
@@ -2193,30 +2193,42 @@ html[data-theme="dark"] .attendance-link-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  min-height: 27px;
-  padding: 3px 9px;
+  gap: 6px;
+  min-width: 31px;
+  min-height: 30px;
+  padding: 4px 7px;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 8px;
   background: var(--blue-pale);
   color: var(--blue);
   font: inherit;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 800;
   line-height: 1;
   cursor: pointer;
   transition: background .18s ease, border-color .18s ease, color .18s ease;
 }
 .community-card .dashboard-reflection-action svg {
   display: block;
-  width: 13px;
-  height: 13px;
-  flex: 0 0 13px;
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+.community-card .dashboard-reflection-action span {
+  display: inline-block;
+  min-width: 10px;
+  margin: 0;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 .community-card .dashboard-reflection-action:hover,
 .community-card .dashboard-reflection-action.is-liked {
@@ -2234,8 +2246,7 @@ html[data-theme="dark"] .attendance-link-button {
     gap: 6px;
   }
   .community-card .dashboard-reflection-action {
-    min-height: 26px;
-    padding: 3px 8px;
-    font-size: 10.5px;
+    min-height: 29px;
+    padding: 4px 7px;
   }
 }
