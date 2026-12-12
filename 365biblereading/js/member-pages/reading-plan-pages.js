@@ -80,7 +80,6 @@ function renderDays(email = '') {
   if (title) title.textContent = `${month} 2027`;
   if (range) range.textContent = rangeForMonth(monthIndex);
   if (!container) return;
-  container.style.setProperty('--month-gradient', `linear-gradient(105deg,${MONTH_STYLES[monthIndex]})`);
   const today = getLagosDate();
   const monthAvailable = isMonthAvailable(monthIndex, email);
   const todayDay = today.year === 2027 && today.month === monthIndex + 1
@@ -93,7 +92,8 @@ function renderDays(email = '') {
     const available = isTestAccess(email) || (monthAvailable && day <= todayDay);
     const isToday = day === todayDay;
     const href = `day.html?m=${monthIndex}&d=${day}`;
-    return `<a class="day-row ${available ? 'day-open' : 'day-locked'}" href="${available ? href : '#'}" ${available ? '' : 'aria-disabled="true" tabindex="-1"'}><span class="day-number">${String(day).padStart(2, '0')}</span><span class="day-detail"><b>${month} ${day}</b><small>${reference}</small></span><span class="day-status">${available ? (isToday ? 'Today · Read →' : 'Available →') : '🔒 Locked'}</span></a>`;
+    const gradient = `linear-gradient(105deg,${MONTH_STYLES[(monthIndex + offset) % MONTH_STYLES.length]})`;
+    return `<a class="day-row ${available ? 'day-open' : 'day-locked'}" style="--month-gradient:${gradient}" href="${available ? href : '#'}" ${available ? '' : 'aria-disabled="true" tabindex="-1"'}><span class="day-number">${String(day).padStart(2, '0')}</span><span class="day-detail"><b>${month} ${day}</b><small>${reference}</small></span><span class="day-status">${available ? (isToday ? 'Today · Read →' : 'Available →') : '🔒 Locked'}</span></a>`;
   }).join('');
 }
 
