@@ -7,7 +7,7 @@
   <title>Verify your email — Daily Word</title>
   <link rel="icon" href="../assets/Logo%20Extension.png">
   <link rel="stylesheet" href="../css/login.css">
-  <link rel="stylesheet" href="../css/verify.css?v=20261212-recovery-style-1">
+  <link rel="stylesheet" href="../css/verify.css?v=20261212-success-popup-1">
 </head>
 <body data-page="verify">
   <main class="auth-wrap">
@@ -30,6 +30,16 @@
       <div class="auth-switch"><a href="register.html">Back to registration</a></div>
     </section>
   </main>
-  <script type="module" src="../js/auth/verification.js?v=20261212-recovery-style-1"></script>
+
+  <!-- ACCOUNT VERIFICATION SUCCESS NOTIFICATION -->
+  <div id="verificationSuccessModal" class="verification-success-modal" role="presentation" hidden>
+    <section class="verification-success-card" role="status" aria-live="polite" aria-labelledby="verificationSuccessTitle">
+      <div class="verification-success-icon" aria-hidden="true">✓</div>
+      <h2 id="verificationSuccessTitle">Account verified!</h2>
+      <p>Your Daily Word account has been verified successfully. Taking you to your dashboard...</p>
+    </section>
+  </div>
+
+  <script type="module" src="../js/auth/verification.js?v=20261212-success-popup-1"></script>
 </body>
 </html>
