@@ -210,3 +210,26 @@ body.profile-notice-open { overflow: hidden; }
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+
+/* Username guidance and permanently non-editable email field. */
+.profile-field-hint {
+  display: block;
+  margin-top: -2px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.45;
+  font-weight: 400;
+}
+.profile-field input:disabled,
+.profile-field input[readonly] {
+  opacity: .58;
+  cursor: not-allowed;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.profile-field input:disabled:focus {
+  outline: none;
+  box-shadow: none;
+  border-color: var(--line);
+}
