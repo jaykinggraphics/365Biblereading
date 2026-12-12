@@ -415,26 +415,15 @@ button {
 /* International phone selector */
 #authPhone{width:100%}.iti{width:100%;margin-top:0}.iti__country-list{max-width:min(320px,85vw);color:#26170f}.phone-help{display:block;margin-top:6px;color:var(--muted);font-size:11px;line-height:1.5}
 
-/* Password visibility icons */
+/* Password visibility icon: render one icon at a time */
 .password-toggle-icons {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   line-height: 0;
 }
-
-.password-toggle-icons .password-icon-show {
-  display: inline-block;
-}
-
-.password-toggle-icons .password-icon-hide {
-  display: none;
-}
-
-button[aria-pressed="true"] .password-toggle-icons .password-icon-show {
-  display: none;
-}
-
-button[aria-pressed="true"] .password-toggle-icons .password-icon-hide {
-  display: inline-block;
+.password-toggle-icons svg {
+  display: block;
+  width: 20px;
+  height: 20px;
 }
