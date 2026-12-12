@@ -338,8 +338,13 @@
     <h2 id="registerPhotoModalTitle">Profile picture</h2>
     <div class="register-photo-choice" id="registerPhotoChoice">
       <p>What would you like to do with your profile picture?</p>
-      <button class="primary-btn" id="registerUploadPhoto" type="button">Upload image</button>
-      <button class="secondary-btn" id="registerRemovePhoto" type="button">Remove image</button>
+      <button class="register-photo-action" id="registerUploadPhoto" type="button">Upload image</button>
+      <button class="register-photo-action" id="registerRemovePhoto" type="button">Remove image</button>
+      <button class="register-photo-action" id="registerViewPhoto" type="button">View image</button>
+    </div>
+    <div class="register-photo-viewer" id="registerPhotoViewer" hidden>
+      <img id="registerPhotoViewerImage" alt="Profile picture">
+      <button class="register-photo-action" id="registerBackFromPhotoView" type="button">Back</button>
     </div>
     <div class="photo-editor-view" id="registerPhotoEditor" hidden>
       <p class="photo-editor-help">Move the image inside the circle to position it. Use the slider to resize it, then select OK.</p>
