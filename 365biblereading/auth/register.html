@@ -11,7 +11,7 @@
 
 <link rel="icon" href="../assets/Logo%20Extension.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/css/intlTelInput.css">
-<link rel="stylesheet" href="../css/register.css?v=20261212-country-flags-9">
+<link rel="stylesheet" href="../css/register.css?v=20261212-registration-verification-1">
 </head>
 
 <body data-page="register">
@@ -371,8 +371,20 @@
   </section>
 </div>
 
+
+<!-- REGISTRATION SUCCESS MODAL -->
+<div class="recovery-modal" id="registrationSuccessModal" hidden>
+  <div class="recovery-modal-backdrop"></div>
+  <section class="recovery-modal-card" role="dialog" aria-modal="true" aria-labelledby="registrationSuccessTitle">
+    <div class="recovery-modal-mark" aria-hidden="true">✓</div>
+    <h2 id="registrationSuccessTitle">Congratulations!</h2>
+    <p>Your account has been registered successfully. Please verify your email address to activate your account.</p>
+    <button class="primary-btn full-btn" id="goToEmailVerification" type="button">Verify email</button>
+  </section>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/intlTelInput.min.js"></script>
-<script type="module" src="../js/auth/register.js?v=20261212-country-flags-9"></script>
+<script type="module" src="../js/auth/register.js?v=20261212-registration-verification-1"></script>
 
 </body>
 </html>
