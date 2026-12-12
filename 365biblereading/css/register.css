@@ -566,3 +566,8 @@ body.register-photo-modal-open{overflow:hidden}
   .register-avatar-hint strong{font-size:11px}
   .register-avatar-hint small{font-size:10px}
 }
+
+
+/* Hide the default profile icon whenever an uploaded photo is active. */
+.register-avatar svg[hidden]{display:none!important}
+.register-avatar img[hidden]{display:none!important}
