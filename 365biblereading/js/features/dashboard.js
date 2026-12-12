@@ -305,12 +305,23 @@ function formatReflectionTime(value) {
 
 /* Community reflections */
 
-async function loadCommunityReflections(sb) {
+function getDashboardVisitorLikeId() {
+  const key = 'dw-community-visitor-id';
+  let id = localStorage.getItem(key);
+  if (!id) {
+    id = crypto.randomUUID
+      ? crypto.randomUUID()
+      : `visitor-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    localStorage.setItem(key, id);
+  }
+  return id;
+}
+
+async function loadCommunityReflections(sb, user) {
   const list = firstElement(
     'dashboardCommunityReflections',
     'dashboardCommunityList'
   );
-
   if (!list) return;
 
   try {
@@ -320,7 +331,6 @@ async function loadCommunityReflections(sb) {
       .eq('is_public', true)
       .order('created_at', { ascending: false })
       .limit(3);
-
     if (error) throw error;
 
     if (!posts?.length) {
@@ -333,20 +343,26 @@ async function loadCommunityReflections(sb) {
       return;
     }
 
-    const ids = [
-      ...new Set(posts.map(post => post.user_id))
-    ];
+    const ids = [...new Set(posts.map(post => post.user_id))];
+    const postIds = posts.map(post => post.id);
+    const visitorId = getDashboardVisitorLikeId();
 
-    const { data: authors, error: authorError } = await sb
-      .from('profiles')
-      .select('id,username,avatar_url')
-      .in('id', ids);
+    const [authorsResult, likesResult] = await Promise.all([
+      sb.from('profiles')
+        .select('id,username,avatar_url')
+        .in('id', ids),
+      sb.from('reflection_likes')
+        .select('id,reflection_id,user_id,visitor_id')
+        .in('reflection_id', postIds)
+    ]);
 
-    if (authorError) throw authorError;
+    if (authorsResult.error) throw authorsResult.error;
+    if (likesResult.error) throw likesResult.error;
 
     const authorMap = new Map(
-      (authors || []).map(author => [author.id, author])
+      (authorsResult.data || []).map(author => [author.id, author])
     );
+    const likes = likesResult.data || [];
 
     list.innerHTML = posts.map(post => {
       const author = authorMap.get(post.user_id) || {};
@@ -355,9 +371,17 @@ async function loadCommunityReflections(sb) {
       const avatar = avatarUrl
         ? `<img class="dashboard-reflection-avatar" src="${escapeHTML(avatarUrl)}" alt="" loading="lazy">`
         : `<span class="dashboard-reflection-avatar dashboard-reflection-avatar-fallback" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg></span>`;
+      const postLikes = likes.filter(like => like.reflection_id === post.id);
+      const liked = user
+        ? postLikes.some(like => like.user_id === user.id)
+        : postLikes.some(like => like.visitor_id === visitorId);
 
       return `
-        <article class="dashboard-reflection">
+        <article class="dashboard-reflection" data-dashboard-reflection
+          data-reflection-id="${escapeHTML(post.id)}"
+          data-username="${escapeHTML(username)}"
+          data-reference="${escapeHTML(post.chapter_reference || 'Bible reflection')}"
+          data-content="${escapeHTML(post.content)}">
           <div class="dashboard-reflection-author-row">
             ${avatar}
             <div class="dashboard-reflection-author-details">
@@ -367,19 +391,96 @@ async function loadCommunityReflections(sb) {
           </div>
           <span class="dashboard-reflection-reference">${escapeHTML(post.chapter_reference || 'Bible reflection')}</span>
           <p>${escapeHTML(post.content)}</p>
+          <div class="dashboard-reflection-actions">
+            <button class="dashboard-reflection-action ${liked ? 'is-liked' : ''}"
+              type="button" data-dashboard-reflection-action="like"
+              aria-pressed="${liked ? 'true' : 'false'}">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
+              <span>${postLikes.length}</span> Like
+            </button>
+            <button class="dashboard-reflection-action"
+              type="button" data-dashboard-reflection-action="share">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4m-6.6 9 6.6 4.1"/></svg>
+              Share
+            </button>
+          </div>
         </article>
       `;
     }).join('');
-
   } catch (error) {
     console.error('Community reflections:', error);
-
     list.innerHTML = `
       <div class="empty-inline">
         Community reflections are temporarily unavailable.
       </div>
     `;
   }
+}
+
+function setupDashboardCommunityActions(sb, user) {
+  const list = firstElement('dashboardCommunityReflections', 'dashboardCommunityList');
+  if (!list || list.dataset.actionsBound) return;
+  list.dataset.actionsBound = 'true';
+
+  list.addEventListener('click', async event => {
+    const button = event.target.closest('[data-dashboard-reflection-action]');
+    if (!button) return;
+    const card = button.closest('[data-dashboard-reflection]');
+    if (!card) return;
+
+    const action = button.dataset.dashboardReflectionAction;
+    const id = card.dataset.reflectionId;
+    const shareText = `${card.dataset.username || 'Reader'}: ${card.dataset.content}
+
+${card.dataset.reference || 'Bible reflection'}`;
+
+    if (action === 'share') {
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: 'Bible reflection', text: shareText });
+        } catch (error) {
+          if (error.name !== 'AbortError') {
+            window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank', 'noopener');
+          }
+        }
+      } else {
+        window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank', 'noopener');
+      }
+      return;
+    }
+
+    if (action !== 'like') return;
+    button.disabled = true;
+    try {
+      const visitorId = getDashboardVisitorLikeId();
+      let query = sb.from('reflection_likes')
+        .select('id')
+        .eq('reflection_id', id);
+      query = user
+        ? query.eq('user_id', user.id)
+        : query.eq('visitor_id', visitorId);
+      const { data: existing, error: findError } = await query.maybeSingle();
+      if (findError) throw findError;
+
+      if (existing) {
+        const { error } = await sb.from('reflection_likes')
+          .delete().eq('id', existing.id);
+        if (error) throw error;
+      } else {
+        const { error } = await sb.from('reflection_likes').insert(
+          user
+            ? { reflection_id: id, user_id: user.id, visitor_id: null }
+            : { reflection_id: id, user_id: null, visitor_id: visitorId }
+        );
+        if (error) throw error;
+      }
+      await loadCommunityReflections(sb, user);
+    } catch (error) {
+      console.error('Community reflection like:', error);
+      toast(friendlyAuthError(error));
+      button.disabled = false;
+    }
+  });
 }
 
 /* Mobile quick actions */
@@ -529,10 +630,12 @@ async function initDashboard() {
 
     await loadProfileName(sb, user);
 
+    setupDashboardCommunityActions(sb, user);
+
     await Promise.all([
       loadDashboardData(sb, user),
       loadDailyVerse(),
-      loadCommunityReflections(sb)
+      loadCommunityReflections(sb, user)
     ]);
 
   } catch (error) {
