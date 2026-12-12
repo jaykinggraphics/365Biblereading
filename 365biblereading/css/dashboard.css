@@ -2166,3 +2166,17 @@ html[data-theme="dark"] .attendance-link-button {
   font-size: 11px;
   line-height: 1.3;
 }
+
+
+/* Align each reflection's reference and body with the username label. */
+.community-card .dashboard-reflection-reference,
+.community-card .dashboard-reflection p {
+  margin-left: 42px;
+}
+
+@media (max-width: 420px) {
+  .community-card .dashboard-reflection-reference,
+  .community-card .dashboard-reflection p {
+    margin-left: 40px;
+  }
+}
