@@ -93,7 +93,10 @@ function renderDays(email = '') {
     const isToday = day === todayDay;
     const href = `day.html?m=${monthIndex}&d=${day}`;
     const gradient = `linear-gradient(105deg,${MONTH_STYLES[(monthIndex + offset) % MONTH_STYLES.length]})`;
-    return `<a class="day-row ${available ? 'day-open' : 'day-locked'}" style="--month-gradient:${gradient}" href="${available ? href : '#'}" ${available ? '' : 'aria-disabled="true" tabindex="-1"'}><span class="day-number">${String(dayNumber).padStart(2, '0')}</span><span class="day-detail"><b>${month} ${day}</b><small>${reference}</small></span><span class="day-status">${available ? (isToday ? 'Today · Read →' : 'Available →') : '🔒 Locked'}</span></a>`;
+    const cardContent = `<span class="day-number">${String(dayNumber).padStart(2, '0')}</span><span class="day-detail"><b>${month} ${day}</b><small>${reference}</small></span><span class="day-status">${available ? (isToday ? 'Today · Read →' : 'Available →') : '🔒 Locked'}</span>`;
+    return available
+      ? `<a class="day-row day-open" style="--month-gradient:${gradient}" href="${href}">${cardContent}</a>`
+      : `<div class="day-row day-locked" style="--month-gradient:${gradient}" aria-disabled="true">${cardContent}</div>`;
   }).join('');
 }
 
