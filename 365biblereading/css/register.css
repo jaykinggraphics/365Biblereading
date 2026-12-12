@@ -508,3 +508,7 @@ body.register-photo-modal-open{overflow:hidden}
 .register-phone-control .iti__flag-container,.register-phone-control .iti__selected-country{display:none!important}
 .register-phone-control .iti{display:block!important;flex:1 1 auto;min-width:0;width:auto!important;margin:0!important}
 .register-phone-control .iti input{width:100%!important;min-width:0}
+
+/* Keep the native file chooser fully hidden; the avatar opens it from the photo modal. */
+.auth-card input#authProfilePicture[hidden]{display:none!important}
+.phone-country-option .country-flag{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif!important}
