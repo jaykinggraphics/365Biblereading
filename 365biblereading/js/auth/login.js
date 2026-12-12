@@ -243,6 +243,24 @@ async function handleLoginSubmit(event) {
   }
 }
 
+
+function applyLoginTheme() {
+  const theme = localStorage.getItem('dw-theme') || 'light';
+  document.documentElement.dataset.theme = theme;
+  document.querySelectorAll('[data-theme-logo]').forEach(img => {
+    img.src = theme === 'dark' ? '../assets/logo1.png' : '../assets/logo2.png';
+  });
+}
+
+function initializeLoginTheme() {
+  applyLoginTheme();
+  document.getElementById('themeToggle')?.addEventListener('click', () => {
+    const current = localStorage.getItem('dw-theme') || 'light';
+    localStorage.setItem('dw-theme', current === 'dark' ? 'light' : 'dark');
+    applyLoginTheme();
+  });
+}
+
 function initializeLogin() {
   const loginForm = document.getElementById('authForm');
 
