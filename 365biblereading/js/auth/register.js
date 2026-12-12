@@ -360,14 +360,21 @@ function initializeProfilePicture() {
   const placeholder=getElement('registerAvatarPlaceholder');
   const modal=getElement('registerPhotoModal');
   const choice=getElement('registerPhotoChoice');
+  const viewer=getElement('registerPhotoViewer');
+  const viewerImage=getElement('registerPhotoViewerImage');
   const editor=getElement('registerPhotoEditor');
   const cropWindow=getElement('registerPhotoCropWindow');
   const editorImage=getElement('registerPhotoEditorImage');
   const zoom=getElement('registerPhotoZoom');
   let sourceImage=null, baseScale=1, zoomValue=1, panX=0, panY=0, drag=null, editorUrl='', previewUrl='';
 
-  const showChoice=()=>{choice.hidden=false;editor.hidden=true;};
-  const showEditor=()=>{choice.hidden=true;editor.hidden=false;};
+  const showChoice=()=>{choice.hidden=false;editor.hidden=true;viewer.hidden=true;};
+  const showEditor=()=>{choice.hidden=true;editor.hidden=false;viewer.hidden=true;};
+  const showViewer=()=>{
+    if(!avatarImage||avatarImage.hidden||!avatarImage.src)return;
+    viewerImage.src=avatarImage.src;
+    choice.hidden=true;editor.hidden=true;viewer.hidden=false;
+  };
   const closeModal=()=>{
     modal.hidden=true;
     document.body.classList.remove('register-photo-modal-open');
@@ -384,6 +391,8 @@ function initializeProfilePicture() {
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!modal.hidden)closeModal();});
 
   getElement('registerUploadPhoto')?.addEventListener('click',()=>picker?.click());
+  getElement('registerViewPhoto')?.addEventListener('click',showViewer);
+  getElement('registerBackFromPhotoView')?.addEventListener('click',showChoice);
   getElement('registerRemovePhoto')?.addEventListener('click',()=>{
     selectedProfilePicture=null;
     picker.value='';
