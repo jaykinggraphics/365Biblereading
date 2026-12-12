@@ -7,11 +7,14 @@ let currentAvatarUrl = '';
 let selectedPhoto = null;
 let originalProfile = { firstName: '', lastName: '', username: '', avatarUrl: '' };
 
-function showProfileNotice(message) {
+function showProfileNotice(message, type = 'info') {
   const modal = $('profileNotice');
   const text = $('profileNoticeText');
-  if (!modal || !text) return;
+  const mark = modal?.querySelector('.profile-notice-mark');
+  if (!modal || !text || !mark) return;
   text.textContent = message;
+  modal.classList.toggle('is-success', type === 'success');
+  mark.textContent = type === 'success' ? '✓' : '!';
   modal.hidden = false;
   document.body.classList.add('profile-notice-open');
 }
@@ -179,7 +182,7 @@ async function saveProfile(event) {
     selectedPhoto = null;
     $('profilePicture').value = '';
     setMessage('Your profile has been updated.', 'success');
-    showProfileNotice('Your profile has been updated successfully.');
+    showProfileNotice('Your changes have been saved successfully.', 'success');
   } catch (error) {
     console.error('Save profile:', error);
     setMessage(friendlyAuthError(error), 'error');
