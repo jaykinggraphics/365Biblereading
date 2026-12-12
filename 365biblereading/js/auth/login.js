@@ -216,8 +216,31 @@ async function handleLoginSubmit(event) {
       sb
     );
 
-    if (!session?.user) {
+    if (!session?.user || !session.access_token || !session.refresh_token) {
       throw new Error('Login could not be completed. Please try again.');
+    }
+
+    // Confirm the newly authenticated session is persisted before navigating.
+    let { data: persistedSession, error: persistedSessionError } =
+      await sb.auth.getSession();
+
+    if (persistedSessionError) throw persistedSessionError;
+
+    if (persistedSession?.session?.user?.id !== session.user.id) {
+      const { error: restoreError } = await sb.auth.setSession({
+        access_token: session.access_token,
+        refresh_token: session.refresh_token
+      });
+
+      if (restoreError) throw restoreError;
+
+      const confirmation = await sb.auth.getSession();
+      if (confirmation.error) throw confirmation.error;
+      persistedSession = confirmation.data;
+    }
+
+    if (persistedSession?.session?.user?.id !== session.user.id) {
+      throw new Error('Your login session could not be saved. Please try logging in again.');
     }
 
     // Reset idle timeout after successful login.
