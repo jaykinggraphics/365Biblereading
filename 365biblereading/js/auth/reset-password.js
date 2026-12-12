@@ -17,8 +17,8 @@ function showError(message) {
   el.className = 'auth-message error';
 }
 
-function openOtpSentModal(email) {
-  $('otpSentText').textContent = `If ${email} is registered with Daily Word, a verification code has been sent to this email address. Enter the code on the next screen.`;
+function openOtpSentModal() {
+  $('otpSentText').textContent = 'A verification code has been sent to the email address. Enter the code on the next screen.';
   $('otpSentModal').hidden = false;
 }
 
@@ -58,7 +58,7 @@ $('recoveryForm')?.addEventListener('submit', async event => {
     if (error) throw error;
 
     sessionStorage.setItem('dw-recovery-email', email);
-    openOtpSentModal(email);
+    openOtpSentModal();
   } catch (error) {
     console.error('Password recovery request failed:', error);
     showError(error?.message || 'We could not send the verification code. Please try again.');
