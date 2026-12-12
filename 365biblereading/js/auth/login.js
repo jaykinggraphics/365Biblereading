@@ -269,8 +269,16 @@ function initializeLogin() {
     return;
   }
 
+  initializeLoginTheme();
   initializePasswordToggle();
   initializeCaptcha();
+
+  document.getElementById('loginErrorOk')?.addEventListener('click', closeLoginErrorPopup);
+  document.getElementById('loginErrorClose')?.addEventListener('click', closeLoginErrorPopup);
+  document.querySelector('#loginErrorModal [data-close-login-error]')?.addEventListener('click', closeLoginErrorPopup);
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') closeLoginErrorPopup();
+  });
 
   loginForm.addEventListener('submit', handleLoginSubmit);
 }
