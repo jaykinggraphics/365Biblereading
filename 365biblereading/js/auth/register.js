@@ -1041,6 +1041,12 @@ export function initRegister() {
   );
 
   initializeRegisterTheme();
+
+  getElement('goToEmailVerification')?.addEventListener('click', () => {
+    const email = sessionStorage.getItem('dw-pending-email') || '';
+    window.location.href = `verify.html?email=${encodeURIComponent(email)}`;
+  });
+
   initializePhoneInput();
   initializeUsernameInput();
   initializeUsernameSuggestions();
