@@ -10,8 +10,8 @@
 <title>Create Account — 365 Bible Reading</title>
 
 <link rel="icon" href="../assets/Logo%20Extension.png">
-<link rel="stylesheet" href="../css/register.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/css/intlTelInput.css">
+<link rel="stylesheet" href="../css/register.css">
 </head>
 
 <body data-page="register">
@@ -349,6 +349,18 @@
 
 </main>
 
+
+<!-- COUNTRY SELECTOR MODAL -->
+<div class="phone-country-modal" id="phoneCountryModal" hidden>
+  <div class="phone-country-backdrop" data-close-phone-modal></div>
+  <section class="phone-country-dialog" role="dialog" aria-modal="true" aria-labelledby="phoneCountryTitle">
+    <header class="phone-country-header">
+      <h2 id="phoneCountryTitle">Select your country</h2>
+      <button type="button" class="phone-country-close" id="closePhoneCountryModal" aria-label="Close country selector">×</button>
+    </header>
+    <div class="phone-country-picker" id="phoneCountryPicker"></div>
+  </section>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/intlTelInput.min.js"></script>
 <script type="module" src="../js/auth/register.js?v=20261212-phone-required"></script>
