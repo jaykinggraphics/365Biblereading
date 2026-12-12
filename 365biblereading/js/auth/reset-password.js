@@ -35,9 +35,7 @@ $('themeToggle')?.addEventListener('click', () => {
 applyTheme();
 
 $('otpSentOk')?.addEventListener('click', continueToOtp);
-$('otpSentModal')?.addEventListener('click', event => {
-  if (event.target.matches('[data-dismiss-otp]')) continueToOtp();
-});
+$('otpSentModal')?.addEventListener('click', continueToOtp);
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !$('otpSentModal').hidden) continueToOtp();
 });
