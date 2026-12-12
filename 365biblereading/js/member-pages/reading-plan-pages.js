@@ -65,7 +65,7 @@ function renderMonths(email) {
   container.innerHTML = MONTHS.map((month, index) => {
     const available = isMonthAvailable(index, email);
     const status = available ? '✓ Available' : '🔒 Locked';
-    return `<a class="month-row ${available ? 'available' : 'locked'}" style="--month-gradient:linear-gradient(105deg,${MONTH_STYLES[index]})" href="${monthHref(index)}" data-month="${index}" aria-label="${month}, ${available ? 'available' : 'locked'}"><div class="month-row-main"><div class="month-title-line"><h2>${month}</h2><span class="month-status">${status}</span></div><p>${rangeForMonth(index)}</p></div><span class="month-chevron" aria-hidden="true">›</span></a>`;
+    return `<a class="month-row ${available ? 'available' : 'locked'}" href="${monthHref(index)}" data-month="${index}" aria-label="${month}, ${available ? 'available' : 'locked'}"><span class="month-number">${String(index + 1).padStart(2, '0')}</span><span class="month-row-main"><span class="month-title-line"><h2>${month}</h2></span><span class="month-row-range">${rangeForMonth(index)}</span></span><span class="month-status">${status}</span></a>`;
   }).join('');
 }
 function renderDays(email = '') {
