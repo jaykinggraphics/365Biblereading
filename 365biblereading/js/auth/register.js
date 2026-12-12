@@ -411,8 +411,12 @@ function initializeProfilePicture() {
     baseScale=Math.max(size/width,size/height);
     const scale=baseScale*zoomValue;
     const renderedWidth=width*scale,renderedHeight=height*scale;
-    const minX=Math.min(0,size-renderedWidth),minY=Math.min(0,size-renderedHeight);
-    panX=Math.max(minX,Math.min(0,panX));panY=Math.max(minY,Math.min(0,panY));
+    // Pan is measured from the centred position. Allow equal movement in
+    // both directions, but never far enough to expose an empty area.
+    const maxPanX=Math.max(0,(renderedWidth-size)/2);
+    const maxPanY=Math.max(0,(renderedHeight-size)/2);
+    panX=Math.max(-maxPanX,Math.min(maxPanX,panX));
+    panY=Math.max(-maxPanY,Math.min(maxPanY,panY));
     editorImage.style.width=renderedWidth+'px';editorImage.style.height=renderedHeight+'px';
     editorImage.style.left=((size-renderedWidth)/2+panX)+'px';
     editorImage.style.top=((size-renderedHeight)/2+panY)+'px';
