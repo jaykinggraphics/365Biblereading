@@ -42,6 +42,17 @@ function showMessage(message, type = 'error') {
   messageElement.className = `auth-message ${type}`;
 }
 
+
+function showLoginErrorPopup() {
+  const modal = document.getElementById('loginErrorModal');
+  if (modal) modal.hidden = false;
+}
+
+function closeLoginErrorPopup() {
+  const modal = document.getElementById('loginErrorModal');
+  if (modal) modal.hidden = true;
+}
+
 function clearMessage() {
   const messageElement = document.getElementById('authMessage');
 
@@ -221,7 +232,8 @@ async function handleLoginSubmit(event) {
         ? 'Incorrect username/email or password.'
         : friendlyAuthError(error);
 
-    showMessage(message || 'Incorrect username/email or password.');
+    clearMessage();
+    showLoginErrorPopup();
 
     // Generate a fresh CAPTCHA after an unsuccessful login.
     generateCaptcha();
