@@ -92,7 +92,7 @@ function renderDays(email = '') {
     const available = isTestAccess(email) || (monthAvailable && day <= todayDay);
     const isToday = day === todayDay;
     const href = `day.html?m=${monthIndex}&d=${day}`;
-    return `<a class="day-row ${available ? 'day-open' : 'day-locked'}" style="--month-gradient:linear-gradient(105deg,${MONTH_STYLES[monthIndex]})" href="${available ? href : '#'}" ${available ? '' : 'aria-disabled="true" tabindex="-1"'}><span class="day-number">${String(day).padStart(2, '0')}</span><span class="day-detail"><b>${month} ${day}</b><small>${reference}</small></span><span class="day-status">${available ? (isToday ? 'Today · Read →' : 'Available →') : '🔒 Locked'}</span></a>`;
+    return `<a class="month-row day-row ${available ? 'available day-open' : 'locked day-locked'}" style="--month-gradient:linear-gradient(105deg,${MONTH_STYLES[monthIndex]})" href="${available ? href : '#'}" ${available ? '' : 'aria-disabled="true" tabindex="-1"'}><span class="day-number">${String(day).padStart(2, '0')}</span><span class="day-detail"><b>${month} ${day}</b><small>${reference}</small></span><span class="day-status">${available ? (isToday ? 'Today · Read →' : 'Available →') : '🔒 Locked'}</span></a>`;
   }).join('');
 }
 
