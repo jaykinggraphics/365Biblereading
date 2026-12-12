@@ -237,7 +237,20 @@
 </main>
 
 
-<script type="module" src="../js/auth/login.js"></script>
+
+
+<!-- LOGIN ERROR NOTIFICATION -->
+<div class="login-error-modal" id="loginErrorModal" hidden>
+  <div class="login-error-backdrop" data-close-login-error></div>
+  <section class="login-error-card" role="alertdialog" aria-modal="true" aria-labelledby="loginErrorTitle" aria-describedby="loginErrorText">
+    <div class="login-error-icon" aria-hidden="true">×</div>
+    <h2 id="loginErrorTitle">Login unsuccessful</h2>
+    <p id="loginErrorText">The username/email or password you entered is incorrect. Please check your login details and try again.</p>
+    <button class="primary-btn full-btn" id="loginErrorOk" type="button">OK</button>
+  </section>
+</div>
+
+<script type="module" src="../js/auth/login.js?v=20261212-login-error-modal"></script>
 
 </body>
 </html>
