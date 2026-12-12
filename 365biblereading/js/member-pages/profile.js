@@ -250,7 +250,7 @@ function setupPhotoPicker() {
   const zoom = $('photoZoom');
   let sourceImage = null;
   let baseScale = 1;
-  let zoomValue = 1;
+  let zoomValue = 1.15;
   let panX = 0, panY = 0;
   let drag = null;
   let editorObjectUrl = '';
@@ -306,8 +306,8 @@ function setupPhotoPicker() {
     editorImage.style.top = ((size - renderedHeight) / 2 + panY) + 'px';
   }
   function resetCrop() {
-    zoomValue = 1; panX = 0; panY = 0;
-    zoom.value = '1';
+    zoomValue = 1.15; panX = 0; panY = 0;
+    zoom.value = '1.15';
     drawEditor();
   }
   function openEditor(file) {
@@ -330,8 +330,8 @@ function setupPhotoPicker() {
       event.target.value = '';
       return;
     }
-    if (file.size > 8 * 1024 * 1024) {
-      setMessage('Your image must be 8 MB or smaller.', 'error');
+    if (file.size > 2 * 1024 * 1024) {
+      showProfileNotice('The image size is too big. Please choose an image that is 2 MB or smaller.');
       event.target.value = '';
       return;
     }
@@ -432,7 +432,6 @@ function setupPhotoPicker() {
   }
   cropWindow?.addEventListener('pointerup', endPointer);
   cropWindow?.addEventListener('pointercancel', endPointer);
-  cropWindow?.addEventListener('lostpointercapture', endPointer);
 
   $('applyPhotoCrop')?.addEventListener('click', () => {
     if (!sourceImage) return;
