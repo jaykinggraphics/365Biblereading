@@ -2180,3 +2180,53 @@ html[data-theme="dark"] .attendance-link-button {
     margin-left: 40px;
   }
 }
+
+
+/* Community reflection Like and Share controls — Daily Word brand styling. */
+.community-card .dashboard-reflection-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 12px 0 0 42px;
+}
+.community-card .dashboard-reflection-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--blue-pale);
+  color: var(--blue);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+.community-card .dashboard-reflection-action svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.community-card .dashboard-reflection-action:hover,
+.community-card .dashboard-reflection-action.is-liked {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: var(--surface);
+}
+.community-card .dashboard-reflection-action:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+@media (max-width: 420px) {
+  .community-card .dashboard-reflection-actions {
+    margin-left: 40px;
+  }
+}
