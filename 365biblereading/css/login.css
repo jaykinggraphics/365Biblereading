@@ -407,3 +407,8 @@ button {
     padding: 19px 15px;
   }
 }
+
+/* Dark-mode CAPTCHA code: deep brown for clear contrast on the mint box */
+:root[data-theme="dark"] #captchaDisplay {
+  color: #4b210b !important;
+}
