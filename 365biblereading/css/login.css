@@ -383,4 +383,4 @@ button {
   }
 }
 
-.auth-recovery-links{display:flex;flex-direction:column;gap:7px;margin-top:12px;font-size:12px;color:var(--muted)}.auth-recovery-links a{color:var(--blue);font-weight:800}.auth-recovery-links span{line-height:1.5}
+.auth-recovery-links{display:flex;flex-direction:column;gap:7px;margin-top:12px;font-size:12px;color:var(--muted)}.auth-recovery-links a{color:var(--blue);font-weight:800}
