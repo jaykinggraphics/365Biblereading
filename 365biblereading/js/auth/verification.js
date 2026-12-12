@@ -8,6 +8,21 @@ import { getSupabase } from '../supabase.js';
 import { friendlyAuthError } from '../helpers.js';
 
 const IDLE_KEY = 'dw-last-activity';
+
+function applyVerificationTheme() {
+  const theme = localStorage.getItem('dw-theme') || 'light';
+  document.documentElement.dataset.theme = theme;
+  document.querySelectorAll('[data-theme-logo]').forEach(img => {
+    img.src = theme === 'dark' ? '../assets/logo1.png' : '../assets/logo2.png';
+  });
+}
+
+document.getElementById('themeToggle')?.addEventListener('click', () => {
+  const next = (localStorage.getItem('dw-theme') || 'light') === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('dw-theme', next);
+  applyVerificationTheme();
+});
+applyVerificationTheme();
 const PROFILE_BUCKET = 'profile-pictures';
 
 let registeredEmail = '';
