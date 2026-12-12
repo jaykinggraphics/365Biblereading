@@ -154,9 +154,7 @@ async function saveProfile(event) {
     username !== originalProfile.username ||
     Boolean(selectedPhoto);
   if (!hasProfileChanges) {
-    showProfileNotice(originalProfile.avatarUrl
-      ? "You haven't made any changes to save."
-      : "You have not added a profile picture yet. Please choose a profile picture.");
+    showProfileNotice("You haven't made any changes.");
     return;
   }
   if (!firstName || !lastName || username.length < 3 || username.length > 30 || !/^[A-Za-z0-9._@-]+$/.test(username)) {
