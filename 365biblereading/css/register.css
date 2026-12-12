@@ -579,3 +579,7 @@ body.register-photo-modal-open{overflow:hidden}
 .register-avatar.has-photo #registerAvatarPlaceholder{display:none!important}
 .register-avatar:not(.has-photo) #registerAvatarImage{display:none!important}
 .register-avatar.has-photo #registerAvatarImage{display:block!important}
+
+
+/* Add breathing room between registration labels and their input shapes. */
+.auth-card .field{margin-top:8px}
