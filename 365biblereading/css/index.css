@@ -123,3 +123,25 @@
 @media(max-width:640px){.public-nav{height:70px;padding:0 14px;gap:10px}.public-nav .brand img{width:116px;height:52px}.public-nav>div{gap:9px}.public-nav .primary-btn,.public-nav .secondary-btn{padding:9px 11px;font-size:12px}.public-nav .theme-toggle{width:36px;height:36px;flex:0 0 36px}}
 
 /* "Read full chapter" / "Compare versions" pop-up sizing now lives in css/daily-verse-poster.css so the homepage and dashboard match. */
+
+
+/* Gentle scroll-reveal motion for page sections */
+.scroll-reveal {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0);
+  transition: opacity .65s ease, transform .65s cubic-bezier(.2,.7,.2,1);
+  will-change: opacity, transform;
+}
+.scroll-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-reveal,
+  .scroll-reveal.is-visible {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    will-change: auto;
+  }
+}
