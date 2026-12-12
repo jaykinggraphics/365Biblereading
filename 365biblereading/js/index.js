@@ -1463,10 +1463,34 @@ async function handleCommunityOwnerAction(button) {
 }
 
 
+
+/* Scroll reveal: animate homepage sections as they enter the viewport. */
+function setupHomepageScrollReveal() {
+    const targets = document.querySelectorAll(
+        '.public-hero, .public-verse-card, .public-features > div, .public-community, .public-footer'
+    );
+    if (!targets.length || !('IntersectionObserver' in window)) return;
+
+    const observer = new IntersectionObserver((entries, activeObserver) => {
+        entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add('is-visible');
+            activeObserver.unobserve(entry.target);
+        });
+    }, { threshold: 0.12, rootMargin: '0px 0px -35px 0px' });
+
+    targets.forEach((element, index) => {
+        element.classList.add('scroll-reveal');
+        element.style.transitionDelay = `${Math.min(index % 3, 2) * 90}ms`;
+        observer.observe(element);
+    });
+}
+
 /* 13. START HOMEPAGE */
 
 async function startHomepage() {
     setupTheme();
+    setupHomepageScrollReveal();
 
     // Start independent homepage resources together; the hero uses its local
     // cache immediately and refreshes from Supabase without blocking the page.
