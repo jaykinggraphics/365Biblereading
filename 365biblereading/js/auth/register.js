@@ -558,6 +558,7 @@ async function saveUserProfile(sb, user, profileData, pictureFile) {
       {
         id: user.id,
         age,
+        phone_number: profileData.phone_number || user.user_metadata?.phone_number || null,
         updated_at: new Date().toISOString()
       },
       {
@@ -588,8 +589,9 @@ function collectRegistrationData() {
   const email =
     getElement('authEmail')?.value.trim().toLowerCase() || '';
 
-  const ageValue =
-    getElement('authAge')?.value.trim() || '';
+  const ageValue = getElement('authAge')?.value.trim() || '';
+  const phoneValue = getElement('authPhone')?.value.trim() || '';
+  const phoneNumber = phoneWidget?.getNumber() || '';
 
   const password =
     getElement('authPassword')?.value || '';
@@ -603,6 +605,7 @@ function collectRegistrationData() {
     !username ||
     !email ||
     !ageValue ||
+    !phoneValue ||
     !password ||
     !confirmPassword
   ) {
@@ -622,6 +625,10 @@ function collectRegistrationData() {
 
   if (!emailPattern.test(email)) {
     throw new Error('Please enter a valid email address.');
+  }
+
+  if (!phoneWidget || !phoneWidget.isValidNumber()) {
+    throw new Error('Please enter a valid phone number and select the correct country code.');
   }
 
   if (!phoneWidget || !phoneWidget.isValidNumber()) {
@@ -652,6 +659,7 @@ function collectRegistrationData() {
     full_name: `${firstName} ${lastName}`,
     username: usernameResult.username,
     email,
+    phone: phoneNumber,
     age,
     password
   };
@@ -714,7 +722,8 @@ export async function handleRegisterSubmit(event) {
       first_name: registration.first_name,
       last_name: registration.last_name,
       full_name: registration.full_name,
-      username: registration.username
+      username: registration.username,
+      phone_number: registration.phone
     };
 
     const { data, error } = await sb.auth.signUp({
@@ -739,6 +748,7 @@ export async function handleRegisterSubmit(event) {
       last_name: registration.last_name,
       full_name: registration.full_name,
       username: registration.username,
+      phone_number: registration.phone,
       email: registration.email,
       age: registration.age,
       avatar_data: pendingPicture
