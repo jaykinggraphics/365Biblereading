@@ -490,9 +490,10 @@ button {
 .register-photo-choice{display:grid;justify-items:center;gap:9px}
 .register-photo-choice p,.photo-editor-help{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
 .register-photo-choice button{width:100%}
-.register-photo-action{display:flex;align-items:center;justify-content:center;width:min(100%,178px);min-height:39px;padding:8px 12px;border:1px solid #78370f;border-radius:9px;background:#c7ff32;color:#4b210b;font:700 13px 'Ranade',sans-serif;cursor:pointer;transition:filter .18s ease,transform .18s ease}
-.register-photo-action:hover{filter:brightness(.94);transform:translateY(-1px)}
-:root[data-theme="dark"] .register-photo-action{background:#c7ff32;color:#28170e;border-color:#c7ff32}
+.register-photo-action{display:flex;align-items:center;justify-content:center;width:min(100%,178px);min-height:39px;padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--blue-pale);color:var(--blue-dark);font:700 13px 'Ranade',sans-serif;cursor:pointer;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.register-photo-action:hover{background:var(--bg);border-color:var(--blue);transform:translateY(-1px)}
+:root[data-theme="dark"] .register-photo-action{background:#4a2a18;color:#f0d9b5;border-color:#6b422b}
+:root[data-theme="dark"] .register-photo-action:hover{background:#362014;border-color:#d6a66d}
 .register-photo-action:disabled{opacity:.45;cursor:not-allowed}
 .register-photo-viewer{display:grid;gap:14px}
 .register-photo-viewer[hidden]{display:none!important}
