@@ -43,14 +43,26 @@ function showMessage(message, type = 'error') {
 }
 
 
-function showLoginErrorPopup() {
+function showLoginErrorPopup(message) {
   const modal = document.getElementById('loginErrorModal');
-  if (modal) modal.hidden = false;
+  const messageElement = document.getElementById('loginErrorText');
+
+  if (messageElement && message) {
+    messageElement.textContent = message;
+  }
+
+  if (modal) {
+    modal.hidden = false;
+    modal.style.display = 'flex';
+  }
 }
 
 function closeLoginErrorPopup() {
   const modal = document.getElementById('loginErrorModal');
-  if (modal) modal.hidden = true;
+  if (modal) {
+    modal.hidden = true;
+    modal.style.display = 'none';
+  }
 }
 
 function clearMessage() {
@@ -238,7 +250,7 @@ async function handleLoginSubmit(event) {
         : friendlyAuthError(error);
 
     clearMessage();
-    showLoginErrorPopup();
+    showLoginErrorPopup(message);
 
     // Generate a fresh CAPTCHA after an unsuccessful login.
     generateCaptcha();
