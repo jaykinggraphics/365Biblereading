@@ -113,17 +113,22 @@ async function loadProfile() {
   if (error) throw error;
 
   const meta = currentUser.user_metadata || {};
-  const savedFullName = String(data?.full_name || meta.full_name || meta.name || '').trim();
-  const nameParts = savedFullName ? savedFullName.split(/\\s+/) : [];
+  const savedFullName = String(
+    data?.full_name || meta.full_name || meta.fullName || meta.name || ''
+  ).trim();
+  // Split a stored full name only when separate name fields are unavailable.
+  const nameParts = savedFullName ? savedFullName.split(/\s+/) : [];
   const firstName = String(
-    data?.first_name || meta.first_name || meta.firstName || nameParts.shift() || ''
+    data?.first_name || meta.first_name || meta.firstName || meta.given_name || nameParts.shift() || ''
   ).trim();
   const lastName = String(
-    data?.last_name || meta.last_name || meta.lastName || nameParts.join(' ') || ''
+    data?.last_name || meta.last_name || meta.lastName || meta.family_name || nameParts.join(' ') || ''
   ).trim();
   $('profileFirstName').value = firstName;
   $('profileLastName').value = lastName;
-  $('profileUsername').value = data?.username || meta.username || '';
+  $('profileUsername').value = String(
+    data?.username || meta.username || meta.user_name || meta.userName || ''
+  ).trim();
   const avatarUrl = data?.avatar_url || meta.avatar_url || '';
   originalProfile = {
     firstName: firstName.trim(),
