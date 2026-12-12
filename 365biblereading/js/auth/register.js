@@ -13,6 +13,8 @@ const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
 
 let selectedProfilePicture = null;
 let suggestionRequest = 0;
+let phoneInput = null;
+let phoneWidget = null;
 
 
 /* =========================================================
@@ -622,6 +624,10 @@ function collectRegistrationData() {
     throw new Error('Please enter a valid email address.');
   }
 
+  if (!phoneWidget || !phoneWidget.isValidNumber()) {
+    throw new Error('Please enter a valid phone number and select the correct country code.');
+  }
+
   const age = Number(ageValue);
 
   if (!Number.isInteger(age) || age < 1 || age > 120) {
@@ -797,6 +803,19 @@ export async function handleRegisterSubmit(event) {
    USERNAME INPUT VALIDATION
    ========================================================= */
 
+function initializePhoneInput() {
+  const input = getElement('authPhone');
+  if (!input || !window.intlTelInput) return;
+  phoneInput = input;
+  phoneWidget = window.intlTelInput(input, {
+    initialCountry: 'ng',
+    separateDialCode: true,
+    nationalMode: true,
+    preferredCountries: ['ng','gh','ke','za','ug','tz','rw','eg','gb','us','ca','in'],
+    loadUtils: () => import('https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/utils.js')
+  });
+}
+
 function initializeUsernameInput() {
   const input = getElement('authUsername');
   const emailInput = getElement('authEmail');
@@ -874,6 +893,7 @@ export function initRegister() {
     handleRegisterSubmit
   );
 
+  initializePhoneInput();
   initializeUsernameInput();
   initializeUsernameSuggestions();
   initializeProfilePicture();
