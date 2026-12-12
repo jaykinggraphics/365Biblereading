@@ -514,12 +514,15 @@ async function initDashboard() {
   try {
     const sb = await getSupabase();
 
+    // Wait for Supabase to restore the persisted login from the previous page.
     const {
-      data: { user },
+      data: { session },
       error
-    } = await sb.auth.getUser();
+    } = await sb.auth.getSession();
 
     if (error) throw error;
+
+    const user = session?.user;
 
     if (!user) {
       window.location.replace('../auth/login.html');
