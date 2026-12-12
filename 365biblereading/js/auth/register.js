@@ -857,8 +857,15 @@ export async function handleRegisterSubmit(event) {
       return;
     }
 
-    window.location.href =
-      `verify.html?email=${encodeURIComponent(registration.email)}`;
+    // Show the congratulations prompt before opening email verification.
+    const successModal = getElement('registrationSuccessModal');
+    if (successModal) {
+      successModal.hidden = false;
+      getElement('goToEmailVerification')?.focus();
+    } else {
+      window.location.href =
+        `verify.html?email=${encodeURIComponent(registration.email)}`;
+    }
 
   } catch (error) {
     console.error('Registration error:', error);
