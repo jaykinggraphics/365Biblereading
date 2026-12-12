@@ -571,3 +571,11 @@ body.register-photo-modal-open{overflow:hidden}
 /* Hide the default profile icon whenever an uploaded photo is active. */
 .register-avatar svg[hidden]{display:none!important}
 .register-avatar img[hidden]{display:none!important}
+
+
+/* Registration avatar state: show exactly one of the photo or silhouette. */
+.register-avatar #registerAvatarPlaceholder[hidden]{display:none!important;visibility:hidden!important}
+.register-avatar #registerAvatarImage[hidden]{display:none!important;visibility:hidden!important}
+.register-avatar.has-photo #registerAvatarPlaceholder{display:none!important}
+.register-avatar:not(.has-photo) #registerAvatarImage{display:none!important}
+.register-avatar.has-photo #registerAvatarImage{display:block!important}
