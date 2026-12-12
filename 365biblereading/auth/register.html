@@ -11,6 +11,7 @@
 
 <link rel="icon" href="../assets/Logo%20Extension.png">
 <link rel="stylesheet" href="../css/register.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/css/intlTelInput.css">
 </head>
 
 <body data-page="register">
@@ -200,6 +201,11 @@
       >
 
 
+      <!-- PHONE NUMBER -->
+      <label class="form-label" for="authPhone">Phone number</label>
+      <input class="field" id="authPhone" name="phone" type="tel" required autocomplete="tel" placeholder="Enter your phone number">
+      <small class="phone-help">Select your country and enter your number. Include your active WhatsApp number if possible.</small>
+
       <!-- AGE -->
 
       <label class="form-label" for="authAge">
@@ -344,7 +350,8 @@
 </main>
 
 
-<script type="module" src="../js/auth/register.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/intlTelInput.min.js"></script>
+<script type="module" src="../js/auth/register.js?v=20261212-phone-required"></script>
 
 </body>
 </html>
