@@ -542,7 +542,7 @@ body.register-photo-modal-open{overflow:hidden}
   color:var(--blue);
   box-shadow:none;
 }
-.register-avatar svg{width:27px;height:27px}
+.register-avatar svg{width:40px;height:40px;fill:currentColor;stroke:none}
 .register-avatar img{display:block;width:100%;height:100%;object-fit:cover}
 .register-avatar-hint{display:grid;gap:4px;min-width:0}
 .register-avatar-hint strong{font-size:12px;font-weight:700;color:var(--ink);line-height:1.4}
@@ -551,7 +551,7 @@ body.register-photo-modal-open{overflow:hidden}
 @media(max-width:520px){
   .register-avatar-card{min-height:70px;gap:11px;margin-top:12px;padding:8px 10px;border-radius:11px}
   .register-avatar{flex-basis:50px;width:50px;height:50px}
-  .register-avatar svg{width:25px;height:25px}
+  .register-avatar svg{width:38px;height:38px;fill:currentColor;stroke:none}
   .register-avatar-hint strong{font-size:11px}
   .register-avatar-hint small{font-size:10px}
 }
