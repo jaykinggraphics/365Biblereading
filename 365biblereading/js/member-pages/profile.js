@@ -16,7 +16,7 @@ function showProfileNotice(message, type = 'info') {
   modal.classList.toggle('is-success', type === 'success');
   mark.innerHTML = type === 'success'
     ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19.5 6.8"/></svg>'
-    : '!';
+    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>';
   modal.hidden = false;
   document.body.classList.add('profile-notice-open');
 }
