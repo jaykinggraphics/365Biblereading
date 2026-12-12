@@ -359,10 +359,10 @@ function setupPhotoPicker() {
     const rect = cropWindow.getBoundingClientRect();
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
   }
-  function clampPan(x, y) {
+  function clampPan(x, y, zoom = zoomValue) {
     const size = cropWindow.clientWidth;
-    const width = sourceImage.naturalWidth * baseScale * zoomValue;
-    const height = sourceImage.naturalHeight * baseScale * zoomValue;
+    const width = sourceImage.naturalWidth * baseScale * zoom;
+    const height = sourceImage.naturalHeight * baseScale * zoom;
     const maxX = Math.max(0, (width - size) / 2);
     const maxY = Math.max(0, (height - size) / 2);
     return {
@@ -423,7 +423,8 @@ function setupPhotoPicker() {
       const nextTop = center.y - (pinch.center.y - pinch.top) * ratio;
       const bounded = clampPan(
         nextLeft - (size - nextWidth) / 2,
-        nextTop - (size - nextHeight) / 2
+        nextTop - (size - nextHeight) / 2,
+        nextZoom
       );
       zoomValue = nextZoom;
       zoom.value = String(nextZoom);
