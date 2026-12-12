@@ -183,7 +183,7 @@ async function saveProfile(event) {
     originalProfile = { firstName, lastName, username, avatarUrl };
     selectedPhoto = null;
     $('profilePicture').value = '';
-    setMessage('Your profile has been updated.', 'success');
+    setMessage('');
     showProfileNotice('Your changes have been saved successfully.', 'success');
   } catch (error) {
     console.error('Save profile:', error);
