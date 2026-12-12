@@ -258,3 +258,31 @@ body.profile-notice-open { overflow: hidden; }
     line-height: 14px;
   }
 }
+
+
+/* Locked username and clear error-state X icon in profile notices. */
+.profile-field input:disabled {
+  opacity: .58;
+  cursor: not-allowed;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.profile-notice:not(.is-success) .profile-notice-mark {
+  background: #fde8e7;
+  color: #c73535;
+  border: 1px solid #f2c2bf;
+}
+.profile-notice:not(.is-success) .profile-notice-mark svg {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+:root[data-theme="dark"] .profile-notice:not(.is-success) .profile-notice-mark {
+  background: #472323;
+  color: #ffaaa5;
+  border-color: #743b38;
+}
