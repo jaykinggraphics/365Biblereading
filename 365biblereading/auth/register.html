@@ -11,7 +11,7 @@
 
 <link rel="icon" href="../assets/Logo%20Extension.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/css/intlTelInput.css">
-<link rel="stylesheet" href="../css/register.css?v=20261212-registration-ui-3">
+<link rel="stylesheet" href="../css/register.css?v=20261212-registration-ui-4">
 </head>
 
 <body data-page="register">
@@ -148,21 +148,6 @@
       </div>
 
 
-      <!-- PROFILE PICTURE -->
-      <label class="form-label">Profile picture <span class="optional-label">(Optional)</span></label>
-      <div class="register-avatar-row">
-        <button class="register-avatar" id="registerAvatar" type="button" aria-label="Add or change profile picture" aria-haspopup="dialog">
-          <svg id="registerAvatarPlaceholder" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>
-          <img id="registerAvatarImage" alt="Profile picture preview" hidden>
-        </button>
-        <div class="register-avatar-hint">
-          <strong>Tap the circle to add a photo</strong>
-          <small>JPG, PNG or WEBP · Maximum 2 MB</small>
-        </div>
-        <input id="authProfilePicture" name="profile_picture" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-      </div>
-
-
       <!-- EMAIL -->
 
       <label class="form-label" for="authEmail">
@@ -296,6 +281,15 @@
       </div>
 
 
+      <!-- PROFILE PICTURE -->
+      <div class="register-avatar-card">
+        <button class="register-avatar" id="registerAvatar" type="button" aria-label="Add or change profile picture" aria-haspopup="dialog">
+          <svg id="registerAvatarPlaceholder" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>
+          <img id="registerAvatarImage" alt="Profile picture preview" hidden>
+        </button>
+        <input id="authProfilePicture" name="profile_picture" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+      </div>
+
       <!-- REGISTRATION MESSAGE -->
 
       <p
@@ -368,7 +362,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/intlTelInput.min.js"></script>
-<script type="module" src="../js/auth/register.js?v=20261212-registration-ui-3"></script>
+<script type="module" src="../js/auth/register.js?v=20261212-registration-ui-4"></script>
 
 </body>
 </html>
