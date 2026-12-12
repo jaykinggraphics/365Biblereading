@@ -411,3 +411,6 @@ button {
     padding: 19px 15px;
   }
 }
+
+/* International phone selector */
+#authPhone{width:100%}.iti{width:100%;margin-top:0}.iti__country-list{max-width:min(320px,85vw);color:#26170f}.phone-help{display:block;margin-top:6px;color:var(--muted);font-size:11px;line-height:1.5}
