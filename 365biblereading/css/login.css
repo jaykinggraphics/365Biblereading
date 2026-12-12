@@ -276,13 +276,10 @@ button {
   border-radius: 2px;
 }
 
-/* Dark-mode hover stays within the mint colour palette */
-:root[data-theme="dark"] .auth-recovery-links a {
-  color: #a8e6cf;
-}
-
+/* Dark mode: match the exact mint text colour used by the form labels */
+:root[data-theme="dark"] .auth-recovery-links a,
 :root[data-theme="dark"] .auth-recovery-links a:hover {
-  color: #a8e6cf;
+  color: var(--ink);
 }
 
 /* Login button hover and touch feedback */
