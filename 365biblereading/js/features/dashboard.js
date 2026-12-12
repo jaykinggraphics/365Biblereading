@@ -145,15 +145,24 @@ renderWeek([]);
 /* Welcome greeting */
 
 function prepareWelcomeGreeting() {
+  // Keep the greeting visible while the authenticated profile loads.
   const heading = $('dashboardWelcomeName');
-  if (!heading) return;
-
-  heading.style.visibility = 'hidden';
+  if (heading) heading.style.visibility = 'visible';
 }
 
 async function loadProfileName(sb, user) {
-  let username = user.user_metadata?.username || '';
+  const heading = $('dashboardWelcomeName');
+  let username = user.user_metadata?.username ||
+    user.email?.split('@')[0] ||
+    'Reader';
 
+  // Show the best available name immediately; do not wait for a profile query.
+  if (heading) {
+    heading.textContent = `Welcome back, ${username}`;
+    heading.style.visibility = 'visible';
+  }
+
+  // Refresh with the profile's username in the background.
   const { data, error } = await sb
     .from('profiles')
     .select('username')
@@ -164,19 +173,8 @@ async function loadProfileName(sb, user) {
     console.warn('Profile username:', error);
   }
 
-  if (data?.username) {
-    username = data.username;
-  }
-
-  if (!username) {
-    username = user.email?.split('@')[0] || 'Reader';
-  }
-
-  const heading = $('dashboardWelcomeName');
-
-  if (heading) {
-    heading.textContent = `Welcome back, ${username}`;
-    heading.style.visibility = 'visible';
+  if (data?.username && heading) {
+    heading.textContent = `Welcome back, ${data.username}`;
   }
 }
 
