@@ -63,11 +63,10 @@
 .month-status{display:inline-flex;align-items:center;min-height:24px;padding:4px 9px;border:1px solid rgba(255,255,255,.32);border-radius:999px;background:rgba(255,255,255,.13);color:#fff;font-size:10px;font-weight:800}
 .month-chevron{flex:0 0 auto;color:#fff;font-size:30px;line-height:1}
 .day-list{display:grid;gap:13px}
-.day-row{display:flex;align-items:center;gap:16px;min-height:104px;padding:20px 23px;border:1px solid rgba(255,255,255,.12);border-radius:17px;background:var(--month-gradient);color:#fff;text-decoration:none;box-shadow:0 7px 22px rgba(35,18,8,.10);transition:transform .18s ease,box-shadow .18s ease}
-.day-row.day-open:hover{transform:translateY(-2px);box-shadow:0 11px 26px rgba(35,18,8,.16)}
-.day-row.day-locked{opacity:.53;filter:saturate(.55);cursor:not-allowed}
+/* Daily cards reuse the exact Study month-card surface and gradient treatment. */
+.day-row{align-items:center}
 .day-number{display:grid;place-items:center;width:43px;height:43px;flex:0 0 43px;border:1px solid rgba(255,255,255,.3);border-radius:11px;background:rgba(255,255,255,.14);color:#fff;font-size:14px;font-weight:800}
-.day-detail{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}.day-detail b{font-size:13px;color:#fff}.day-detail small{font-size:12px;color:rgba(255,255,255,.82)}.day-status{flex:0 0 auto;color:#fff;font-size:11px;font-weight:800;text-align:right}.day-locked .day-status{color:rgba(255,255,255,.9)}
+.day-detail{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}.day-detail b{font-size:13px;color:#fff}.day-detail small{font-size:12px;color:rgba(255,255,255,.82)}.day-status{flex:0 0 auto;color:#fff;font-size:11px;font-weight:800;text-align:right}
 .back-link{display:inline-flex;margin-bottom:12px;color:var(--blue);font-size:12px;font-weight:800;text-decoration:none}
 @media(max-width:600px){.month-row{min-height:91px;padding:17px}.month-title-line h2{font-size:18px}.day-row{gap:12px;min-height:91px;padding:17px}.day-status{max-width:82px;font-size:10px}.day-number{width:39px;height:39px;flex-basis:39px}}
  
