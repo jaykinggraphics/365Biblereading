@@ -583,3 +583,9 @@ body.register-photo-modal-open{overflow:hidden}
 
 /* Add breathing room between registration labels and their input shapes. */
 .auth-card .field{margin-top:8px}
+
+
+/* Use real flag artwork in the country picker for desktop and mobile browsers. */
+.phone-country-option .country-flag{display:inline-flex;align-items:center;justify-content:center;width:25px;height:18px;overflow:hidden;flex:none;font-size:16px}
+.country-flag-image{display:block;width:24px;height:18px;object-fit:cover;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.10)}
+.register-country-trigger .country-flag-image{width:24px;height:18px}
