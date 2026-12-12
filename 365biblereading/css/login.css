@@ -238,6 +238,26 @@ button {
   opacity: .85;
 }
 
+/* Forgot password link */
+.auth-recovery-links {
+  margin-top: 13px;
+  text-align: right;
+}
+
+.auth-recovery-links a {
+  color: #78370f;
+  font-weight: 800;
+}
+
+:root[data-theme="dark"] .auth-recovery-links a {
+  color: #a8e6cf;
+}
+
+/* Keep login field labels bold in both themes */
+.auth-card .form-label {
+  font-weight: 700;
+}
+
 /* Login button */
 
 .primary-btn,
