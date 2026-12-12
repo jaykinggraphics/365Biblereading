@@ -354,31 +354,129 @@ function initializePasswordToggle(buttonId, inputId, iconId) {
    ========================================================= */
 
 function initializeProfilePicture() {
-  const input=getElement('authProfilePicture'),preview=getElement('profilePicturePreview'),image=getElement('profilePictureImage'),fileName=getElement('profilePictureFileName'),removeButton=getElement('removeProfilePicture');
-  let previewUrl='';
-  if(!input)return;
-  const clearPhoto=()=>{
-    selectedProfilePicture=null;input.value='';
-    if(preview)preview.hidden=true;
-    if(image)image.removeAttribute('src');
-    if(fileName)fileName.textContent='Profile picture selected';
-    if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl='';}
+  const picker=getElement('authProfilePicture');
+  const avatar=getElement('registerAvatar');
+  const avatarImage=getElement('registerAvatarImage');
+  const placeholder=getElement('registerAvatarPlaceholder');
+  const modal=getElement('registerPhotoModal');
+  const choice=getElement('registerPhotoChoice');
+  const editor=getElement('registerPhotoEditor');
+  const cropWindow=getElement('registerPhotoCropWindow');
+  const editorImage=getElement('registerPhotoEditorImage');
+  const zoom=getElement('registerPhotoZoom');
+  let sourceImage=null, baseScale=1, zoomValue=1, panX=0, panY=0, drag=null, editorUrl='', previewUrl='';
+
+  const showChoice=()=>{choice.hidden=false;editor.hidden=true;};
+  const showEditor=()=>{choice.hidden=true;editor.hidden=false;};
+  const closeModal=()=>{
+    modal.hidden=true;
+    document.body.classList.remove('register-photo-modal-open');
+    drag=null;
+    if(editorUrl){URL.revokeObjectURL(editorUrl);editorUrl='';}
   };
-  removeButton?.addEventListener('click',()=>{clearPhoto();clearRegisterMessage();});
-  input.addEventListener('change',()=>{
-    const file=input.files?.[0];selectedProfilePicture=null;
-    if(!file){if(preview)preview.hidden=true;return;}
-    if(!['image/jpeg','image/png','image/webp'].includes(file.type)){clearPhoto();showRegisterMessage('Please upload a JPG, PNG or WEBP image.');return;}
-    if(file.size>MAX_IMAGE_SIZE){clearPhoto();showRegisterMessage('Your profile picture must not exceed 2 MB. Please choose a smaller image.');return;}
-    selectedProfilePicture=file;
-    if(previewUrl)URL.revokeObjectURL(previewUrl);
-    previewUrl=URL.createObjectURL(file);
-    if(image&&preview){image.src=previewUrl;preview.hidden=false;}
-    if(fileName)fileName.textContent=file.name;
+  const openModal=()=>{
+    modal.hidden=false;
+    document.body.classList.add('register-photo-modal-open');
+    showChoice();
+  };
+  avatar?.addEventListener('click',openModal);
+  modal?.querySelectorAll('[data-register-photo-close]').forEach(el=>el.addEventListener('click',closeModal));
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!modal.hidden)closeModal();});
+
+  getElement('registerUploadPhoto')?.addEventListener('click',()=>picker?.click());
+  getElement('registerRemovePhoto')?.addEventListener('click',()=>{
+    selectedProfilePicture=null;
+    picker.value='';
+    avatarImage.hidden=true;
+    avatarImage.removeAttribute('src');
+    placeholder.hidden=false;
+    if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl='';}
+    closeModal();
     clearRegisterMessage();
   });
-}
 
+  function drawEditor(){
+    if(!sourceImage)return;
+    const size=cropWindow.clientWidth;
+    const width=sourceImage.naturalWidth,height=sourceImage.naturalHeight;
+    baseScale=Math.max(size/width,size/height);
+    const scale=baseScale*zoomValue;
+    const renderedWidth=width*scale,renderedHeight=height*scale;
+    const minX=Math.min(0,size-renderedWidth),minY=Math.min(0,size-renderedHeight);
+    panX=Math.max(minX,Math.min(0,panX));panY=Math.max(minY,Math.min(0,panY));
+    editorImage.style.width=renderedWidth+'px';editorImage.style.height=renderedHeight+'px';
+    editorImage.style.left=((size-renderedWidth)/2+panX)+'px';
+    editorImage.style.top=((size-renderedHeight)/2+panY)+'px';
+  }
+  function resetCrop(){zoomValue=1;panX=0;panY=0;zoom.value='1';drawEditor();}
+  function openEditor(file){
+    if(editorUrl)URL.revokeObjectURL(editorUrl);
+    editorUrl=URL.createObjectURL(file);
+    sourceImage=new Image();
+    sourceImage.onload=()=>{showEditor();requestAnimationFrame(resetCrop);};
+    sourceImage.onerror=()=>showRegisterMessage('This image could not be opened. Please choose another image.');
+    sourceImage.src=editorUrl;editorImage.src=editorUrl;
+  }
+  picker?.addEventListener('change',event=>{
+    const file=event.target.files?.[0];
+    if(!file)return;
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)){
+      showRegisterMessage('Please upload a JPG, PNG or WEBP image.');picker.value='';return;
+    }
+    if(file.size>2*1024*1024){
+      showRegisterMessage('Your profile picture must not exceed 2 MB.');picker.value='';return;
+    }
+    if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl='';}
+    openModal();openEditor(file);
+  });
+  zoom?.addEventListener('input',()=>{
+    const previous=zoomValue;zoomValue=Number(zoom.value);
+    const size=cropWindow.clientWidth;
+    const oldScale=baseScale*previous,newScale=baseScale*zoomValue;
+    const oldW=sourceImage.naturalWidth*oldScale,oldH=sourceImage.naturalHeight*oldScale;
+    const oldX=(size-oldW)/2+panX,oldY=(size-oldH)/2+panY;
+    const ratio=newScale/oldScale;
+    const newW=sourceImage.naturalWidth*newScale,newH=sourceImage.naturalHeight*newScale;
+    panX=(size/2-(size/2-oldX)*ratio)-(size-newW)/2;
+    panY=(size/2-(size/2-oldY)*ratio)-(size-newH)/2;
+    drawEditor();
+  });
+  getElement('registerResetPhotoCrop')?.addEventListener('click',resetCrop);
+  getElement('registerCancelPhotoCrop')?.addEventListener('click',()=>{picker.value='';closeModal();});
+  cropWindow?.addEventListener('pointerdown',event=>{
+    if(!sourceImage)return;
+    drag={x:event.clientX,y:event.clientY,panX,panY};
+    cropWindow.setPointerCapture(event.pointerId);
+  });
+  cropWindow?.addEventListener('pointermove',event=>{
+    if(!drag)return;
+    panX=drag.panX+event.clientX-drag.x;panY=drag.panY+event.clientY-drag.y;drawEditor();
+  });
+  cropWindow?.addEventListener('pointerup',()=>{drag=null;});
+  cropWindow?.addEventListener('pointercancel',()=>{drag=null;});
+  getElement('registerApplyPhotoCrop')?.addEventListener('click',()=>{
+    if(!sourceImage)return;
+    const size=600,viewSize=cropWindow.clientWidth;
+    const scale=Math.max(viewSize/sourceImage.naturalWidth,viewSize/sourceImage.naturalHeight)*zoomValue;
+    const renderedWidth=sourceImage.naturalWidth*scale,renderedHeight=sourceImage.naturalHeight*scale;
+    const x=(viewSize-renderedWidth)/2+panX,y=(viewSize-renderedHeight)/2+panY;
+    const canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
+    const ctx=canvas.getContext('2d');
+    ctx.drawImage(sourceImage,x*size/viewSize,y*size/viewSize,renderedWidth*size/viewSize,renderedHeight*size/viewSize);
+    canvas.toBlob(blob=>{
+      if(!blob){showRegisterMessage('Could not prepare this image. Please try again.');return;}
+      selectedProfilePicture=new File([blob],'profile-picture.jpg',{type:'image/jpeg'});
+      if(previewUrl)URL.revokeObjectURL(previewUrl);
+      previewUrl=URL.createObjectURL(blob);
+      avatarImage.src=previewUrl;avatarImage.hidden=false;placeholder.hidden=true;
+      picker.value='';
+      closeModal();
+      clearRegisterMessage();
+    },'image/jpeg',.92);
+  });
+  window.addEventListener('resize',()=>{if(!modal.hidden&&!editor.hidden)drawEditor();});
+}
+ 
 function fileToDataURL(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -758,7 +856,9 @@ export async function handleRegisterSubmit(event) {
    ========================================================= */
 
 function countryFlag(iso2) {
-  return String(iso2 || '').toUpperCase().replace(/[A-Z]/g, letter => String.fromCodePoint(127397 + letter.charCodeAt(0)));
+  return String(iso2 || '').toUpperCase().replace(/[A-Z]/g, letter =>
+    String.fromCodePoint(127397 + letter.charCodeAt(0))
+  );
 }
 
 function initializePhoneInput() {
