@@ -113,8 +113,14 @@ async function loadProfile() {
   if (error) throw error;
 
   const meta = currentUser.user_metadata || {};
-  const firstName = data?.first_name || meta.first_name || (data?.full_name || meta.full_name || '').split(' ')[0] || '';
-  const lastName = data?.last_name || meta.last_name || (data?.full_name || meta.full_name || '').split(' ').slice(1).join(' ') || '';
+  const savedFullName = String(data?.full_name || meta.full_name || meta.name || '').trim();
+  const nameParts = savedFullName ? savedFullName.split(/\\s+/) : [];
+  const firstName = String(
+    data?.first_name || meta.first_name || meta.firstName || nameParts.shift() || ''
+  ).trim();
+  const lastName = String(
+    data?.last_name || meta.last_name || meta.lastName || nameParts.join(' ') || ''
+  ).trim();
   $('profileFirstName').value = firstName;
   $('profileLastName').value = lastName;
   $('profileUsername').value = data?.username || meta.username || '';
@@ -179,6 +185,14 @@ async function saveProfile(event) {
     if (avatarUrl) payload.avatar_url = avatarUrl;
     const { error } = await sb.from('profiles').upsert(payload, { onConflict: 'id' });
     if (error) throw error;
+
+    // Keep auth metadata in sync as a fallback for accounts whose profile
+    // row may need to be recreated later. Username and email are untouched.
+    const { error: metadataError } = await sb.auth.updateUser({
+      data: { first_name: firstName, last_name: lastName, full_name: firstName + ' ' + lastName }
+    });
+    if (metadataError) console.warn('Profile metadata sync:', metadataError);
+
     currentAvatarUrl = avatarUrl;
     originalProfile = { firstName, lastName, username, avatarUrl };
     selectedPhoto = null;
