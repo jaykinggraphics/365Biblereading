@@ -238,10 +238,19 @@ button {
   opacity: .85;
 }
 
+/* Login field spacing and labels */
+.auth-card .form-label {
+  display: block;
+  margin-top: 13px;
+  margin-bottom: 9px;
+  color: var(--ink);
+  font-weight: 700;
+}
+
 /* Forgot password link */
 .auth-recovery-links {
   margin-top: 13px;
-  text-align: right;
+  text-align: left;
 }
 
 .auth-recovery-links a {
@@ -249,13 +258,9 @@ button {
   font-weight: 800;
 }
 
+/* Match the dark-mode label colour exactly */
 :root[data-theme="dark"] .auth-recovery-links a {
-  color: #a8e6cf;
-}
-
-/* Keep login field labels bold in both themes */
-.auth-card .form-label {
-  font-weight: 700;
+  color: var(--ink);
 }
 
 /* Login button */
