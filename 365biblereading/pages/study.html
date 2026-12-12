@@ -55,30 +55,21 @@
 
 
 /* 2027 monthly and daily reading-plan navigation */
-.month-list{display:grid;gap:13px}
-.month-row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:104px;padding:20px 23px;border:1px solid rgba(255,255,255,.12);border-radius:17px;background:var(--month-gradient);color:#fff;text-decoration:none;box-shadow:0 7px 22px rgba(35,18,8,.10);transition:transform .18s ease,box-shadow .18s ease;}
-.month-row.available:hover{transform:translateY(-2px);box-shadow:0 11px 26px rgba(35,18,8,.16)}
-.month-row.locked{opacity:.53;filter:saturate(.55);cursor:pointer}
-.month-row-main{min-width:0}.month-title-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.month-title-line h2{margin:0;color:#fff;font-size:20px;font-weight:800}.month-row p{margin:7px 0 0;color:rgba(255,255,255,.82);font-size:12px;line-height:1.5}
-.month-status{display:inline-flex;align-items:center;min-height:24px;padding:4px 9px;border:1px solid rgba(255,255,255,.32);border-radius:999px;background:rgba(255,255,255,.13);color:#fff;font-size:10px;font-weight:800}
-.month-chevron{flex:0 0 auto;color:#fff;font-size:30px;line-height:1}
-.day-list{display:grid;gap:9px}
-.day-row{display:flex;align-items:center;gap:14px;min-height:76px;padding:13px 17px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);text-decoration:none;box-shadow:var(--shadow)}
-.day-row.day-open{transition:border-color .18s ease,transform .18s ease}.day-row.day-open:hover{border-color:var(--burnt);transform:translateY(-1px)}
+.month-list,.day-list{display:grid;gap:9px}
+.month-row,.day-row{display:flex;align-items:center;gap:14px;min-height:76px;padding:13px 17px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);text-decoration:none;box-shadow:var(--shadow)}
+.month-row.available,.day-row.day-open{transition:border-color .18s ease,transform .18s ease}
+.month-row.available:hover,.day-row.day-open:hover{border-color:var(--burnt);transform:translateY(-1px)}
+.month-row.locked{opacity:.48;cursor:not-allowed}
+.month-number,.day-number{display:grid;place-items:center;width:43px;height:43px;flex:0 0 43px;border-radius:11px;background:var(--blue-pale);color:var(--blue);font-size:14px;font-weight:800}
+.month-row-main,.day-detail{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.month-title-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.month-title-line h2,.day-detail b{margin:0;font-size:13px;font-weight:800;color:var(--ink)}
+.month-row p,.day-detail small{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+.month-status,.day-status{flex:0 0 auto;color:var(--blue);font-size:11px;font-weight:800;text-align:right}
+.month-row.locked .month-status,.day-locked .day-status{color:var(--muted)}
 .day-row.day-locked{opacity:.48;cursor:not-allowed}
-.day-number{display:grid;place-items:center;width:43px;height:43px;flex:0 0 43px;border-radius:11px;background:var(--blue-pale);color:var(--blue);font-size:14px;font-weight:800}
-.day-detail{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}.day-detail b{font-size:13px;color:var(--ink)}.day-detail small{font-size:12px;color:var(--muted)}.day-status{flex:0 0 auto;color:var(--blue);font-size:11px;font-weight:800;text-align:right}.day-locked .day-status{color:var(--muted)}
 .back-link{display:inline-flex;margin-bottom:12px;color:var(--blue);font-size:12px;font-weight:800;text-decoration:none}
-@media(max-width:600px){.month-row{min-height:91px;padding:17px}.month-title-line h2{font-size:18px}.day-row{gap:11px;padding:11px}.day-status{max-width:82px;font-size:10px}.day-number{width:39px;height:39px;flex-basis:39px}}
-
-/* Month selector adapts from phone to tablet and desktop. */
-@media (min-width: 701px) {
-  .month-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-  .month-row { min-width: 0; min-height: 112px; }
-}
-@media (min-width: 1250px) {
-  .month-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
+@media(max-width:600px){.month-row,.day-row{gap:11px;padding:11px}.month-number,.day-number{width:39px;height:39px;flex-basis:39px}.month-status,.day-status{max-width:90px;font-size:10px}}
 
 </style></head>
 <body data-page="study"><div class="app-layout"><aside class="sidebar"><a class="brand" href="../index.html"><img data-theme-logo src="../assets/logo2.png" alt="Daily Word"></a><div class="nav-caption">YOUR SPACE</div><nav class="sidebar-links">
