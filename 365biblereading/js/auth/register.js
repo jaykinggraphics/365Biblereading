@@ -12,6 +12,8 @@ const PROFILE_BUCKET = 'profile-pictures';
 const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
 
 let selectedProfilePicture = null;
+let selectedProfilePictureReady = Promise.resolve();
+const REGISTER_PHOTO_DRAFT_KEY = 'dw-register-photo-draft';
 let suggestionRequest = 0;
 let phoneInput = null;
 let phoneWidget = null;
@@ -367,6 +369,23 @@ function initializeProfilePicture() {
   const editorImage=getElement('registerPhotoEditorImage');
   const zoom=getElement('registerPhotoZoom');
   let sourceImage=null, baseScale=1, zoomValue=1, panX=0, panY=0, drag=null, editorUrl='', previewUrl='';
+  const setAvatarPhotoVisible=(hasPhoto)=>{
+    avatarImage.hidden=!hasPhoto;
+    placeholder.hidden=hasPhoto;
+    avatar.classList.toggle('has-photo',hasPhoto);
+    if(hasPhoto) avatarImage.style.display='block';
+    else avatarImage.style.removeProperty('display');
+  };
+  // Restore a previously cropped registration photo after a page refresh.
+  const savedPhoto=localStorage.getItem(REGISTER_PHOTO_DRAFT_KEY);
+  if(savedPhoto){
+    avatarImage.src=savedPhoto;
+    setAvatarPhotoVisible(true);
+    selectedProfilePictureReady=fetch(savedPhoto)
+      .then(response=>response.blob())
+      .then(blob=>{selectedProfilePicture=new File([blob],'profile-picture.jpg',{type:'image/jpeg'});})
+      .catch(error=>{console.error('Unable to restore registration photo:',error);});
+  }
 
   const showChoice=()=>{choice.hidden=false;editor.hidden=true;viewer.hidden=true;};
   const showEditor=()=>{choice.hidden=true;editor.hidden=false;viewer.hidden=true;};
@@ -396,9 +415,10 @@ function initializeProfilePicture() {
   getElement('registerRemovePhoto')?.addEventListener('click',()=>{
     selectedProfilePicture=null;
     picker.value='';
-    avatarImage.hidden=true;
+    setAvatarPhotoVisible(false);
     avatarImage.removeAttribute('src');
-    placeholder.hidden=false;
+    localStorage.removeItem(REGISTER_PHOTO_DRAFT_KEY);
+    selectedProfilePictureReady=Promise.resolve();
     if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl='';}
     closeModal();
     clearRegisterMessage();
@@ -479,9 +499,14 @@ function initializeProfilePicture() {
     canvas.toBlob(blob=>{
       if(!blob){showRegisterMessage('Could not prepare this image. Please try again.');return;}
       selectedProfilePicture=new File([blob],'profile-picture.jpg',{type:'image/jpeg'});
+      selectedProfilePictureReady=Promise.resolve();
       if(previewUrl)URL.revokeObjectURL(previewUrl);
       previewUrl=URL.createObjectURL(blob);
-      avatarImage.src=previewUrl;avatarImage.hidden=false;placeholder.hidden=true;
+      const draftReader=new FileReader();
+      draftReader.onload=()=>localStorage.setItem(REGISTER_PHOTO_DRAFT_KEY,draftReader.result);
+      draftReader.readAsDataURL(blob);
+      avatarImage.src=previewUrl;
+      setAvatarPhotoVisible(true);
       picker.value='';
       closeModal();
       clearRegisterMessage();
