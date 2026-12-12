@@ -441,34 +441,40 @@ function setupPhotoPicker() {
 
   let touchDrag = null;
   let touchPinch = null;
-  function touchPoints(touches) {
-    return Array.from(touches, touch => cropPoint(touch.clientX, touch.clientY));
+  const touchPoint = touch => cropPoint(touch.clientX, touch.clientY);
+  function beginTouchDrag(touch) {
+    const point = touchPoint(touch);
+    touchDrag = { identifier: touch.identifier, x: point.x, y: point.y };
+    touchPinch = null;
+  }
+  function beginTouchPinch(touches) {
+    const first = touchPoint(touches[0]);
+    const second = touchPoint(touches[1]);
+    touchPinch = {
+      distance: Math.max(1, Math.hypot(second.x - first.x, second.y - first.y)),
+      center: { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 },
+      zoom: zoomValue,
+      left: imageLeft,
+      top: imageTop
+    };
+    touchDrag = null;
   }
   cropWindow?.addEventListener('touchstart', event => {
     if (!sourceImage) return;
     event.preventDefault();
-    const points = touchPoints(event.touches);
-    if (points.length >= 2) {
-      touchPinch = {
-        distance: Math.max(1, Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y)),
-        center: { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 },
-        zoom: zoomValue,
-        left: imageLeft,
-        top: imageTop
-      };
-      touchDrag = null;
-    } else if (points.length === 1) {
-      touchDrag = { x: points[0].x, y: points[0].y, left: imageLeft, top: imageTop };
-      touchPinch = null;
-    }
+    if (event.touches.length >= 2) beginTouchPinch(event.touches);
+    else if (event.touches.length === 1) beginTouchDrag(event.touches[0]);
   }, { passive: false });
+
   cropWindow?.addEventListener('touchmove', event => {
     if (!sourceImage) return;
     event.preventDefault();
-    const points = touchPoints(event.touches);
-    if (points.length >= 2 && touchPinch) {
-      const center = { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 };
-      const distance = Math.max(1, Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y));
+
+    if (event.touches.length >= 2 && touchPinch) {
+      const first = touchPoint(event.touches[0]);
+      const second = touchPoint(event.touches[1]);
+      const center = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+      const distance = Math.max(1, Math.hypot(second.x - first.x, second.y - first.y));
       const minZoom = Number(zoom.min) || 1;
       const maxZoom = Number(zoom.max) || 3;
       const nextZoom = Math.max(minZoom, Math.min(maxZoom, touchPinch.zoom * distance / touchPinch.distance));
@@ -481,36 +487,37 @@ function setupPhotoPicker() {
       imageLeft = bounded.left;
       imageTop = bounded.top;
       drawEditor();
-    } else if (points.length === 1 && touchDrag) {
-      const point = points[0];
-      const bounded = keepImageInFrame(
-        touchDrag.left + point.x - touchDrag.x,
-        touchDrag.top + point.y - touchDrag.y
-      );
+      return;
+    }
+
+    if (event.touches.length === 1 && touchDrag) {
+      let touch = null;
+      for (const candidate of event.touches) {
+        if (candidate.identifier === touchDrag.identifier) { touch = candidate; break; }
+      }
+      if (!touch) return;
+      const point = touchPoint(touch);
+      // Apply each finger movement incrementally. This lets the image follow
+      // the finger in either vertical direction without stale start coordinates.
+      const deltaX = point.x - touchDrag.x;
+      const deltaY = point.y - touchDrag.y;
+      const bounded = keepImageInFrame(imageLeft + deltaX, imageTop + deltaY);
       imageLeft = bounded.left;
       imageTop = bounded.top;
+      touchDrag.x = point.x;
+      touchDrag.y = point.y;
       drawEditor();
     }
   }, { passive: false });
+
   function endTouch(event) {
     if (!event.touches.length) {
       touchDrag = null;
       touchPinch = null;
-      return;
-    }
-    const points = touchPoints(event.touches);
-    if (points.length >= 2) {
-      touchPinch = {
-        distance: Math.max(1, Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y)),
-        center: { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 },
-        zoom: zoomValue,
-        left: imageLeft,
-        top: imageTop
-      };
-      touchDrag = null;
+    } else if (event.touches.length >= 2) {
+      beginTouchPinch(event.touches);
     } else {
-      touchDrag = { x: points[0].x, y: points[0].y, left: imageLeft, top: imageTop };
-      touchPinch = null;
+      beginTouchDrag(event.touches[0]);
     }
   }
   cropWindow?.addEventListener('touchend', endTouch, { passive: false });
