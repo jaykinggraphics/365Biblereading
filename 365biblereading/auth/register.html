@@ -11,7 +11,7 @@
 
 <link rel="icon" href="../assets/Logo%20Extension.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/css/intlTelInput.css">
-<link rel="stylesheet" href="../css/register.css?v=20261212-registration-ui">
+<link rel="stylesheet" href="../css/register.css?v=20261212-registration-ui-2">
 </head>
 
 <body data-page="register">
@@ -149,38 +149,15 @@
 
 
       <!-- PROFILE PICTURE -->
-
-      <label class="form-label" for="authProfilePicture">
-        Profile picture <span style="font-weight:400;">(Optional)</span>
-      </label>
-
-      <input
-        class="field"
-        id="authProfilePicture"
-        name="profile_picture"
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-      >
-
-      <div
-        id="profilePicturePreview"
-        hidden
-        style="margin-top:12px;"
-      >
-
-        <img
-          id="profilePictureImage"
-          src=""
-          alt="Profile picture preview"
-          style="
-            width:85px;
-            height:85px;
-            object-fit:cover;
-            border-radius:50%;
-            border:2px solid var(--blue, #71340f);
-          "
-        >
-
+      <label class="form-label" for="authProfilePicture">Profile picture <span class="optional-label">(Optional)</span></label>
+      <div class="register-photo-picker">
+        <label class="register-photo-choose" for="authProfilePicture"><span class="register-photo-plus" aria-hidden="true">+</span><span>Choose profile picture</span></label>
+        <input id="authProfilePicture" name="profile_picture" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+        <small class="register-photo-help">JPG, PNG or WEBP. Maximum file size: 2 MB.</small>
+        <div id="profilePicturePreview" class="register-photo-preview" hidden>
+          <img id="profilePictureImage" src="" alt="Selected profile picture preview">
+          <div class="register-photo-details"><strong id="profilePictureFileName">Profile picture selected</strong><span>Preview</span><button type="button" id="removeProfilePicture">Remove photo</button></div>
+        </div>
       </div>
 
 
@@ -203,8 +180,11 @@
 
       <!-- PHONE NUMBER -->
       <label class="form-label" for="authPhone">Phone number</label>
-      <input class="field" id="authPhone" name="phone" type="tel" required autocomplete="tel" placeholder="Enter your phone number">
-      <small class="phone-help">Select your country and enter your number. Include your active WhatsApp number if possible.</small>
+      <div class="register-phone-control">
+        <button type="button" class="register-country-trigger" id="openPhoneCountryModal" aria-label="Choose country code" aria-haspopup="dialog"><span id="selectedCountryFlag" aria-hidden="true">🇳🇬</span><span id="selectedCountryDialCode">+234</span><span class="register-country-chevron" aria-hidden="true">▾</span></button>
+        <input class="field register-phone-number" id="authPhone" name="phone" type="tel" required autocomplete="tel-national" placeholder="Enter your phone number">
+      </div>
+      <small class="phone-help">Choose your country code, then enter your phone number.</small>
 
       <!-- AGE -->
 
@@ -352,18 +332,16 @@
 
 <!-- COUNTRY SELECTOR MODAL -->
 <div class="phone-country-modal" id="phoneCountryModal" hidden>
-  <div class="phone-country-backdrop" data-close-phone-modal></div>
+  <button type="button" class="phone-country-backdrop" data-close-phone-modal aria-label="Close country selector"></button>
   <section class="phone-country-dialog" role="dialog" aria-modal="true" aria-labelledby="phoneCountryTitle">
-    <header class="phone-country-header">
-      <h2 id="phoneCountryTitle">Select your country</h2>
-      <button type="button" class="phone-country-close" id="closePhoneCountryModal" aria-label="Close country selector">×</button>
-    </header>
-    <div class="phone-country-picker" id="phoneCountryPicker"></div>
+    <header class="phone-country-header"><div><h2 id="phoneCountryTitle">Select your country</h2><p>Search by country name or dialling code.</p></div><button type="button" class="phone-country-close" id="closePhoneCountryModal" aria-label="Close country selector">×</button></header>
+    <div class="phone-country-search-wrap"><input type="search" id="phoneCountrySearch" class="phone-country-search" placeholder="Search country or code..." autocomplete="off"></div>
+    <div class="phone-country-list" id="phoneCountryList" role="listbox" aria-label="Countries"></div>
   </section>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/intlTelInput.min.js"></script>
-<script type="module" src="../js/auth/register.js?v=20261212-registration-ui"></script>
+<script type="module" src="../js/auth/register.js?v=20261212-registration-ui-2"></script>
 
 </body>
 </html>
