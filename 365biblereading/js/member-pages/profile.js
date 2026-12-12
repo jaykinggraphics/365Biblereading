@@ -161,6 +161,10 @@ async function saveProfile(event) {
     setMessage('Enter your first name, last name and a valid username (3–30 characters).', 'error');
     return;
   }
+  const firstNameChanged = firstName !== originalProfile.firstName;
+  const lastNameChanged = lastName !== originalProfile.lastName;
+  const profilePictureChanged = Boolean(selectedPhoto);
+
   button.disabled = true;
   button.textContent = 'Saving...';
   setMessage('');
@@ -201,7 +205,16 @@ async function saveProfile(event) {
     selectedPhoto = null;
     $('profilePicture').value = '';
     setMessage('');
-    showProfileNotice('Your changes have been saved successfully.', 'success');
+
+    let successMessage = 'Your changes have been effected successfully.';
+    if (profilePictureChanged && !firstNameChanged && !lastNameChanged) {
+      successMessage = 'Your profile picture has been changed successfully.';
+    } else if (firstNameChanged && !lastNameChanged && !profilePictureChanged) {
+      successMessage = 'Your first name has been changed successfully.';
+    } else if (lastNameChanged && !firstNameChanged && !profilePictureChanged) {
+      successMessage = 'Your last name has been changed successfully.';
+    }
+    showProfileNotice(successMessage, 'success');
   } catch (error) {
     console.error('Save profile:', error);
     setMessage(friendlyAuthError(error), 'error');
