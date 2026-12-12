@@ -217,12 +217,17 @@ async function handleLoginSubmit(event) {
     // Reset idle timeout after successful login.
     localStorage.setItem(IDLE_KEY, String(Date.now()));
 
-    showMessage('Login successful! Redirecting...', 'success');
+    // Show a brief branded success notification before entering the dashboard.
+    const successModal = document.getElementById('loginSuccessModal');
+    if (successModal) {
+      successModal.hidden = false;
+      successModal.style.display = 'flex';
+    }
 
-    // Prevent another submission while redirecting.
     submitButton.textContent = 'Success!';
-
-    window.location.replace('../pages/dashboard.html');
+    window.setTimeout(() => {
+      window.location.replace('../pages/dashboard.html');
+    }, 2000);
 
   } catch (error) {
     console.error('Login error:', error);
