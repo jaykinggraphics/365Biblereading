@@ -246,7 +246,7 @@ async function handleLoginSubmit(event) {
 
     const message =
       error?.message === 'Invalid username or password.'
-        ? 'Incorrect username/email or password.'
+        ? 'The email address/username or password is incorrect.'
         : friendlyAuthError(error);
 
     clearMessage();
