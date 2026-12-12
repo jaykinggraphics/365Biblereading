@@ -7,7 +7,8 @@
   <title>My Profile — Daily Word</title>
   <link rel="icon" href="../assets/Logo%20Extension.png">
   <link rel="stylesheet" href="../css/dashboard.css?v=20261212-profile-repair">
-  <link rel="stylesheet" href="../css/profile.css?v=20261212-username-locked-error-x">
+  <link rel="stylesheet" href="../css/profile.css?v=20261212-account-security">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/css/intlTelInput.css">
 </head>
 <body data-page="profile">
   <div class="app-layout">
@@ -48,6 +49,12 @@
               <span class="profile-message" id="profileMessage" role="status" aria-live="polite"></span>
             </div>
           </form>
+          <section class="card profile-card">
+            <div class="section-heading"><h2>Account security</h2></div>
+            <div class="profile-security-section"><label for="settingsPhone">Phone number</label><input id="settingsPhone" type="tel" autocomplete="tel" placeholder="Enter your phone number"><button class="primary-btn" id="savePhoneButton" type="button">Update phone number</button><p class="profile-account-note">Your phone number is private and is used for account recovery.</p></div>
+            <div class="profile-security-section"><h3>Change password</h3><label for="currentPassword">Current password</label><input id="currentPassword" type="password" autocomplete="current-password" placeholder="Enter your current password"><label for="settingsNewPassword">New password</label><input id="settingsNewPassword" type="password" minlength="6" autocomplete="new-password" placeholder="At least 6 characters"><label for="confirmSettingsPassword">Confirm new password</label><input id="confirmSettingsPassword" type="password" minlength="6" autocomplete="new-password" placeholder="Enter the new password again"><button class="primary-btn" id="changePasswordButton" type="button">Change password</button></div>
+            <p class="profile-message" id="securityMessage" role="status" aria-live="polite"></p>
+          </section>
           <section class="card profile-card">
             <div class="section-heading"><h2>Account information</h2></div>
             <p class="profile-account-note">Your email address is linked to your sign-in and cannot be changed here. Your profile details and photo are shown with your reflections in the Daily Word community.</p>
@@ -107,6 +114,7 @@
       <button id="profileNoticeClose" type="button">OK</button>
     </section>
   </div>
-  <script type="module" src="../js/member-pages/profile.js?v=20261212-username-locked-error-x"></script>
+  <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/intlTelInput.min.js"></script>
+  <script type="module" src="../js/member-pages/profile.js?v=20261212-account-security"></script>
 </body>
 </html>
