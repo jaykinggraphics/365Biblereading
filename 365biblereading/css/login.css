@@ -256,11 +256,33 @@ button {
 .auth-recovery-links a {
   color: #78370f;
   font-weight: 800;
+  text-decoration: none;
+  transition: color .2s ease, opacity .2s ease, text-decoration-color .2s ease;
 }
 
-/* Match the dark-mode label colour exactly */
+.auth-recovery-links a:hover {
+  color: #4b210b;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth-recovery-links a:active {
+  opacity: .7;
+}
+
+.auth-recovery-links a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+/* Dark-mode hover stays within the mint colour palette */
 :root[data-theme="dark"] .auth-recovery-links a {
-  color: var(--ink);
+  color: #a8e6cf;
+}
+
+:root[data-theme="dark"] .auth-recovery-links a:hover {
+  color: #c8f5e4;
 }
 
 /* Login button */
