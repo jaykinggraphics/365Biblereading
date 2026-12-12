@@ -344,11 +344,7 @@ function initializePasswordToggle(buttonId, inputId, iconId) {
     button.setAttribute(
       'aria-pressed',
       String(showing)
-    );
-
-    // Keep the same icon used on the login page.
-    icon.textContent = '◉';
-  });
+    );});
 }
 
 
