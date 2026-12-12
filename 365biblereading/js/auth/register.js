@@ -502,9 +502,8 @@ function initializeProfilePicture() {
       selectedProfilePictureReady=Promise.resolve();
       if(previewUrl)URL.revokeObjectURL(previewUrl);
       previewUrl=URL.createObjectURL(blob);
-      const draftReader=new FileReader();
-      draftReader.onload=()=>localStorage.setItem(REGISTER_PHOTO_DRAFT_KEY,draftReader.result);
-      draftReader.readAsDataURL(blob);
+      // Save the cropped image synchronously so an immediate refresh cannot lose it.
+      localStorage.setItem(REGISTER_PHOTO_DRAFT_KEY,canvas.toDataURL('image/jpeg',.92));
       avatarImage.src=previewUrl;
       setAvatarPhotoVisible(true);
       picker.value='';
