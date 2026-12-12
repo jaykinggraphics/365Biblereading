@@ -783,7 +783,8 @@ export async function handleRegisterSubmit(event) {
 
     if (!available) {
       setAvailabilityStatus('usernameAvailability', 'taken', 'This username has been taken. Please choose another one.');
-      throw new Error('Please choose an available username.');
+      setButtonState(false);
+      return;
     }
 
     setAvailabilityStatus('usernameAvailability', 'available', 'This username is available.');
@@ -791,7 +792,8 @@ export async function handleRegisterSubmit(event) {
     const emailAvailable = await isEmailAvailable(sb, registration.email);
     if (!emailAvailable) {
       setAvailabilityStatus('emailAvailability', 'taken', 'This email address has already been used. Please use another email address.');
-      throw new Error('Please use an email address that has not been registered before.');
+      setButtonState(false);
+      return;
     }
     setAvailabilityStatus('emailAvailability', 'available', 'This email address is available.');
 
@@ -891,6 +893,15 @@ export async function handleRegisterSubmit(event) {
     console.error('Registration error:', error);
 
     const authErrorText = String(error?.message || error || '').toLowerCase();
+    if (
+      authErrorText.includes('username') &&
+      (authErrorText.includes('duplicate') || authErrorText.includes('unique') || authErrorText.includes('taken'))
+    ) {
+      setAvailabilityStatus('usernameAvailability', 'taken', 'This username has been taken. Please choose another one.');
+      setButtonState(false);
+      return;
+    }
+
     if (
       authErrorText.includes('already registered') ||
       authErrorText.includes('already been registered') ||
