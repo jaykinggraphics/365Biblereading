@@ -354,79 +354,30 @@ function initializePasswordToggle(buttonId, inputId, iconId) {
    ========================================================= */
 
 function initializeProfilePicture() {
-  const input = getElement('authProfilePicture');
-  const preview = getElement('profilePicturePreview');
-  const image = getElement('profilePictureImage');
-
-  if (!input) return;
-
-  input.addEventListener('change', () => {
-    const file = input.files?.[0];
-
-    selectedProfilePicture = null;
-
-    if (!file) {
-      if (preview) preview.hidden = true;
-      return;
-    }
-
-    const allowedTypes = [
-      'image/jpeg',
-      'image/png',
-      'image/webp'
-    ];
-
-    if (!allowedTypes.includes(file.type)) {
-      input.value = '';
-
-      if (preview) preview.hidden = true;
-
-      showRegisterMessage(
-        'Please upload a JPG, PNG or WEBP image.'
-      );
-
-      return;
-    }
-
-    if (file.size > MAX_IMAGE_SIZE) {
-      input.value = '';
-
-      if (preview) preview.hidden = true;
-
-      showRegisterMessage(
-        'Your profile picture must not exceed 2MB.'
-      );
-
-      return;
-    }
-
-    selectedProfilePicture = file;
-
-    if (image && preview) {
-      const reader = new FileReader();
-
-      reader.onload = () => {
-        image.src = reader.result;
-        preview.hidden = false;
-      };
-
-      reader.onerror = () => {
-        showRegisterMessage(
-          'Unable to preview your profile picture.'
-        );
-      };
-
-      reader.readAsDataURL(file);
-    }
-
+  const input=getElement('authProfilePicture'),preview=getElement('profilePicturePreview'),image=getElement('profilePictureImage'),fileName=getElement('profilePictureFileName'),removeButton=getElement('removeProfilePicture');
+  let previewUrl='';
+  if(!input)return;
+  const clearPhoto=()=>{
+    selectedProfilePicture=null;input.value='';
+    if(preview)preview.hidden=true;
+    if(image)image.removeAttribute('src');
+    if(fileName)fileName.textContent='Profile picture selected';
+    if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl='';}
+  };
+  removeButton?.addEventListener('click',()=>{clearPhoto();clearRegisterMessage();});
+  input.addEventListener('change',()=>{
+    const file=input.files?.[0];selectedProfilePicture=null;
+    if(!file){if(preview)preview.hidden=true;return;}
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)){clearPhoto();showRegisterMessage('Please upload a JPG, PNG or WEBP image.');return;}
+    if(file.size>MAX_IMAGE_SIZE){clearPhoto();showRegisterMessage('Your profile picture must not exceed 2 MB. Please choose a smaller image.');return;}
+    selectedProfilePicture=file;
+    if(previewUrl)URL.revokeObjectURL(previewUrl);
+    previewUrl=URL.createObjectURL(file);
+    if(image&&preview){image.src=previewUrl;preview.hidden=false;}
+    if(fileName)fileName.textContent=file.name;
     clearRegisterMessage();
   });
 }
-
-
-/* =========================================================
-   PROFILE PICTURE DATA URL
-   ========================================================= */
 
 function fileToDataURL(file) {
   return new Promise((resolve, reject) => {
@@ -810,44 +761,55 @@ export async function handleRegisterSubmit(event) {
    USERNAME INPUT VALIDATION
    ========================================================= */
 
+function countryFlag(iso2) {
+  return String(iso2 || '').toUpperCase().replace(/[A-Z]/g, letter => String.fromCodePoint(127397 + letter.charCodeAt(0)));
+}
+
 function initializePhoneInput() {
-  const input = getElement('authPhone');
-  const modal = getElement('phoneCountryModal');
-  const picker = getElement('phoneCountryPicker');
-  const closeButton = getElement('closePhoneCountryModal');
-
-  if (!input || !window.intlTelInput) return;
-
-  phoneInput = input;
-  phoneWidget = window.intlTelInput(input, {
-    initialCountry: 'ng',
-    separateDialCode: true,
-    nationalMode: true,
-    countrySearch: true,
-    dropdownContainer: picker,
-    preferredCountries: ['ng','gh','ke','za','ug','tz','rw','eg','gb','us','ca','in'],
-    loadUtils: () => import('https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/utils.js')
-  });
-
-  const closeCountryModal = () => {
-    phoneWidget?.closeDropdown();
-    if (modal) modal.hidden = true;
+  const input=getElement('authPhone'), modal=getElement('phoneCountryModal'), openButton=getElement('openPhoneCountryModal'), closeButton=getElement('closePhoneCountryModal'), search=getElement('phoneCountrySearch'), list=getElement('phoneCountryList'), flag=getElement('selectedCountryFlag'), dial=getElement('selectedCountryDialCode');
+  if(!input||!window.intlTelInput)return;
+  phoneInput=input;
+  phoneWidget=window.intlTelInput(input,{initialCountry:'ng',nationalMode:true,separateDialCode:false,allowDropdown:false,loadUtils:()=>import('https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/utils.js')});
+  const countries=window.intlTelInput.getCountryData();
+  const updateSelectedCountry=()=>{
+    const selected=phoneWidget.getSelectedCountryData();
+    if(flag)flag.textContent=countryFlag(selected.iso2);
+    if(dial)dial.textContent='+'+selected.dialCode;
+    list?.querySelectorAll('.phone-country-option').forEach(option=>{
+      const active=option.dataset.iso2===selected.iso2;
+      option.classList.toggle('is-selected',active);
+      option.setAttribute('aria-selected',String(active));
+    });
   };
-
-  input.addEventListener('open:countrydropdown', () => {
-    if (modal) modal.hidden = false;
-  });
-
-  input.addEventListener('close:countrydropdown', () => {
-    if (modal) modal.hidden = true;
-  });
-
-  closeButton?.addEventListener('click', closeCountryModal);
-  modal?.querySelector('[data-close-phone-modal]')?.addEventListener('click', closeCountryModal);
-
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && modal && !modal.hidden) closeCountryModal();
-  });
+  const renderCountries=(query='')=>{
+    if(!list)return;
+    const term=query.trim().toLocaleLowerCase();
+    const matches=countries.filter(country=>{
+      const name=country.name.toLocaleLowerCase(), code=String(country.dialCode||''), iso=country.iso2.toLowerCase();
+      return !term||name.includes(term)||code.includes(term.replace(/^\+/,''))||iso.includes(term);
+    });
+    list.replaceChildren();
+    if(!matches.length){const empty=document.createElement('div');empty.className='phone-country-empty';empty.textContent='No countries found. Try another search.';list.appendChild(empty);return;}
+    matches.forEach(country=>{
+      const option=document.createElement('button');option.type='button';option.className='phone-country-option';option.dataset.iso2=country.iso2;option.setAttribute('role','option');
+      option.innerHTML='<span class="country-flag" aria-hidden="true"></span><span class="country-name"></span><span class="country-dial"></span>';
+      option.querySelector('.country-flag').textContent=countryFlag(country.iso2);
+      option.querySelector('.country-name').textContent=country.name;
+      option.querySelector('.country-dial').textContent='+'+country.dialCode;
+      option.addEventListener('click',()=>{phoneWidget.setCountry(country.iso2);updateSelectedCountry();closeCountryModal();input.focus();});
+      list.appendChild(option);
+    });
+    updateSelectedCountry();
+  };
+  function openCountryModal(){if(!modal)return;modal.hidden=false;if(search)search.value='';renderCountries();requestAnimationFrame(()=>search?.focus());}
+  function closeCountryModal(){if(modal)modal.hidden=true;}
+  openButton?.addEventListener('click',openCountryModal);
+  closeButton?.addEventListener('click',closeCountryModal);
+  modal?.querySelector('[data-close-phone-modal]')?.addEventListener('click',closeCountryModal);
+  search?.addEventListener('input',()=>renderCountries(search.value));
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&modal&&!modal.hidden)closeCountryModal();});
+  input.addEventListener('countrychange',updateSelectedCountry);
+  updateSelectedCountry();
 }
 
 function initializeUsernameInput() {
