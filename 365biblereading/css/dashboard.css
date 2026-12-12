@@ -1931,13 +1931,13 @@ html[data-theme="dark"] .attendance-link-button {
 .dashboard-reflection-author-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 .dashboard-reflection-avatar {
-  width: 38px;
-  height: 38px;
-  flex: 0 0 38px;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -1955,8 +1955,8 @@ html[data-theme="dark"] .attendance-link-button {
 }
 .dashboard-reflection-avatar-fallback svg {
   display: block;
-  width: 19px;
-  height: 19px;
+  width: 16px;
+  height: 16px;
   margin: auto;
   fill: none;
   stroke: currentColor;
@@ -1983,13 +1983,13 @@ html[data-theme="dark"] .attendance-link-button {
 }
 .community-card .dashboard-reflection-reference {
   display: inline-block;
-  margin: 11px 0 0 48px;
+  margin: 10px 0 0 38px;
   color: var(--blue);
   font-size: 11px;
   font-weight: 750;
 }
 .community-card .dashboard-reflection p {
-  margin: 5px 0 0 48px;
+  margin: 5px 0 0 38px;
   color: var(--ink);
   font-size: 13px;
   line-height: 1.65;
@@ -2001,13 +2001,13 @@ html[data-theme="dark"] .attendance-link-button {
     padding: 0 12px;
   }
   .dashboard-reflection-avatar {
-    width: 35px;
-    height: 35px;
-    flex-basis: 35px;
+    width: 28px;
+    height: 28px;
+    flex-basis: 28px;
   }
   .community-card .dashboard-reflection-reference,
   .community-card .dashboard-reflection p {
-    margin-left: 45px;
+    margin-left: 36px;
   }
 }
 
