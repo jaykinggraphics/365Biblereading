@@ -174,3 +174,23 @@ body.profile-notice-open { overflow: hidden; }
   .photo-editor-actions button { min-width: 0; padding-inline: 6px; font-size: 11px; }
   .profile-form-actions #saveProfileButton { min-height: 38px; }
 }
+
+
+/* Success state for the profile confirmation popup. */
+.profile-notice.is-success .profile-notice-mark {
+  background: #e3f4e8;
+  color: #187647;
+  border: 1px solid #b9e2c5;
+  font-size: 25px;
+}
+.profile-notice.is-success .profile-notice-card button {
+  background: #e3f4e8;
+  color: #187647;
+  border-color: #b9e2c5;
+}
+:root[data-theme="dark"] .profile-notice.is-success .profile-notice-mark,
+:root[data-theme="dark"] .profile-notice.is-success .profile-notice-card button {
+  background: #203b2b;
+  color: #9be0ae;
+  border-color: #356747;
+}
