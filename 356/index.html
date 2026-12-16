@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="/js/route-persist.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#542407">
@@ -15,7 +16,32 @@
       var r = document.documentElement;
       r.dataset.theme = t;
       r.style.colorScheme = t;
-      r.classList.add('intro-active');
+
+      var navEntry = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+      var navType = (navEntry && navEntry.type) ||
+        (performance.navigation && performance.navigation.type === 1 ? 'reload' :
+          (performance.navigation && performance.navigation.type === 2 ? 'back_forward' : 'navigate'));
+      var hasSeenIntro = false;
+      try {
+        hasSeenIntro = sessionStorage.getItem('dw-intro-seen') === '1';
+      } catch (_) {}
+      var isSameOriginRef = false;
+      try {
+        if (document.referrer) {
+          isSameOriginRef = new URL(document.referrer).origin === location.origin;
+        }
+      } catch (_) {}
+
+      var isReload = navType === 'reload';
+      var skipIntro = navType === 'back_forward' || (!isReload && (hasSeenIntro || isSameOriginRef));
+      window.__dwIntroNavType = navType;
+      window.__dwSkipIntro = skipIntro;
+
+      if (skipIntro) {
+        r.classList.add('intro-skipped');
+      } else {
+        r.classList.add('intro-active');
+      }
     })();
   </script>
   <style>
@@ -59,6 +85,10 @@
     }
 
     /* Critical inline styles for the 3D icon intro splash (first-frame paint). */
+    html.intro-skipped #siteIntroSplash {
+      display: none !important;
+    }
+
     html.intro-active,
     html.intro-active body {
       overflow: hidden;
@@ -73,7 +103,7 @@
       padding: 24px;
       background: #faf6ee;
       color: #26170f;
-      transition: opacity 0.42s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.26s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: opacity, transform;
     }
 
@@ -197,11 +227,11 @@
     }
 
     .site-intro-splash.is-refresh-load .site-intro-spinner {
-      animation-duration: 1.2s;
+      animation-duration: 0.85s;
     }
 
     .site-intro-splash.is-refresh-load .site-intro-ring {
-      animation-duration: 1.15s;
+      animation-duration: 0.8s;
     }
   </style>
 </head>
@@ -225,31 +255,6 @@
   <script>
     (function () {
       var splash = document.getElementById('siteIntroSplash');
-      if (!splash) {
-        window.__dwIntroFinished = true;
-        window.dispatchEvent(new CustomEvent('dw:intro-finished'));
-        return;
-      }
-
-      var navEntry = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
-      var isReload = (navEntry && navEntry.type === 'reload') ||
-        (performance.navigation && performance.navigation.type === 1);
-      var hasSeenIntro = false;
-      try {
-        hasSeenIntro = sessionStorage.getItem('dw-intro-seen') === '1';
-      } catch (_) {}
-
-      var isQuickLoad = isReload || hasSeenIntro;
-      if (isQuickLoad) {
-        splash.classList.add('is-refresh-load');
-      } else {
-        try { sessionStorage.setItem('dw-intro-seen', '1'); } catch (_) {}
-      }
-
-      var minDuration = isQuickLoad ? 2800 : 6200;
-      var maxDuration = isQuickLoad ? 3200 : 6800;
-      var startedAt = performance.now();
-      var dismissed = false;
       var announced = false;
 
       function announceFinished() {
@@ -258,6 +263,32 @@
         window.__dwIntroFinished = true;
         window.dispatchEvent(new CustomEvent('dw:intro-finished'));
       }
+
+      if (!splash || window.__dwSkipIntro) {
+        document.documentElement.classList.remove('intro-active');
+        if (splash && splash.parentNode) {
+          splash.parentNode.removeChild(splash);
+        }
+        announceFinished();
+        return;
+      }
+
+      var isReload = window.__dwIntroNavType === 'reload';
+      var hasSeenIntro = false;
+      try {
+        hasSeenIntro = sessionStorage.getItem('dw-intro-seen') === '1';
+      } catch (_) {}
+
+      var isQuickLoad = isReload || hasSeenIntro;
+      if (isQuickLoad) {
+        splash.classList.add('is-refresh-load');
+      }
+      try { sessionStorage.setItem('dw-intro-seen', '1'); } catch (_) {}
+
+      var minDuration = isQuickLoad ? 600 : 1050;
+      var maxDuration = isQuickLoad ? 900 : 1450;
+      var startedAt = performance.now();
+      var dismissed = false;
 
       function dismissSplash() {
         if (dismissed) return;
@@ -269,8 +300,14 @@
           announceFinished();
         };
         splash.addEventListener('transitionend', clean, { once: true });
-        setTimeout(clean, 480);
+        setTimeout(clean, 380);
       }
+
+      window.addEventListener('pageshow', function (event) {
+        if (event.persisted) {
+          dismissSplash();
+        }
+      });
 
       var domReady = document.readyState !== 'loading'
         ? Promise.resolve()
@@ -284,7 +321,7 @@
         : new Promise(function (resolve) {
             img.addEventListener('load', resolve, { once: true });
             img.addEventListener('error', resolve, { once: true });
-            setTimeout(resolve, 450);
+            setTimeout(resolve, 350);
           });
 
       Promise.all([domReady, imgReady]).then(function () {
@@ -443,5 +480,6 @@
   <script defer src="js/christmas.js?v=20261215-xmas-4"></script>
   <script type="module" src="js/index.js?v=20261215-xmas-2"></script>
 
+<script defer src="/js/bible/floating-widget.js?v=20261215-floating-2"></script>
 </body>
 </html>
