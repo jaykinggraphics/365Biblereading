@@ -1,0 +1,16 @@
+{
+  "name": "react-example",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "npx wrangler pages dev .",
+    "start": "npx wrangler pages dev .",
+    "build": "node --check js/bible/bible-service.js && node --check js/bible/api.js && node --check functions/api/bible.js && node --check functions/health.js",
+    "preview": "npx wrangler pages dev .",
+    "clean": "rm -rf dist",
+    "lint": "node --check js/bible/bible-service.js && node --check js/bible/api.js && node --check functions/api/bible.js && node --check functions/health.js"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}
