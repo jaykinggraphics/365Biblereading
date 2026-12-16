@@ -925,13 +925,10 @@ export function createBibleReader({
     if (!body || body.dataset.manualFocusClearBound === 'true') return;
 
     const clearFocus = () => {
-      body.querySelectorAll('.bible-verse.is-focused').forEach(row => {
-        row.classList.remove('is-focused');
-      });
+      dismissVerseActionDock();
     };
 
     body.addEventListener('wheel', clearFocus, { passive: true });
-    body.addEventListener('touchstart', clearFocus, { passive: true });
     body.addEventListener('keydown', event => {
       if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) {
         clearFocus();
@@ -954,6 +951,7 @@ export function createBibleReader({
     syncTopbarPills();
 
     if (!value) {
+      dismissVerseActionDock();
       stage.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -966,6 +964,7 @@ export function createBibleReader({
 
     clearVerseFocusOnManualScroll(body);
     target.classList.add('is-focused');
+    showVerseActionDock(target);
 
     const stageRect = stage.getBoundingClientRect();
     const targetRect = target.getBoundingClientRect();
@@ -1152,20 +1151,6 @@ export function createBibleReader({
         });
 
         syncTopbarPills();
-
-        Promise.all([
-          getAdjacentChapterId('previous'),
-          getAdjacentChapterId('next')
-        ]).then(([previousId, nextId]) => {
-          if (requestId !== bibleState.requestNumber) return;
-          syncChapterNavButtons(!previousId, !nextId);
-        }).catch(() => {
-          syncChapterNavButtons(
-            !bibleState.currentChapter?.previous?.id,
-            !bibleState.currentChapter?.next?.id
-          );
-        });
-
       }
 
     }
@@ -2053,51 +2038,7 @@ export function createBibleReader({
      ======================================================= */
 
   function setupTextHighlighting() {
-
-    const body = document.getElementById('readerBody');
-
-    const colour = document.getElementById('highlightColor');
-
-    if (!body || body.dataset.highlightBound === 'true') {
-      return;
-    }
-
-    body.dataset.highlightBound = 'true';
-
-    body.addEventListener('mouseup', () => {
-
-      const selection = window.getSelection();
-
-      if (!selection || !selection.toString().trim()) {
-        return;
-      }
-
-      try {
-
-        const range = selection.getRangeAt(0);
-
-        if (!body.contains(range.commonAncestorContainer)) {
-          return;
-        }
-
-        const mark = document.createElement('mark');
-
-        mark.style.background =
-          colour?.value || '#fff09a';
-
-        range.surroundContents(mark);
-
-        selection.removeAllRanges();
-
-      } catch (error) {
-
-        // Some selections cannot be wrapped safely.
-        // The reader remains usable.
-
-      }
-
-    });
-
+    // Verse highlighting is handled cleanly via the verse action dock color swatches.
   }
 
 
@@ -3207,12 +3148,8 @@ export function createBibleReader({
 
     document.addEventListener('keydown', handleEscape);
 
-    // Warm the assigned chapter after initial page content settles so study rendering is instant.
-    if (typeof window.requestIdleCallback === 'function') {
-      window.requestIdleCallback(() => prefetchDailyChapter(), { timeout: 1200 });
-    } else {
-      setTimeout(() => prefetchDailyChapter(), 700);
-    }
+    // Warm the assigned chapter right away so opening the reader is instant.
+    setTimeout(() => prefetchDailyChapter(), 40);
 
   }
 
