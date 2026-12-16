@@ -1,11 +1,12 @@
 /* =========================================================
    DAILY WORD — PREVIEW ROUTE PERSISTENCE
-   Preserves the current page across preview/iframe reloads
-   while allowing explicit Home links and sign-outs to open /.
+   Preserves the current page across same-tab preview reloads
+   without hijacking fresh opens, Shared URLs, logouts, or Home.
    ========================================================= */
 (function () {
   var ROUTE_KEY = 'dw-current-route';
   var HOME_INTENT_KEY = 'dw-intentional-home';
+  var AUTH_STORAGE_KEY = 'sb-rziqsnbvitjjhxqofvrb-auth-token';
   var path = location.pathname || '/';
   var fullRoute = path + (location.search || '') + (location.hash || '');
   var isHome = path === '/' || path === '/index.html';
@@ -17,27 +18,34 @@
     inIframe = true;
   }
 
+  // Clean up legacy localStorage route key so fresh sessions/Shared URLs always open Home.
+  try {
+    localStorage.removeItem(ROUTE_KEY);
+  } catch (_) {}
+
   function readSavedRoute() {
-    var saved = '';
     try {
-      saved = sessionStorage.getItem(ROUTE_KEY) || '';
-    } catch (_) {}
-    if (!saved && inIframe) {
-      try {
-        saved = localStorage.getItem(ROUTE_KEY) || '';
-      } catch (_) {}
+      return sessionStorage.getItem(ROUTE_KEY) || '';
+    } catch (_) {
+      return '';
     }
-    return saved;
   }
 
   function writeSavedRoute(value) {
     try {
       sessionStorage.setItem(ROUTE_KEY, value);
     } catch (_) {}
-    if (inIframe) {
-      try {
-        localStorage.setItem(ROUTE_KEY, value);
-      } catch (_) {}
+  }
+
+  function hasCachedAuthSession() {
+    try {
+      var raw = localStorage.getItem(AUTH_STORAGE_KEY);
+      if (!raw) return false;
+      var parsed = JSON.parse(raw);
+      var session = parsed && (parsed.currentSession || parsed.session || parsed);
+      return Boolean(session && session.user && session.user.id && session.access_token);
+    } catch (_) {
+      return false;
     }
   }
 
@@ -76,16 +84,23 @@
       writeSavedRoute('/');
     } else if (inIframe) {
       var saved = readSavedRoute();
-      if (
+      var isAllowedSubroute = Boolean(
         saved &&
         saved !== '/' &&
         saved !== '/index.html' &&
         /^\/(?:pages\/|auth\/|admin\/|bible\.html)/.test(saved)
-      ) {
+      );
+      var canRestoreRoute = isAllowedSubroute && (!/^\/pages\//.test(saved) || hasCachedAuthSession());
+
+      if (canRestoreRoute) {
         document.documentElement.style.visibility = 'hidden';
+        setTimeout(function () {
+          document.documentElement.style.visibility = '';
+        }, 1200);
         location.replace(saved);
         return;
       }
+      writeSavedRoute('/');
     } else {
       writeSavedRoute('/');
     }
@@ -94,6 +109,7 @@
   }
 
   window.addEventListener('pageshow', function (event) {
+    document.documentElement.style.visibility = '';
     if (event.persisted) {
       writeSavedRoute(isHome ? '/' : fullRoute);
     }
@@ -102,7 +118,16 @@
   document.addEventListener(
     'click',
     function (event) {
-      var anchor = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+      var target = event.target;
+      if (!target || !target.closest) return;
+
+      var logoutBtn = target.closest('#topLogoutButton, #logoutButton, #publicLogoutButton, [data-logout-button]');
+      if (logoutBtn) {
+        window.__dwMarkIntentionalHome();
+        return;
+      }
+
+      var anchor = target.closest('a[href]');
       if (!anchor) return;
       try {
         var targetUrl = new URL(anchor.getAttribute('href'), location.href);
