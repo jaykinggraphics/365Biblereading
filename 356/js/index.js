@@ -28,22 +28,51 @@ async function loadSupabaseLibrary() {
     if (window.supabase?.createClient) return;
 
     return new Promise((resolve, reject) => {
-        const existing = document.querySelector('script[data-supabase-library]');
+        const settleWithTimeout = (fn) => {
+            let done = false;
+            const timer = setTimeout(() => {
+                if (done) return;
+                done = true;
+                reject(new Error('Unable to load Supabase.'));
+            }, 8000);
+            fn(
+                () => {
+                    if (done) return;
+                    done = true;
+                    clearTimeout(timer);
+                    resolve();
+                },
+                (err) => {
+                    if (done) return;
+                    done = true;
+                    clearTimeout(timer);
+                    reject(err instanceof Error ? err : new Error('Unable to load Supabase.'));
+                }
+            );
+        };
 
-        if (existing) {
-            if (window.supabase?.createClient) return resolve();
+        settleWithTimeout((ok, fail) => {
+            const existing = document.querySelector('script[data-supabase-library]');
+            if (existing) {
+                if (window.supabase?.createClient) return ok();
+                existing.addEventListener('load', () => {
+                    if (window.supabase?.createClient) ok();
+                    else fail(new Error('Unable to load Supabase.'));
+                }, { once: true });
+                existing.addEventListener('error', () => fail(new Error('Unable to load Supabase.')), { once: true });
+                return;
+            }
 
-            existing.addEventListener('load', resolve, { once: true });
-            existing.addEventListener('error', () => reject(new Error('Unable to load Supabase.')), { once: true });
-            return;
-        }
-
-        const script = document.createElement('script');
-        script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
-        script.dataset.supabaseLibrary = 'true';
-        script.onload = resolve;
-        script.onerror = () => reject(new Error('Unable to load Supabase. Check your internet connection.'));
-        document.head.appendChild(script);
+            const script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+            script.dataset.supabaseLibrary = 'true';
+            script.onload = () => {
+                if (window.supabase?.createClient) ok();
+                else fail(new Error('Unable to load Supabase.'));
+            };
+            script.onerror = () => fail(new Error('Unable to load Supabase. Check your internet connection.'));
+            document.head.appendChild(script);
+        });
     });
 }
 
@@ -1043,6 +1072,9 @@ async function performLogout() {
             localStorage.setItem('dw-xmas-greeting-force', '1');
             localStorage.removeItem('dw-xmas-greeting-last-shown-at');
         } catch {}
+        if (typeof window.__dwMarkIntentionalHome === 'function') {
+            window.__dwMarkIntentionalHome();
+        }
         location.replace('index.html');
 
     } catch (error) {
