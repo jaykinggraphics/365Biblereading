@@ -34,6 +34,7 @@ const ADMIN_SHELL = [
   '/admin/js/pages/engagement.js',
   '/admin/js/pages/adminSettings.js',
   '/admin/js/app.js',
+  '/admin/js/admin-pwa.js',
   '/admin/assets/Logo%20Extension.png',
   '/admin/assets/logo1.png',
   '/admin/assets/logo2.png',
