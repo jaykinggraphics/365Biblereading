@@ -163,13 +163,20 @@ function cleanBollsVerseText(raw) {
 
 async function safeLoadStructureEntry(loadDataset, structLang, chapterKey) {
   if (!structLang) return null;
+  const bookId = String(chapterKey || '').split('.')[0].toUpperCase();
   try {
-    const structMap = await loadDataset(`structure_${structLang}`);
+    const structMap = await loadDataset(`structure_${structLang}`, {
+      action: 'structure',
+      bookId,
+    });
     const entry = (structMap && structMap[chapterKey]) || null;
     if (structLang === 'en' || (entry?.h && Object.keys(entry.h).length)) {
       return entry;
     }
-    const enMap = await loadDataset('structure_en');
+    const enMap = await loadDataset('structure_en', {
+      action: 'structure',
+      bookId,
+    });
     const enEntry = (enMap && enMap[chapterKey]) || null;
     if (!entry) return enEntry;
     if (enEntry?.h && Object.keys(enEntry.h).length) {
@@ -181,16 +188,25 @@ async function safeLoadStructureEntry(loadDataset, structLang, chapterKey) {
   }
 }
 
+function getBookChapterCount(book) {
+  if (!book) return 0;
+  if (Array.isArray(book.chapters)) return book.chapters.length;
+  return Number(book.chapterCount) || 0;
+}
+
 function buildChapterSummaries(book) {
-  return book.chapters.map((_, index) => {
+  const count = getBookChapterCount(book);
+  const summaries = [];
+  for (let index = 0; index < count; index++) {
     const num = String(index + 1);
-    return {
+    summaries.push({
       id: `${book.id}.${num}`,
       bookId: book.id,
       number: num,
       reference: `${book.name} ${num}`,
-    };
-  });
+    });
+  }
+  return summaries;
 }
 
 function formatChapterHtml(verseMap, structEntry = null) {
@@ -242,6 +258,7 @@ function formatChapterHtml(verseMap, structEntry = null) {
 
 function buildPrevNext(dataset, bookIndex, chapterNum) {
   const book = dataset.books[bookIndex];
+  const bookChapCount = getBookChapterCount(book);
   let previous = null;
   if (chapterNum > 1) {
     previous = {
@@ -251,7 +268,7 @@ function buildPrevNext(dataset, bookIndex, chapterNum) {
     };
   } else if (bookIndex > 0) {
     const prevBook = dataset.books[bookIndex - 1];
-    const prevChapCount = prevBook.chapters.length;
+    const prevChapCount = getBookChapterCount(prevBook);
     previous = {
       id: `${prevBook.id}.${prevChapCount}`,
       bookId: prevBook.id,
@@ -260,7 +277,7 @@ function buildPrevNext(dataset, bookIndex, chapterNum) {
   }
 
   let next = null;
-  if (chapterNum < book.chapters.length) {
+  if (chapterNum < bookChapCount) {
     next = {
       id: `${book.id}.${chapterNum + 1}`,
       bookId: book.id,
@@ -290,7 +307,7 @@ export async function resolveBollsBibleRequest(payload, loadDataset, fetchFn = f
     return resolveLocalBibleRequest(payload, loadDataset);
   }
 
-  const dataset = await loadDataset(source.slug);
+  const dataset = await loadDataset(source.slug, { action: 'books' });
   if (!dataset || !Array.isArray(dataset.books)) {
     throw new Error('Unable to load Bible book index.');
   }
@@ -305,8 +322,9 @@ export async function resolveBollsBibleRequest(payload, loadDataset, fetchFn = f
   const chapterNum = Number(chapterId.slice(dotIndex + 1));
   const bookIndex = dataset.books.findIndex((item) => item.id.toUpperCase() === bookId);
   const book = bookIndex >= 0 ? dataset.books[bookIndex] : null;
+  const bookChapCount = getBookChapterCount(book);
 
-  if (!book || !Number.isInteger(chapterNum) || chapterNum < 1 || chapterNum > book.chapters.length) {
+  if (!book || !Number.isInteger(chapterNum) || chapterNum < 1 || chapterNum > bookChapCount) {
     throw new Error('Requested Bible chapter was not found.');
   }
 
@@ -372,7 +390,24 @@ export async function resolveLocalBibleRequest(payload, loadDataset, options = {
     throw new Error('Requested Bible translation is not available in the local library.');
   }
 
-  const dataset = await loadDataset(source.slug);
+  let datasetHint = { action };
+  let parsedChapterBookId = '';
+  let parsedChapterNum = 0;
+
+  if (action === 'chapter') {
+    const chapterId = String(payload?.chapterId || '').trim();
+    const dotIndex = chapterId.indexOf('.');
+    if (dotIndex <= 0) {
+      throw new Error('Invalid Bible chapter identifier.');
+    }
+    parsedChapterBookId = chapterId.slice(0, dotIndex).toUpperCase();
+    parsedChapterNum = Number(chapterId.slice(dotIndex + 1));
+    datasetHint = { action: 'chapter', bookId: parsedChapterBookId };
+  } else if (action === 'chapters') {
+    datasetHint = { action: 'chapters', bookId: String(payload?.bookId || '').trim().toUpperCase() };
+  }
+
+  const dataset = await loadDataset(source.slug, datasetHint);
   if (!dataset || !Array.isArray(dataset.books)) {
     throw new Error('Unable to load local Bible dataset.');
   }
@@ -401,18 +436,12 @@ export async function resolveLocalBibleRequest(payload, loadDataset, options = {
   }
 
   if (action === 'chapter') {
-    const chapterId = String(payload?.chapterId || '').trim();
-    const dotIndex = chapterId.indexOf('.');
-    if (dotIndex <= 0) {
-      throw new Error('Invalid Bible chapter identifier.');
-    }
-
-    const bookId = chapterId.slice(0, dotIndex).toUpperCase();
-    const chapterNum = Number(chapterId.slice(dotIndex + 1));
+    const bookId = parsedChapterBookId;
+    const chapterNum = parsedChapterNum;
     const bookIndex = dataset.books.findIndex((item) => item.id.toUpperCase() === bookId);
     const book = bookIndex >= 0 ? dataset.books[bookIndex] : null;
 
-    if (!book || !Number.isInteger(chapterNum) || chapterNum < 1 || chapterNum > book.chapters.length) {
+    if (!book || !Array.isArray(book.chapters) || !Number.isInteger(chapterNum) || chapterNum < 1 || chapterNum > book.chapters.length) {
       throw new Error('Requested Bible chapter was not found.');
     }
 
@@ -454,26 +483,76 @@ export async function resolveLocalBibleRequest(payload, loadDataset, options = {
 
 const browserDatasetCache = new Map();
 
-export async function loadBrowserBibleDataset(slug) {
-  if (browserDatasetCache.has(slug)) {
-    return browserDatasetCache.get(slug);
+function fetchJsonCached(cacheKey, url, fallbackFn = null) {
+  if (browserDatasetCache.has(cacheKey)) {
+    return browserDatasetCache.get(cacheKey);
   }
-
-  const dataUrl = new URL(`../../data/bible/${encodeURIComponent(slug)}.json`, import.meta.url).href;
-  const promise = fetch(dataUrl, { credentials: 'same-origin' })
+  const promise = fetch(url, { credentials: 'same-origin' })
     .then(async (response) => {
       if (!response.ok) {
-        throw new Error(`Unable to load local Bible data (${slug}).`);
+        throw new Error(`Unable to load local Bible data (${cacheKey}).`);
       }
       return response.json();
     })
     .catch((error) => {
-      browserDatasetCache.delete(slug);
+      browserDatasetCache.delete(cacheKey);
+      if (typeof fallbackFn === 'function') {
+        return fallbackFn();
+      }
       throw error;
     });
-
-  browserDatasetCache.set(slug, promise);
+  browserDatasetCache.set(cacheKey, promise);
   return promise;
+}
+
+function loadFullBrowserDataset(slug) {
+  const dataUrl = new URL(`../../data/bible/${encodeURIComponent(slug)}.json`, import.meta.url).href;
+  return fetchJsonCached(`full:${slug}`, dataUrl);
+}
+
+export async function loadBrowserBibleDataset(slug, hint = {}) {
+  const safeSlug = encodeURIComponent(slug);
+  if (browserDatasetCache.has(`full:${slug}`)) {
+    return browserDatasetCache.get(`full:${slug}`);
+  }
+
+  if (hint?.action === 'structure' && hint?.bookId) {
+    const bookId = encodeURIComponent(String(hint.bookId).toUpperCase());
+    const splitUrl = new URL(`../../data/bible/split/${safeSlug}/${bookId}.json`, import.meta.url).href;
+    return fetchJsonCached(`struct:${slug}:${bookId}`, splitUrl, () => loadFullBrowserDataset(slug));
+  }
+
+  if (hint?.action === 'books' || hint?.action === 'chapters') {
+    const indexUrl = new URL(`../../data/bible/split/${safeSlug}/index.json`, import.meta.url).href;
+    return fetchJsonCached(`index:${slug}`, indexUrl, () => loadFullBrowserDataset(slug));
+  }
+
+  if (hint?.action === 'chapter' && hint?.bookId) {
+    const bookId = encodeURIComponent(String(hint.bookId).toUpperCase());
+    const indexUrl = new URL(`../../data/bible/split/${safeSlug}/index.json`, import.meta.url).href;
+    const bookUrl = new URL(`../../data/bible/split/${safeSlug}/${bookId}.json`, import.meta.url).href;
+    try {
+      const [indexData, bookData] = await Promise.all([
+        fetchJsonCached(`index:${slug}`, indexUrl),
+        fetchJsonCached(`book:${slug}:${bookId}`, bookUrl),
+      ]);
+      const targetBook = bookData?.book;
+      if (indexData && Array.isArray(indexData.books) && targetBook) {
+        return {
+          id: indexData.id,
+          name: indexData.name,
+          copyright: indexData.copyright || '',
+          books: indexData.books.map((item) =>
+            item.id.toUpperCase() === targetBook.id.toUpperCase() ? targetBook : item
+          ),
+        };
+      }
+    } catch {
+      // Fall back to full dataset below.
+    }
+  }
+
+  return loadFullBrowserDataset(slug);
 }
 
 export async function localBibleRequest(payload, options = {}) {
