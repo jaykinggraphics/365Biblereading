@@ -4,7 +4,7 @@
    pages only. Strictly excludes /admin/* and live APIs.
    ========================================================= */
 
-const CACHE_VERSION = 'daily-word-pwa-v1';
+const CACHE_VERSION = 'daily-word-pwa-v2';
 const CORE_SHELL_URLS = [
   '/',
   '/index.html',
@@ -17,16 +17,7 @@ const CORE_SHELL_URLS = [
   '/assets/logo2.png',
   '/assets/Logo%20Extension.png',
   '/assets/365-3d.webp',
-  '/assets/365%203D.png',
-  '/css/index.css?v=20261215-xmas-2',
-  '/css/bible-standalone.css?v=20261216-standalone-7',
-  '/css/dashboard.css?v=20261215-hero-fix-1',
-  '/css/daily-verse-poster.css?v=20261215-poster-5',
-  '/css/christmas.css?v=20261216-xmas-4',
-  '/js/pwa.js?v=20261216-pwa-1',
-  '/js/route-persist.js?v=20261216-rp-1',
-  '/js/bible/floating-widget.js?v=20261215-floating-3',
-  '/js/bible/standalone.js?v=20261216-standalone-4'
+  '/assets/365%203D.png'
 ];
 
 function isExcludedPath(pathname) {
@@ -38,13 +29,31 @@ function isExcludedPath(pathname) {
   );
 }
 
+function isCacheableResponse(response) {
+  return Boolean(
+    response &&
+    response.ok &&
+    !response.redirected &&
+    response.type === 'basic'
+  );
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_VERSION).then((cache) =>
       Promise.allSettled(
-        CORE_SHELL_URLS.map((url) =>
-          cache.add(new Request(url, { cache: 'reload' })).catch(() => null)
-        )
+        CORE_SHELL_URLS.map(async (url) => {
+          try {
+            const response = await fetch(
+              new Request(url, { cache: 'reload', credentials: 'same-origin' })
+            );
+            if (isCacheableResponse(response)) {
+              await cache.put(url, response);
+            }
+          } catch (_) {
+            // Skip failed optional precache entries without blocking SW install
+          }
+        })
       )
     )
   );
@@ -53,19 +62,23 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key !== CACHE_VERSION)
-          .map((key) => caches.delete(key))
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key !== CACHE_VERSION)
+            .map((key) => caches.delete(key))
+        )
       )
-    ).then(() => self.clients.claim())
+      .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
+  if (request.cache === 'only-if-cached' && request.mode !== 'same-origin') return;
 
   let url;
   try {
@@ -80,62 +93,94 @@ self.addEventListener('fetch', (event) => {
   // Strictly exclude Admin and backend endpoints from PWA caching/interception
   if (isExcludedPath(url.pathname)) return;
 
-  // HTML navigations: Network-first with cached fallback
+  // HTML navigations: Network-first, returning live response untouched (including auth redirects)
   if (request.mode === 'navigate' || request.destination === 'document') {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response && response.ok) {
-            const copy = response.clone();
+      (async () => {
+        try {
+          const networkResponse = await fetch(request);
+          if (isCacheableResponse(networkResponse)) {
+            const copy = networkResponse.clone();
             caches.open(CACHE_VERSION).then((cache) => {
               cache.put(request, copy).catch(() => {});
             });
           }
-          return response;
-        })
-        .catch(async () => {
+          return networkResponse;
+        } catch (_) {
           const cache = await caches.open(CACHE_VERSION);
-          return (
-            (await cache.match(request)) ||
-            (await cache.match(url.pathname)) ||
-            (await cache.match('/index.html')) ||
-            (await cache.match('/'))
-          );
-        })
+          const candidates = [
+            await cache.match(request),
+            await cache.match(url.pathname),
+            await cache.match('/index.html'),
+            await cache.match('/')
+          ];
+          const validCached = candidates.find((res) => res && !res.redirected);
+          if (validCached) return validCached;
+          return new Response('You appear to be offline. Please reconnect and refresh.', {
+            status: 503,
+            headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+          });
+        }
+      })()
     );
     return;
   }
 
-  // Bible data JSON files: Cache-first for fast offline Scripture reading
+  // Bible JSON data: Cache-first for fast offline Scripture reading
   if (url.pathname.startsWith('/data/bible/')) {
     event.respondWith(
-      caches.open(CACHE_VERSION).then(async (cache) => {
+      (async () => {
+        const cache = await caches.open(CACHE_VERSION);
         const cached = await cache.match(request);
-        if (cached) return cached;
+        if (cached && !cached.redirected) return cached;
         const networkResponse = await fetch(request);
-        if (networkResponse && networkResponse.ok) {
+        if (isCacheableResponse(networkResponse)) {
           cache.put(request, networkResponse.clone()).catch(() => {});
         }
         return networkResponse;
-      })
+      })()
     );
     return;
   }
 
-  // Static CSS, JS, fonts, and images: Stale-while-revalidate
-  event.respondWith(
-    caches.open(CACHE_VERSION).then(async (cache) => {
-      const cached = await cache.match(request);
-      const networkPromise = fetch(request)
-        .then((response) => {
-          if (response && response.ok && response.type === 'basic') {
-            cache.put(request, response.clone()).catch(() => {});
+  // CSS and JS: Network-first so fresh updates apply immediately, falling back to cache offline
+  if (url.pathname.startsWith('/css/') || url.pathname.startsWith('/js/') || url.pathname === '/manifest.webmanifest') {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(CACHE_VERSION);
+        try {
+          const networkResponse = await fetch(request);
+          if (isCacheableResponse(networkResponse)) {
+            cache.put(request, networkResponse.clone()).catch(() => {});
           }
-          return response;
-        })
-        .catch(() => cached);
+          return networkResponse;
+        } catch (err) {
+          const cached = await cache.match(request);
+          if (cached && !cached.redirected) return cached;
+          throw err;
+        }
+      })()
+    );
+    return;
+  }
 
-      return cached || networkPromise;
-    })
+  // Other static assets (images, fonts, icons): Stale-while-revalidate with safe fallback
+  event.respondWith(
+    (async () => {
+      const cache = await caches.open(CACHE_VERSION);
+      const cached = await cache.match(request);
+      const networkFetch = fetch(request).then((networkResponse) => {
+        if (isCacheableResponse(networkResponse)) {
+          cache.put(request, networkResponse.clone()).catch(() => {});
+        }
+        return networkResponse;
+      });
+
+      if (cached && !cached.redirected) {
+        networkFetch.catch(() => {});
+        return cached;
+      }
+      return networkFetch;
+    })()
   );
 });
