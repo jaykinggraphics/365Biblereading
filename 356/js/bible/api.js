@@ -9,6 +9,7 @@ import {
 } from '../config.js';
 import {
   isLocalFirstBibleId,
+  isBollsBibleId,
   hasLocalBibleSupport,
   loadBrowserBibleDataset
 } from './local-bible.js';
@@ -37,8 +38,8 @@ export async function bibleRequest(payload) {
     throw new Error('Invalid Bible request payload.');
   }
 
-  // Local-first translations load directly from static CDN /data/bible/*.json.
-  if (isLocalFirstBibleId(payload.bibleId)) {
+  // Local-first and CORS-enabled Bolls translations load directly in browser.
+  if (isLocalFirstBibleId(payload.bibleId) || isBollsBibleId(payload.bibleId)) {
     return directBibleRequest(payload);
   }
 
