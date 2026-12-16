@@ -2458,9 +2458,6 @@ export function createBibleReader({
   function getTranslationAvailabilityLabel(meta) {
     const id = String(meta?.id || '');
     if (id === 'eng-amp') return 'Live + Offline fallback';
-    if (['63097d2a0a2f7db3-01', '78a9f6124f344018-01', '555fef9a6cb31151-01'].includes(id)) {
-      return 'Public-domain fallback ready';
-    }
     return 'Offline ready';
   }
 
