@@ -53,7 +53,7 @@ async function loadSupabaseLibrary() {
 
         settleWithTimeout((ok, fail) => {
             const existing = document.querySelector('script[data-supabase-library]');
-            if (existing) {
+            if (existing && existing.dataset.supabaseState !== 'error') {
                 if (window.supabase?.createClient) return ok();
                 existing.addEventListener('load', () => {
                     if (window.supabase?.createClient) ok();
@@ -62,15 +62,22 @@ async function loadSupabaseLibrary() {
                 existing.addEventListener('error', () => fail(new Error('Unable to load Supabase.')), { once: true });
                 return;
             }
+            if (existing && existing.dataset.supabaseState === 'error') {
+                existing.remove();
+            }
 
             const script = document.createElement('script');
             script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
             script.dataset.supabaseLibrary = 'true';
             script.onload = () => {
+                script.dataset.supabaseState = 'loaded';
                 if (window.supabase?.createClient) ok();
                 else fail(new Error('Unable to load Supabase.'));
             };
-            script.onerror = () => fail(new Error('Unable to load Supabase. Check your internet connection.'));
+            script.onerror = () => {
+                script.dataset.supabaseState = 'error';
+                fail(new Error('Unable to load Supabase. Check your internet connection.'));
+            };
             document.head.appendChild(script);
         });
     });
@@ -2278,7 +2285,12 @@ async function startHomepage() {
     });
 
     try {
-        await sessionReady;
+        try {
+            await sessionReady;
+        } catch (sessionError) {
+            console.warn('Homepage session check:', sessionError);
+            currentUser = null;
+        }
 
         if (new URLSearchParams(window.location.search).get('communityAuth') === 'required' && !currentUser) showExploreCommunityGate();
 
