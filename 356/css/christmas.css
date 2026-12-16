@@ -323,7 +323,6 @@ html.dark .xmas-flake {
   background: var(--c-color, #e4b74c);
   border-radius: var(--c-radius, 2px);
   opacity: 0;
-  will-change: transform, opacity;
   animation: xmasConfettiRain var(--c-dur, 4.6s) var(--c-delay, 0s) cubic-bezier(0.25, 0.46, 0.45, 0.94) infinite;
 }
 
@@ -420,31 +419,32 @@ html.dark .xmas-greeting-card {
 
 /* Male Santa waving arm & hand */
 .xmas-santa-arm--male {
+  transform-box: view-box;
   transform-origin: 96px 154px;
   animation: santaMaleWaveArm 1.15s ease-in-out infinite alternate;
-  will-change: transform;
 }
 
 .xmas-santa-hand--male {
+  transform-box: view-box;
   transform-origin: 54px 104px;
   animation: santaMaleWaveHand 1.15s ease-in-out infinite alternate;
-  will-change: transform;
 }
 
 /* Female Mrs. Claus waving arm & hand */
 .xmas-santa-arm--female {
+  transform-box: view-box;
   transform-origin: 242px 154px;
   animation: santaFemaleWaveArm 1.15s -0.35s ease-in-out infinite alternate;
-  will-change: transform;
 }
 
 .xmas-santa-hand--female {
+  transform-box: view-box;
   transform-origin: 282px 104px;
   animation: santaFemaleWaveHand 1.15s -0.35s ease-in-out infinite alternate;
-  will-change: transform;
 }
 
 .xmas-santa-pom {
+  transform-box: view-box;
   transform-origin: 102px 58px;
   animation: santaPomBob 1.7s ease-in-out infinite alternate;
 }
@@ -724,30 +724,10 @@ html.dark .xmas-greeting-title {
   .xmas-ornament,
   .xmas-flower-bloom,
   .xmas-side-sprig .xmas-floral-svg,
-  .xmas-flake,
-  .xmas-confetti-piece,
-  .xmas-santa-arm--male,
-  .xmas-santa-hand--male,
-  .xmas-santa-arm--female,
-  .xmas-santa-hand--female,
-  .xmas-santa-pom,
-  .xmas-santa-eyes,
-  .xmas-star {
+  .xmas-flake {
     animation: none !important;
   }
-  .xmas-flake,
-  .xmas-confetti-layer {
+  .xmas-flake {
     display: none;
-  }
-  .xmas-greeting-backdrop,
-  .xmas-greeting-card,
-  .xmas-greeting-kicker,
-  .xmas-greeting-title .xmas-word,
-  .xmas-greeting-text,
-  .xmas-greeting-actions {
-    opacity: 1 !important;
-    transform: none !important;
-    animation: none !important;
-    transition: none !important;
   }
 }
