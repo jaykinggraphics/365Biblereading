@@ -154,7 +154,10 @@ function cachedBibleRequest(payload) {
 export function createBibleReader({
   onBookmarkVerse = null,
   getDailyChapter = null,
-  onEscape = null
+  onEscape = null,
+  onClose = null,
+  onChapterChange = null,
+  standalone = false
 } = {}) {
 
   /* =======================================================
@@ -1099,7 +1102,9 @@ export function createBibleReader({
 
       populateVerseSelector();
       syncTopbarPills();
-      if (stage) stage.scrollTop = 0;
+      if (stage) {
+        stage.scrollTop = 0;
+      }
       updateScrollProgress();
 
       const copyright = document.getElementById('readerCopyright');
@@ -1119,6 +1124,16 @@ export function createBibleReader({
       if (requestId !== bibleState.requestNumber) return;
 
       syncChapterNavButtons(!previousId, !nextId);
+
+      if (typeof onChapterChange === 'function') {
+        onChapterChange({
+          bookId: bibleState.currentBook,
+          bookName,
+          chapterNumber: chapterNum,
+          chapterId: chapter.id,
+          translation: bibleState.translation
+        });
+      }
 
     } catch (error) {
 
@@ -1168,23 +1183,25 @@ export function createBibleReader({
 
     if (!modal) return;
 
-    /* Freeze the page behind the reader without losing its scroll position. */
-    bibleReaderScrollY = window.scrollY || window.pageYOffset || 0;
-    bibleReaderBodyStyles = {
-      position: document.body.style.position,
-      top: document.body.style.top,
-      left: document.body.style.left,
-      right: document.body.style.right,
-      width: document.body.style.width
-    };
+    /* Freeze the page behind the reader without losing its scroll position (modal mode only). */
+    if (!standalone) {
+      bibleReaderScrollY = window.scrollY || window.pageYOffset || 0;
+      bibleReaderBodyStyles = {
+        position: document.body.style.position,
+        top: document.body.style.top,
+        left: document.body.style.left,
+        right: document.body.style.right,
+        width: document.body.style.width
+      };
 
-    document.documentElement.classList.add('modal-open');
-    document.body.classList.add('modal-open');
-    document.body.style.position = 'fixed';
-    document.body.style.top = `-${bibleReaderScrollY}px`;
-    document.body.style.left = '0';
-    document.body.style.right = '0';
-    document.body.style.width = '100%';
+      document.documentElement.classList.add('modal-open');
+      document.body.classList.add('modal-open');
+      document.body.style.position = 'fixed';
+      document.body.style.top = `-${bibleReaderScrollY}px`;
+      document.body.style.left = '0';
+      document.body.style.right = '0';
+      document.body.style.width = '100%';
+    }
 
     modal.classList.add('show');
     modal.setAttribute('aria-hidden', 'false');
@@ -1254,6 +1271,11 @@ export function createBibleReader({
     const modal = document.getElementById('bibleModal');
 
     if (!modal) return;
+
+    if (typeof onClose === 'function') {
+      const handled = onClose();
+      if (handled === true) return;
+    }
 
     stopChapterAudio();
     dismissVerseActionDock();
@@ -1911,9 +1933,9 @@ export function createBibleReader({
   }
 
   function updateScrollProgress() {
-    const stage = document.getElementById('bibleReaderStage');
     const fill = document.getElementById('bibleScrollProgress');
-    if (!stage || !fill) return;
+    const stage = document.getElementById('bibleReaderStage');
+    if (!fill || !stage) return;
     const maxScroll = Math.max(0, stage.scrollHeight - stage.clientHeight);
     const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (stage.scrollTop / maxScroll) * 100)) : 0;
     fill.style.width = `${pct.toFixed(1)}%`;
@@ -2890,7 +2912,7 @@ export function createBibleReader({
       });
     }
 
-    if (modal) {
+    if (modal && !standalone) {
 
       modal.addEventListener('click', event => {
 
@@ -3123,7 +3145,7 @@ export function createBibleReader({
 
     const modal = document.getElementById('bibleModal');
 
-    if (modal?.classList.contains('show')) {
+    if (!standalone && modal?.classList.contains('show')) {
       closeBibleReader();
     }
 
