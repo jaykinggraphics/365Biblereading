@@ -48,6 +48,13 @@
     writeSavedRoute('/');
   };
 
+  var navType = '';
+  try {
+    var navEntry = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    navType = (navEntry && navEntry.type) ||
+      (performance.navigation && performance.navigation.type === 2 ? 'back_forward' : '');
+  } catch (_) {}
+
   if (isHome) {
     var intentional = false;
     try {
@@ -65,7 +72,7 @@
       }
     } catch (_) {}
 
-    if (intentional || sameOriginSubpageReferrer) {
+    if (intentional || sameOriginSubpageReferrer || navType === 'back_forward') {
       writeSavedRoute('/');
     } else if (inIframe) {
       var saved = readSavedRoute();
@@ -73,7 +80,7 @@
         saved &&
         saved !== '/' &&
         saved !== '/index.html' &&
-        /^\/(?:pages|auth|admin)\//.test(saved)
+        /^\/(?:pages\/|auth\/|admin\/|bible\.html)/.test(saved)
       ) {
         document.documentElement.style.visibility = 'hidden';
         location.replace(saved);
@@ -85,6 +92,12 @@
   } else {
     writeSavedRoute(fullRoute);
   }
+
+  window.addEventListener('pageshow', function (event) {
+    if (event.persisted) {
+      writeSavedRoute(isHome ? '/' : fullRoute);
+    }
+  });
 
   document.addEventListener(
     'click',
