@@ -1,8 +1,9 @@
 /* =========================================================
    DAILY WORD — PUBLIC PWA INSTALL & OFFLINE CONTROLLER
    File: js/pwa.js
-   Registers /sw.js, shows a 5-second pop-up notification when
-   one-tap native installation is available (beforeinstallprompt),
+   Registers /sw.js, shows a 5-second pop-up install notification
+   on every page load/reload (when not already installed),
+   triggers one-tap install via beforeinstallprompt when available,
    and displays offline status on public pages only.
    Strictly disabled on /admin/*.
    ========================================================= */
@@ -14,14 +15,19 @@
     return;
   }
 
-  var DISMISS_KEY = 'dw-pwa-install-dismissed';
+  var LEGACY_DISMISS_KEY = 'dw-pwa-install-dismissed';
   var AUTO_HIDE_MS = 5000;
   var deferredPrompt = null;
   var installBannerEl = null;
   var autoHideTimer = null;
+  var dismissedThisLoad = false;
   var offlineBannerEl = null;
   var toastEl = null;
   var toastTimer = null;
+
+  try {
+    sessionStorage.removeItem(LEGACY_DISMISS_KEY);
+  } catch (_) {}
 
   function isStandaloneMode() {
     try {
@@ -34,18 +40,18 @@
     return false;
   }
 
-  function wasDismissedRecently() {
+  function isInIframe() {
     try {
-      return sessionStorage.getItem(DISMISS_KEY) === '1';
+      return window.self !== window.top;
     } catch (_) {
-      return false;
+      return true;
     }
   }
 
-  function markDismissed() {
-    try {
-      sessionStorage.setItem(DISMISS_KEY, '1');
-    } catch (_) {}
+  function isIOSDevice() {
+    var ua = window.navigator.userAgent || '';
+    var isTouchMac = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+    return (/iphone|ipad|ipod/i.test(ua) || isTouchMac) && !window.MSStream;
   }
 
   function injectStyles() {
@@ -163,8 +169,8 @@
     }, 280);
   }
 
-  function dismissBanner(userTriggered) {
-    if (userTriggered) markDismissed();
+  function dismissBanner() {
+    dismissedThisLoad = true;
     removeInstallBanner(false);
   }
 
@@ -193,32 +199,32 @@
   }
 
   function handleInstallClick() {
-    if (!deferredPrompt) {
-      dismissBanner(true);
+    clearAutoHide();
+    dismissedThisLoad = true;
+
+    if (deferredPrompt) {
+      var promptEvent = deferredPrompt;
+      deferredPrompt = null;
+      removeInstallBanner(true);
+      try {
+        promptEvent.prompt();
+      } catch (_) {}
       return;
     }
 
-    clearAutoHide();
-    var promptEvent = deferredPrompt;
-    deferredPrompt = null;
-    removeInstallBanner(true);
+    removeInstallBanner(false);
 
-    try {
-      promptEvent.prompt();
-      if (promptEvent.userChoice && typeof promptEvent.userChoice.then === 'function') {
-        promptEvent.userChoice
-          .then(function (choice) {
-            if (choice && choice.outcome !== 'accepted') {
-              markDismissed();
-            }
-          })
-          .catch(function () {});
-      }
-    } catch (_) {}
+    if (isIOSDevice()) {
+      showToast('Tap Share, then Add to Home Screen to install', false);
+    } else if (isInIframe()) {
+      showToast('Open the Shared App link directly in your browser to install in one tap', false);
+    } else {
+      showToast('Use your browser Install / Add to Home Screen menu if prompt is hidden', false);
+    }
   }
 
   function showInstallBanner() {
-    if (!deferredPrompt || isStandaloneMode() || wasDismissedRecently() || !document.body) return;
+    if (isStandaloneMode() || dismissedThisLoad || !document.body) return;
     if (installBannerEl) return;
 
     injectStyles();
@@ -235,7 +241,7 @@
         '</div>' +
         '<div class="dw-pwa-install-copy">' +
           '<p class="dw-pwa-install-title">Install Daily Word App</p>' +
-          '<p class="dw-pwa-install-sub">Install for one-tap access and offline reading.</p>' +
+          '<p class="dw-pwa-install-sub">Install for quick one-tap access and offline reading.</p>' +
         '</div>' +
         '<button type="button" class="dw-pwa-install-close" aria-label="Close install notification">×</button>' +
       '</div>' +
@@ -246,33 +252,34 @@
       '<div class="dw-pwa-install-timer" aria-hidden="true"><div class="dw-pwa-install-timer-fill"></div></div>';
 
     banner.querySelector('.dw-pwa-install-btn').addEventListener('click', handleInstallClick);
-    banner.querySelector('.dw-pwa-later-btn').addEventListener('click', function () {
-      dismissBanner(true);
-    });
-    banner.querySelector('.dw-pwa-install-close').addEventListener('click', function () {
-      dismissBanner(true);
-    });
+    banner.querySelector('.dw-pwa-later-btn').addEventListener('click', dismissBanner);
+    banner.querySelector('.dw-pwa-install-close').addEventListener('click', dismissBanner);
 
     document.body.appendChild(banner);
     installBannerEl = banner;
 
     clearAutoHide();
-    autoHideTimer = setTimeout(function () {
-      dismissBanner(true);
-    }, AUTO_HIDE_MS);
+    autoHideTimer = setTimeout(dismissBanner, AUTO_HIDE_MS);
   }
 
-  function showWhenReady() {
-    if (!deferredPrompt || isStandaloneMode() || wasDismissedRecently()) return;
-    if (!document.body) return;
+  function schedulePopupAfterIntro() {
+    if (isStandaloneMode() || dismissedThisLoad) return;
+
+    var reveal = function () {
+      setTimeout(function () {
+        if (!isStandaloneMode() && !dismissedThisLoad) {
+          showInstallBanner();
+        }
+      }, 450);
+    };
 
     var splash = document.getElementById('siteIntroSplash');
     if (splash && !window.__dwIntroFinished && document.documentElement.classList.contains('intro-active')) {
-      window.addEventListener('dw:intro-finished', showInstallBanner, { once: true });
-      return;
+      window.addEventListener('dw:intro-finished', reveal, { once: true });
+      setTimeout(reveal, 2000);
+    } else {
+      reveal();
     }
-
-    showInstallBanner();
   }
 
   function syncOfflineBanner() {
@@ -320,15 +327,18 @@
     } catch (_) {}
   }
 
-  // Capture beforeinstallprompt immediately so it is never missed
+  // Capture beforeinstallprompt immediately on every load/reload
   window.addEventListener('beforeinstallprompt', function (event) {
     event.preventDefault();
     deferredPrompt = event;
-    showWhenReady();
+    if (!isStandaloneMode() && !dismissedThisLoad && !installBannerEl) {
+      schedulePopupAfterIntro();
+    }
   });
 
   window.addEventListener('appinstalled', function () {
     deferredPrompt = null;
+    dismissedThisLoad = true;
     removeInstallBanner(true);
     showToast('Daily Word app installed', true);
   });
@@ -350,9 +360,7 @@
       return;
     }
 
-    if (deferredPrompt) {
-      showWhenReady();
-    }
+    schedulePopupAfterIntro();
 
     try {
       var mql = window.matchMedia('(display-mode: standalone)');
