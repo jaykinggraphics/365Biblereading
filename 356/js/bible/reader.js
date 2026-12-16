@@ -1537,9 +1537,78 @@ export function createBibleReader({
     applyChapterHighlights();
   }
 
+  let activeVerseRow = null;
+  let activeVerseOffsetY = null;
+  let activeVerseClientX = null;
+
+  function positionVerseActionDock(row = activeVerseRow) {
+    if (!standalone) return;
+    const dock = document.getElementById('bibleVerseActionBar');
+    if (!dock || dock.hidden || !row || !row.isConnected) return;
+
+    const rowRect = row.getBoundingClientRect();
+    const stage = document.getElementById('bibleReaderStage');
+    const stageRect = stage ? stage.getBoundingClientRect() : null;
+    const footer = document.querySelector('.public-footer');
+    const footerRect = footer ? footer.getBoundingClientRect() : null;
+
+    if (stageRect && (rowRect.bottom < stageRect.top + 4 || rowRect.top > stageRect.bottom - 4)) {
+      dismissVerseActionDock();
+      return;
+    }
+
+    dock.classList.add('is-anchored');
+    const dockWidth = dock.offsetWidth || Math.min(390, window.innerWidth - 24);
+    const dockHeight = dock.offsetHeight || 56;
+
+    const minTop = Math.max(12, stageRect ? stageRect.top + 8 : 88);
+    const maxBottom = Math.min(
+      window.innerHeight - 16,
+      footerRect ? footerRect.top - 16 : window.innerHeight - 16,
+      stageRect ? stageRect.bottom - 10 : window.innerHeight - 16
+    );
+    const maxTop = Math.max(minTop, maxBottom - dockHeight);
+
+    let anchorTop = rowRect.top;
+    let anchorBottom = rowRect.bottom;
+    if (Number.isFinite(activeVerseOffsetY)) {
+      const tappedY = rowRect.top + activeVerseOffsetY;
+      if (tappedY >= rowRect.top - 8 && tappedY <= rowRect.bottom + 8) {
+        anchorTop = Math.max(rowRect.top, tappedY - 14);
+        anchorBottom = Math.min(rowRect.bottom, tappedY + 14);
+      }
+    }
+
+    let top;
+    if (anchorBottom + 12 + dockHeight <= maxBottom) {
+      top = Math.max(minTop, anchorBottom + 12);
+    } else if (anchorTop - 12 - dockHeight >= minTop) {
+      top = anchorTop - 12 - dockHeight;
+    } else {
+      top = Math.min(maxTop, Math.max(minTop, anchorBottom + 8));
+    }
+
+    const centerX = Number.isFinite(activeVerseClientX)
+      ? activeVerseClientX
+      : (rowRect.left + rowRect.width / 2);
+    const maxLeft = Math.max(12, window.innerWidth - dockWidth - 12);
+    const left = Math.min(maxLeft, Math.max(12, centerX - dockWidth / 2));
+
+    dock.style.left = `${Math.round(left)}px`;
+    dock.style.top = `${Math.round(top)}px`;
+  }
+
   function dismissVerseActionDock() {
     const dock = document.getElementById('bibleVerseActionBar');
-    if (dock) dock.hidden = true;
+    if (dock) {
+      dock.hidden = true;
+      dock.classList.remove('is-anchored');
+      dock.style.left = '';
+      dock.style.top = '';
+    }
+    activeVerseRow = null;
+    activeVerseOffsetY = null;
+    activeVerseClientX = null;
     bibleState.activeVerse = null;
     const body = document.getElementById('readerBody');
     if (body) {
@@ -1549,7 +1618,7 @@ export function createBibleReader({
     }
   }
 
-  function showVerseActionDock(row) {
+  function showVerseActionDock(row, coords = null) {
     const dock = document.getElementById('bibleVerseActionBar');
     const refEl = document.getElementById('bibleDockRef');
     if (!dock || !row) return;
@@ -1588,7 +1657,20 @@ export function createBibleReader({
     });
 
     if (refEl) refEl.textContent = refLabel;
-    dock.hidden = false;
+
+    activeVerseRow = row;
+    const rowRect = row.getBoundingClientRect();
+    activeVerseOffsetY = coords && Number.isFinite(coords.y) ? (coords.y - rowRect.top) : null;
+    activeVerseClientX = coords && Number.isFinite(coords.x) ? coords.x : null;
+
+    if (standalone) {
+      dock.style.visibility = 'hidden';
+      dock.hidden = false;
+      positionVerseActionDock(row);
+      dock.style.visibility = '';
+    } else {
+      dock.hidden = false;
+    }
   }
 
   function closeCompareVerseModal() {
@@ -1968,7 +2050,7 @@ export function createBibleReader({
       }
 
       row.classList.add('is-focused');
-      showVerseActionDock(row);
+      showVerseActionDock(row, { x: event.clientX, y: event.clientY });
     });
   }
 
@@ -2934,7 +3016,19 @@ export function createBibleReader({
     }
 
     if (readerStage) {
-      readerStage.addEventListener('scroll', updateScrollProgress, { passive: true });
+      let dockSyncRaf = 0;
+      readerStage.addEventListener('scroll', () => {
+        updateScrollProgress();
+        if (standalone && activeVerseRow) {
+          if (dockSyncRaf) cancelAnimationFrame(dockSyncRaf);
+          dockSyncRaf = requestAnimationFrame(() => positionVerseActionDock(activeVerseRow));
+        }
+      }, { passive: true });
+      if (standalone) {
+        window.addEventListener('resize', () => {
+          if (activeVerseRow) positionVerseActionDock(activeVerseRow);
+        });
+      }
       let swipeStartX = 0;
       let swipeStartY = 0;
       let swipeStartTime = 0;
