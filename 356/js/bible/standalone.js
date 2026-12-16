@@ -100,6 +100,7 @@ function renderHeaderActions(isSignedIn) {
         <span class="sun">☼</span>
         <span class="moon">☾</span>
       </button>
+      <a class="login-link bible-nav-home" href="index.html">Home</a>
       <a class="login-link" href="pages/study.html">Study</a>
       <a class="primary-btn" href="pages/dashboard.html">Dashboard</a>
     `;
@@ -109,6 +110,7 @@ function renderHeaderActions(isSignedIn) {
         <span class="sun">☼</span>
         <span class="moon">☾</span>
       </button>
+      <a class="login-link bible-nav-home" href="index.html">Home</a>
       <a class="login-link" href="auth/login.html">Log in</a>
       <a class="primary-btn" href="auth/register.html">Create account</a>
     `;
