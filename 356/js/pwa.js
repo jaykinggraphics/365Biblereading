@@ -283,17 +283,26 @@
   }
 
   function registerServiceWorker() {
-    if (!('serviceWorker' in navigator)) return;
-    var register = function () {
-      navigator.serviceWorker
-        .register('/sw.js', { scope: '/', updateViaCache: 'none' })
-        .catch(function () {});
-    };
-    if (document.readyState === 'complete') {
-      register();
-    } else {
-      window.addEventListener('load', register, { once: true });
-    }
+    try {
+      if (!('serviceWorker' in navigator)) return;
+      var register = function () {
+        try {
+          navigator.serviceWorker
+            .register('/sw.js', { scope: '/', updateViaCache: 'none' })
+            .then(function (reg) {
+              if (reg && typeof reg.update === 'function') {
+                reg.update().catch(function () {});
+              }
+            })
+            .catch(function () {});
+        } catch (_) {}
+      };
+      if (document.readyState === 'complete') {
+        register();
+      } else {
+        window.addEventListener('load', register, { once: true });
+      }
+    } catch (_) {}
   }
 
   function init() {
