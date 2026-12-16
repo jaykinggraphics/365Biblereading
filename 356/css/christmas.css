@@ -690,11 +690,13 @@ html.dark .xmas-greeting-title {
 @media (max-width: 700px) {
   body[data-page="landing"] .xmas-border-frame::before,
   body[data-page="landing"] .xmas-edge-garland,
-  body[data-page="landing"] .xmas-flurry,
+  body[data-page="landing"] .xmas-flurry {
+    top: 68px;
+  }
   body[data-page="bible"] .xmas-border-frame::before,
   body[data-page="bible"] .xmas-edge-garland,
   body[data-page="bible"] .xmas-flurry {
-    top: 68px;
+    top: 70px;
   }
   .xmas-corner,
   body:not([data-page="landing"]):has(.sidebar) .xmas-corner {
@@ -703,10 +705,12 @@ html.dark .xmas-greeting-title {
     opacity: 0.9;
   }
   body[data-page="landing"] .xmas-corner--tl,
-  body[data-page="landing"] .xmas-corner--tr,
+  body[data-page="landing"] .xmas-corner--tr {
+    top: 66px;
+  }
   body[data-page="bible"] .xmas-corner--tl,
   body[data-page="bible"] .xmas-corner--tr {
-    top: 66px;
+    top: 68px;
   }
   .xmas-greeting-card {
     padding: 24px 18px 22px;
