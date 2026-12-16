@@ -23,6 +23,15 @@
     localStorage.removeItem(ROUTE_KEY);
   } catch (_) {}
 
+  // Capture PWA beforeinstallprompt early in <head> on non-admin pages so reloads never miss it.
+  if (path !== '/admin' && path.indexOf('/admin/') !== 0) {
+    window.addEventListener('beforeinstallprompt', function (event) {
+      event.preventDefault();
+      window.__dwDeferredInstallPrompt = event;
+      window.dispatchEvent(new CustomEvent('dw:install-ready'));
+    });
+  }
+
   function readSavedRoute() {
     try {
       return sessionStorage.getItem(ROUTE_KEY) || '';
