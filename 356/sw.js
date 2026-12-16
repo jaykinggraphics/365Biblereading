@@ -67,7 +67,7 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== CACHE_VERSION)
+            .filter((key) => key.startsWith('daily-word-pwa-') && key !== CACHE_VERSION)
             .map((key) => caches.delete(key))
         )
       )
