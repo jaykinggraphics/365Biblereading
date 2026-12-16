@@ -80,50 +80,44 @@ export const BIBLE_TRANSLATION_SOURCES = {
   PCM: { slug: 'pidgin', key: 'PCM', mode: 'local', structLang: 'en' },
   PIDGIN: { slug: 'pidgin', key: 'PCM', mode: 'local', structLang: 'en' },
 
-  // Modern copyrighted translations: try upstream briefly, fall back cleanly to bundled modern public-domain Bibles
+  // Mapped to bundled public-domain modern English JSON datasets (no external Bible API required)
   '63097d2a0a2f7db3-01': {
     slug: 'msb',
     key: 'NKJV',
-    mode: 'fallback',
+    mode: 'local',
     structLang: 'en',
-    fallbackNotice: 'Majority Standard Bible (Public Domain offline edition — live NKJV API unavailable)',
   },
   NKJV: {
     slug: 'msb',
     key: 'NKJV',
-    mode: 'fallback',
+    mode: 'local',
     structLang: 'en',
-    fallbackNotice: 'Majority Standard Bible (Public Domain offline edition — live NKJV API unavailable)',
   },
 
   '78a9f6124f344018-01': {
     slug: 'bsb',
     key: 'NIV',
-    mode: 'fallback',
+    mode: 'local',
     structLang: 'en',
-    fallbackNotice: 'Berean Standard Bible (Public Domain offline edition — live NIV API unavailable)',
   },
   NIV: {
     slug: 'bsb',
     key: 'NIV',
-    mode: 'fallback',
+    mode: 'local',
     structLang: 'en',
-    fallbackNotice: 'Berean Standard Bible (Public Domain offline edition — live NIV API unavailable)',
   },
 
   '555fef9a6cb31151-01': {
     slug: 'web',
     key: 'CEV',
-    mode: 'fallback',
+    mode: 'local',
     structLang: 'en',
-    fallbackNotice: 'World English Bible (Public Domain offline edition — live CEV API unavailable)',
   },
   CEV: {
     slug: 'web',
     key: 'CEV',
-    mode: 'fallback',
+    mode: 'local',
     structLang: 'en',
-    fallbackNotice: 'World English Bible (Public Domain offline edition — live CEV API unavailable)',
   },
 };
 
