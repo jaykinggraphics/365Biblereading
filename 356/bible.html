@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <script src="/js/route-persist.js"></script>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#542407">
+  <title>Holy Bible — Daily Word</title>
+  <link rel="icon" href="assets/Logo%20Extension.png">
+  <script>
+    (function () {
+      var t = 'light';
+      try {
+        t = localStorage.getItem('dw-theme') === 'dark' ? 'dark' : 'light';
+      } catch (_) {}
+      var r = document.documentElement;
+      r.dataset.theme = t;
+      r.style.colorScheme = t;
+    })();
+  </script>
+  <style>
+    html[data-theme="dark"], html[data-theme="dark"] body {
+      color-scheme: dark;
+      background: var(--bg, #1b100b);
+      color: var(--ink, #fff5e8);
+    }
+    html[data-theme="light"], html[data-theme="light"] body {
+      color-scheme: light;
+      background: var(--bg, #faf6ee);
+      color: var(--ink, #26170f);
+    }
+    html[data-theme="dark"] [data-theme-logo="light"],
+    html:not([data-theme="dark"]) [data-theme-logo="dark"] {
+      display: none !important;
+    }
+  </style>
+  <link rel="preload" as="image" href="assets/logo1.png">
+  <link rel="preload" as="image" href="assets/logo2.png">
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=ranade@300,400,500,700&f[]=lora@400,500,600,700&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=ranade@300,400,500,700&f[]=lora@400,500,600,700&display=swap"></noscript>
+  <link rel="stylesheet" href="css/dashboard.css?v=20261212-all-device-navigation">
+  <link rel="stylesheet" href="css/bible-standalone.css?v=20261215-standalone-4">
+  <link rel="stylesheet" href="css/christmas.css?v=20261215-xmas-2">
+</head>
+<body data-page="bible">
+  <div class="biblecom-progress-track" aria-hidden="true">
+    <div class="biblecom-progress-fill" id="bibleScrollProgress"></div>
+  </div>
+
+  <header class="public-nav">
+    <a class="brand" href="index.html">
+      <img data-theme-logo="light" src="assets/logo2.png" alt="365 Bible Reading" decoding="sync"><img data-theme-logo="dark" src="assets/logo1.png" alt="365 Bible Reading" decoding="sync">
+    </a>
+
+    <div class="bible-header-actions" id="bibleHeaderActions">
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch colour theme">
+        <span class="sun">☼</span>
+        <span class="moon">☾</span>
+      </button>
+      <a class="login-link" href="auth/login.html">Log in</a>
+      <a class="primary-btn" href="auth/register.html">Create account</a>
+    </div>
+  </header>
+
+  <main class="bible-page-main">
+    <section class="bible-modal bible-standalone-shell show" id="bibleModal" aria-hidden="false">
+      <div class="bible-modal-panel" role="region" aria-labelledby="bibleReaderTitle">
+        <div class="bible-standalone-toolbar" aria-label="Bible reading controls">
+          <div class="biblecom-bar-left">
+            <button type="button" class="biblecom-pill-btn" id="bibleBookChapterTrigger" aria-haspopup="dialog" aria-expanded="false">
+              <span class="pill-label" id="bibleBookChapterLabel">Genesis 1</span>
+              <svg class="biblecom-pill-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <button type="button" class="biblecom-pill-btn" id="bibleVersionTrigger" aria-haspopup="dialog" aria-expanded="false">
+              <span class="pill-label" id="bibleVersionLabel">NKJV</span>
+              <svg class="biblecom-pill-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+          </div>
+          <div class="biblecom-bar-right">
+            <button type="button" class="biblecom-icon-btn" id="bibleAudioTrigger" aria-label="Listen to chapter" title="Listen to chapter">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>
+            </button>
+            <button type="button" class="biblecom-icon-btn" id="bibleDisplayTrigger" aria-haspopup="dialog" aria-expanded="false" aria-label="Reading display settings" title="Display settings">Aa</button>
+          </div>
+          <div class="reader-selects-hidden" aria-hidden="true">
+            <h2 id="bibleReaderTitle">Read Scripture</h2>
+            <select id="bibleLanguage" aria-label="Bible language"></select>
+            <select id="bibleTranslation" aria-label="Select Bible version"></select>
+            <select id="bibleBook" aria-label="Bible book"></select>
+            <select id="bibleChapter" aria-label="Bible chapter"></select>
+            <select id="bibleVerse" aria-label="Bible verse" disabled><option value="">All verses</option></select>
+            <input id="highlightColor" type="hidden" value="#f5e6b8">
+          </div>
+        </div>
+
+        <button type="button" class="biblecom-floating-nav biblecom-floating-prev" id="floatingPreviousChapter" aria-label="Previous chapter" title="Previous chapter" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <button type="button" class="biblecom-floating-nav biblecom-floating-next" id="floatingNextChapter" aria-label="Next chapter" title="Next chapter" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+
+        <div class="biblecom-stage" id="bibleReaderStage">
+          <div class="biblecom-canvas">
+            <div class="reader-chapter-masthead" id="readerChapterMasthead" hidden>
+              <p class="reader-chapter-book" id="readerMastheadBook"></p>
+              <h2 class="reader-chapter-number" id="readerMastheadNumber"></h2>
+              <p class="reader-chapter-version" id="readerMastheadVersion"></p>
+            </div>
+
+            <div id="readerBody" class="reader-body">Preparing Bible reader...</div>
+
+            <div class="reader-footer-meta">
+              <small id="readerCopyright"></small>
+            </div>
+          </div>
+        </div>
+
+        <div class="biblecom-verse-dock" id="bibleVerseActionBar" hidden role="toolbar" aria-label="Verse actions">
+          <div class="biblecom-dock-top">
+            <span class="biblecom-dock-ref" id="bibleDockRef"></span>
+            <div class="biblecom-swatch-group" aria-label="Highlight color">
+              <button type="button" class="biblecom-swatch" data-color="yellow" aria-label="Highlight yellow"></button>
+              <button type="button" class="biblecom-swatch" data-color="green" aria-label="Highlight green"></button>
+              <button type="button" class="biblecom-swatch" data-color="blue" aria-label="Highlight blue"></button>
+              <button type="button" class="biblecom-swatch" data-color="rose" aria-label="Highlight rose"></button>
+              <button type="button" class="biblecom-swatch-clear" id="bibleDockClearHighlight" data-color="" aria-label="Clear highlight" title="Clear highlight" hidden>×</button>
+            </div>
+          </div>
+          <div class="biblecom-dock-actions">
+            <button type="button" class="biblecom-dock-btn" id="bibleDockCopy">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>Copy</span>
+            </button>
+            <button type="button" class="biblecom-dock-btn" id="bibleDockCompare">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="16" rx="1.5"/><rect x="13" y="4" width="8" height="16" rx="1.5"/></svg>
+              <span>Compare</span>
+            </button>
+            <button type="button" class="biblecom-dock-btn" id="bibleDockShare">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+              <span>Share</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="biblecom-compare-backdrop" id="bibleCompareVerseModal" hidden>
+          <div class="biblecom-compare-sheet" role="dialog" aria-modal="true" aria-labelledby="bibleCompareTitle">
+            <div class="biblecom-compare-head">
+              <h3 id="bibleCompareTitle">Compare Verse</h3>
+              <button type="button" class="reader-close" id="bibleCompareClose" aria-label="Close comparison">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+              </button>
+            </div>
+            <div class="biblecom-compare-body" id="bibleCompareBody"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="public-footer">
+    <a class="brand" href="index.html">
+      <img data-theme-logo="light" src="assets/logo2.png" alt="365 Bible Reading" decoding="sync"><img data-theme-logo="dark" src="assets/logo1.png" alt="365 Bible Reading" decoding="sync">
+    </a>
+    <span>2027 Bible Study Journey</span>
+  </footer>
+
+  <script type="module" src="js/bible/standalone.js?v=20261215-standalone-2"></script>
+  <script defer src="js/christmas.js?v=20261215-xmas-4"></script>
+</body>
+</html>
