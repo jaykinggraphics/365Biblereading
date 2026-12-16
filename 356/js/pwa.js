@@ -233,6 +233,8 @@
     removeInstallBanner(false);
     if (isIOSDevice()) {
       showToast('Tap Share, then Add to Home Screen to install', false);
+    } else {
+      showToast('Use the Install icon in your browser bar or menu (or exit Incognito / preview)', false);
     }
   }
 
@@ -348,23 +350,14 @@
   function registerServiceWorker() {
     try {
       if (!('serviceWorker' in navigator)) return;
-      var register = function () {
-        try {
-          navigator.serviceWorker
-            .register('/sw.js', { scope: '/', updateViaCache: 'none' })
-            .then(function (reg) {
-              if (reg && typeof reg.update === 'function') {
-                reg.update().catch(function () {});
-              }
-            })
-            .catch(function () {});
-        } catch (_) {}
-      };
-      if (document.readyState === 'complete') {
-        register();
-      } else {
-        window.addEventListener('load', register, { once: true });
-      }
+      navigator.serviceWorker
+        .register('/sw.js', { scope: '/', updateViaCache: 'none' })
+        .then(function (reg) {
+          if (reg && typeof reg.update === 'function') {
+            reg.update().catch(function () {});
+          }
+        })
+        .catch(function () {});
     } catch (_) {}
   }
 
