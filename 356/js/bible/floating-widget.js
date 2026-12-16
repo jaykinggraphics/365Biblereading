@@ -1,0 +1,291 @@
+/* =========================================================
+   DAILY WORD — DRAGGABLE CIRCULAR FLOATING BIBLE WIDGET
+   File: js/bible/floating-widget.js
+   Renders a draggable circular Bible icon on every page.
+   Includes light/dark mode styling & switch transition effect.
+   Dragging moves it anywhere on screen; tapping opens /bible.html.
+   ========================================================= */
+(function () {
+  if (document.body?.dataset?.page === 'bible' || location.pathname === '/bible.html') {
+    return;
+  }
+  if (document.getElementById('dwFloatingBibleBtn')) {
+    return;
+  }
+
+  var POS_STORAGE_KEY = 'dw-floating-bible-pos';
+  var RETURN_TO_KEY = 'dw-bible-return-to';
+  var MARGIN = 12;
+
+  function injectStyles() {
+    if (document.getElementById('dwFloatingBibleStyles')) return;
+    var style = document.createElement('style');
+    style.id = 'dwFloatingBibleStyles';
+    style.textContent =
+      '.dw-floating-bible{' +
+      'position:fixed;z-index:999;display:grid;place-items:center;' +
+      'width:54px;height:54px;padding:0;border-radius:50%;' +
+      'border:1.5px solid rgba(255,250,242,.46);' +
+      'background:linear-gradient(145deg,#9b4517 0%,#5c2508 100%);' +
+      'color:#fffaf2;' +
+      'box-shadow:0 0 0 3px rgba(135,59,19,.14),0 14px 32px rgba(38,23,15,.26),0 3px 10px rgba(38,23,15,.16);' +
+      'cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;' +
+      '-webkit-tap-highlight-color:transparent;' +
+      'transition:background .34s ease,color .34s ease,border-color .34s ease,box-shadow .34s ease,transform .28s cubic-bezier(.22,1,.36,1),opacity .2s ease;' +
+      '}' +
+      '.dw-floating-bible:hover{' +
+      'box-shadow:0 0 0 5px rgba(135,59,19,.2),0 18px 38px rgba(38,23,15,.32),0 5px 14px rgba(38,23,15,.2);' +
+      'transform:translateY(-2px) scale(1.04);' +
+      '}' +
+      '.dw-floating-bible:focus-visible{' +
+      'outline:2px solid #873b13;outline-offset:4px;' +
+      '}' +
+      '.dw-floating-bible.is-dragging{' +
+      'cursor:grabbing;transform:scale(1.08);opacity:.94;' +
+      'box-shadow:0 22px 44px rgba(24,12,5,.38);transition:none;' +
+      '}' +
+      '.dw-floating-bible.is-theme-switching{' +
+      'transform:scale(1.12) rotate(12deg);' +
+      '}' +
+      '.dw-floating-bible svg{' +
+      'width:24px;height:24px;display:block;fill:none;stroke:currentColor;' +
+      'stroke-width:1.95;stroke-linecap:round;stroke-linejoin:round;' +
+      'transition:transform .32s cubic-bezier(.22,1,.36,1);' +
+      '}' +
+      '.dw-floating-bible.is-theme-switching svg{' +
+      'transform:scale(1.06);' +
+      '}' +
+      ':root[data-theme="dark"] .dw-floating-bible{' +
+      'background:linear-gradient(145deg,#3d2517 0%,#1d1009 100%);' +
+      'border-color:rgba(230,169,114,.55);color:#f5d5ac;' +
+      'box-shadow:0 0 0 3px rgba(230,169,114,.14),0 14px 36px rgba(0,0,0,.56);' +
+      '}' +
+      ':root[data-theme="dark"] .dw-floating-bible:hover{' +
+      'border-color:rgba(245,213,172,.78);' +
+      'box-shadow:0 0 0 5px rgba(230,169,114,.22),0 18px 42px rgba(0,0,0,.64);' +
+      '}' +
+      ':root[data-theme="dark"] .dw-floating-bible:focus-visible{' +
+      'outline-color:#e6a972;' +
+      '}' +
+      'html.intro-active .dw-floating-bible,' +
+      'html.dw-hydrating .dw-floating-bible,' +
+      'html.modal-open .dw-floating-bible,' +
+      'body.modal-open .dw-floating-bible,' +
+      'body.quick-actions-open .dw-floating-bible,' +
+      'body.photo-modal-open .dw-floating-bible,' +
+      'body.register-photo-modal-open .dw-floating-bible{opacity:0;pointer-events:none}' +
+      '@media(max-width:700px){' +
+      '.dw-floating-bible{width:50px;height:50px}' +
+      '.dw-floating-bible svg{width:22px;height:22px}' +
+      '}';
+    document.head.appendChild(style);
+  }
+
+  function clampPosition(left, top, el) {
+    var rect = el.getBoundingClientRect();
+    var w = rect.width || 54;
+    var h = rect.height || 54;
+    var maxLeft = Math.max(MARGIN, window.innerWidth - w - MARGIN);
+    var maxTop = Math.max(MARGIN, window.innerHeight - h - MARGIN);
+    return {
+      left: Math.min(Math.max(MARGIN, left), maxLeft),
+      top: Math.min(Math.max(MARGIN, top), maxTop)
+    };
+  }
+
+  function applyDefaultPosition(el) {
+    var rect = el.getBoundingClientRect();
+    var w = rect.width || 54;
+    var h = rect.height || 54;
+    var hasBottomNav = Boolean(document.querySelector('.bottom-nav'));
+    var bottomOffset = hasBottomNav && window.innerWidth <= 900 ? 92 : 22;
+    var rightOffset = window.innerWidth <= 700 ? 14 : 22;
+    var pos = clampPosition(
+      window.innerWidth - w - rightOffset,
+      window.innerHeight - h - bottomOffset,
+      el
+    );
+    el.style.left = pos.left + 'px';
+    el.style.top = pos.top + 'px';
+  }
+
+  function restoreOrDefaultPosition(el) {
+    try {
+      var raw = localStorage.getItem(POS_STORAGE_KEY);
+      if (raw) {
+        var saved = JSON.parse(raw);
+        if (saved && typeof saved.rx === 'number' && typeof saved.ry === 'number') {
+          var rect = el.getBoundingClientRect();
+          var w = rect.width || 54;
+          var h = rect.height || 54;
+          var maxLeft = Math.max(MARGIN, window.innerWidth - w - MARGIN);
+          var maxTop = Math.max(MARGIN, window.innerHeight - h - MARGIN);
+          var pos = clampPosition(saved.rx * maxLeft, saved.ry * maxTop, el);
+          el.style.left = pos.left + 'px';
+          el.style.top = pos.top + 'px';
+          return;
+        }
+      }
+    } catch (_) {}
+    applyDefaultPosition(el);
+  }
+
+  function savePosition(left, top, el) {
+    try {
+      var rect = el.getBoundingClientRect();
+      var w = rect.width || 54;
+      var h = rect.height || 54;
+      var maxLeft = Math.max(1, window.innerWidth - w - MARGIN);
+      var maxTop = Math.max(1, window.innerHeight - h - MARGIN);
+      localStorage.setItem(
+        POS_STORAGE_KEY,
+        JSON.stringify({
+          rx: Math.min(1, Math.max(0, left / maxLeft)),
+          ry: Math.min(1, Math.max(0, top / maxTop))
+        })
+      );
+    } catch (_) {}
+  }
+
+  function openStandaloneBible() {
+    try {
+      sessionStorage.setItem(
+        RETURN_TO_KEY,
+        location.pathname + (location.search || '') + (location.hash || '')
+      );
+    } catch (_) {}
+    location.href = '/bible.html';
+  }
+
+  function watchThemeSwitchEffect(btn) {
+    var lastTheme = document.documentElement.dataset.theme || 'light';
+    var timer = null;
+
+    function triggerEffect() {
+      var nextTheme = document.documentElement.dataset.theme || 'light';
+      if (nextTheme === lastTheme) return;
+      lastTheme = nextTheme;
+      btn.classList.add('is-theme-switching');
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(function () {
+        btn.classList.remove('is-theme-switching');
+      }, 360);
+    }
+
+    if (typeof MutationObserver === 'function') {
+      var observer = new MutationObserver(triggerEffect);
+      observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-theme']
+      });
+    }
+  }
+
+  function mountWidget() {
+    if (!document.body || document.getElementById('dwFloatingBibleBtn')) return;
+    injectStyles();
+
+    var btn = document.createElement('button');
+    btn.id = 'dwFloatingBibleBtn';
+    btn.type = 'button';
+    btn.className = 'dw-floating-bible';
+    btn.setAttribute('aria-label', 'Open Holy Bible (drag to move)');
+    btn.title = 'Open Holy Bible (drag to move)';
+    btn.innerHTML =
+      '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M12 6.5v14"/>' +
+      '<path d="M3 5.5A2.5 2.5 0 0 1 5.5 3H10a2 2 0 0 1 2 2v15.5a2.5 2.5 0 0 0-2.5-2H4.5A1.5 1.5 0 0 1 3 17V5.5Z"/>' +
+      '<path d="M21 5.5A2.5 2.5 0 0 0 18.5 3H14a2 2 0 0 0-2 2v15.5a2.5 2.5 0 0 1 2.5-2h5a1.5 1.5 0 0 0 1.5-1.5V5.5Z"/>' +
+      '</svg>';
+
+    document.body.appendChild(btn);
+    restoreOrDefaultPosition(btn);
+    watchThemeSwitchEffect(btn);
+
+    var dragState = null;
+    var suppressClickUntil = 0;
+
+    btn.addEventListener('pointerdown', function (event) {
+      if (event.button !== undefined && event.button !== 0 && event.pointerType === 'mouse') {
+        return;
+      }
+      var rect = btn.getBoundingClientRect();
+      dragState = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        startLeft: rect.left,
+        startTop: rect.top,
+        moved: false
+      };
+      try {
+        btn.setPointerCapture(event.pointerId);
+      } catch (_) {}
+    });
+
+    btn.addEventListener('pointermove', function (event) {
+      if (!dragState || event.pointerId !== dragState.pointerId) return;
+      var dx = event.clientX - dragState.startX;
+      var dy = event.clientY - dragState.startY;
+      if (!dragState.moved && Math.hypot(dx, dy) >= 6) {
+        dragState.moved = true;
+        btn.classList.add('is-dragging');
+      }
+      if (dragState.moved) {
+        var pos = clampPosition(dragState.startLeft + dx, dragState.startTop + dy, btn);
+        btn.style.left = pos.left + 'px';
+        btn.style.top = pos.top + 'px';
+      }
+    });
+
+    function finishDrag(event, cancelled) {
+      if (!dragState || event.pointerId !== dragState.pointerId) return;
+      var wasMoved = dragState.moved;
+      dragState = null;
+      btn.classList.remove('is-dragging');
+      try {
+        if (btn.hasPointerCapture(event.pointerId)) {
+          btn.releasePointerCapture(event.pointerId);
+        }
+      } catch (_) {}
+
+      if (wasMoved) {
+        suppressClickUntil = Date.now() + 260;
+        var rect = btn.getBoundingClientRect();
+        savePosition(rect.left, rect.top, btn);
+      } else if (!cancelled) {
+        suppressClickUntil = Date.now() + 260;
+        openStandaloneBible();
+      }
+    }
+
+    btn.addEventListener('pointerup', function (event) {
+      finishDrag(event, false);
+    });
+
+    btn.addEventListener('pointercancel', function (event) {
+      finishDrag(event, true);
+    });
+
+    btn.addEventListener('click', function (event) {
+      if (Date.now() < suppressClickUntil) {
+        event.preventDefault();
+        return;
+      }
+      openStandaloneBible();
+    });
+
+    window.addEventListener('resize', function () {
+      var rect = btn.getBoundingClientRect();
+      var pos = clampPosition(rect.left, rect.top, btn);
+      btn.style.left = pos.left + 'px';
+      btn.style.top = pos.top + 'px';
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountWidget, { once: true });
+  } else {
+    mountWidget();
+  }
+})();
