@@ -6,10 +6,10 @@
   "scripts": {
     "dev": "python3 -m http.server 3000 --bind 0.0.0.0",
     "start": "python3 -m http.server 3000 --bind 0.0.0.0",
-    "build": "node --check js/bible/bible-service.js && node --check js/bible/api.js && node --check js/bible/local-bible.js && node --check functions/api/bible.js && node --check functions/health.js",
+    "build": "node --check js/bible/bible-service.js && node --check js/bible/api.js && node --check js/bible/local-bible.js && node --check js/bible/reader.js && node --check js/bible/standalone.js && node --check js/bible/floating-widget.js && node --check js/route-persist.js && node --check js/pwa.js && node --check sw.js && node --check functions/api/bible.js && node --check functions/health.js",
     "preview": "python3 -m http.server 3000 --bind 0.0.0.0",
     "clean": "rm -rf dist",
-    "lint": "node --check js/bible/bible-service.js && node --check js/bible/api.js && node --check js/bible/local-bible.js && node --check functions/api/bible.js && node --check functions/health.js"
+    "lint": "node --check js/bible/bible-service.js && node --check js/bible/api.js && node --check js/bible/local-bible.js && node --check js/bible/reader.js && node --check js/bible/standalone.js && node --check js/bible/floating-widget.js && node --check js/route-persist.js && node --check js/pwa.js && node --check sw.js && node --check functions/api/bible.js && node --check functions/health.js"
   },
   "dependencies": {},
   "devDependencies": {}
