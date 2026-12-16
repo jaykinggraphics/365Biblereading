@@ -6,7 +6,7 @@
    persistence, and full reader controls.
    ========================================================= */
 
-import { createBibleReader } from './reader.js';
+import { createBibleReader } from './reader.js?v=20261216-dock-1';
 
 const POSITION_STORAGE_KEY = 'dw-standalone-bible-pos';
 const AUTH_STORAGE_KEY = 'sb-rziqsnbvitjjhxqofvrb-auth-token';
