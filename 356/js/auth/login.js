@@ -275,6 +275,9 @@ async function handleLoginSubmit(event) {
 
     // Offer biometric sign-in only inside the native Android app.
     const biometricBridge = getAndroidBiometricBridge();
+    if (biometricBridge && biometricBridge.hasBiometricLogin()) {
+      try { biometricBridge.updateBiometricRefreshToken(session.refresh_token); } catch (_) {}
+    }
     if (biometricBridge && !biometricBridge.hasBiometricLogin()) {
       const enableBiometrics = window.confirm(
         'Would you like to enable fingerprint login on this Android app? You can still use your password at any time.'
