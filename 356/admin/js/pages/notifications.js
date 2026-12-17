@@ -564,7 +564,7 @@ create policy "Admins can manage push subscriptions"
         }
       }
 
-      loadBroadcasts();
+      loadBroadcasts().then(function () { if (alive) render(); });
       loadState();
 
       return {
