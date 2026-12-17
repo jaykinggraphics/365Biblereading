@@ -4,7 +4,7 @@
    pages only. Strictly excludes /admin/* and live APIs.
    ========================================================= */
 
-const CACHE_VERSION = 'daily-word-pwa-v5';
+const CACHE_VERSION = 'daily-word-pwa-v6';
 const CORE_SHELL_URLS = [
   '/',
   '/index.html',
@@ -201,10 +201,9 @@ self.addEventListener('push', (event) => {
   const body = String(payload.body || 'A new Scripture update is available for you today.').trim();
   const displayOnly = payload.displayOnly === true || payload.clickAction === 'none';
   const targetUrl = displayOnly ? '' : (String(payload.url || '/').trim() || '/');
-  // A unique tag keeps every independently sent notification visible.
-  // Only reuse a tag when the sender explicitly supplies one.
-  const uniqueFallbackTag = `daily-word-notification-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-  const tag = String(payload.tag || uniqueFallbackTag).trim();
+  // Always assign a fresh tag. Ignore sender-provided tags because
+  // browsers replace an existing notification when the tag is reused.
+  const tag = `daily-word-notification-${Date.now()}-${crypto.randomUUID()}`;
   const options = {
     body: body,
     icon: payload.icon || '/pwa-192x192.png',
