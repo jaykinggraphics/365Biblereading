@@ -67,7 +67,7 @@ on storage.objects for select to public
 using (bucket_id = 'push-broadcast-images');
 
 -- Enable the scheduler extensions in Supabase if they are not already enabled.
-create extension if not exists pg_cron with schema extensions;
+create extension if not exists pg_cron with schema pg_catalog;
 create extension if not exists pg_net with schema extensions;
 
 -- Store the same random secret in Supabase Vault and as the Edge Function secret PUSH_CRON_SECRET.
