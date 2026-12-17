@@ -1,0 +1,200 @@
+/* ==========================================================================
+   DAILY WORD — TOP-EDGE SCROLLING SUPPORT TICKER
+   Pinned to the very top edge on both the pre-launch countdown screen
+   and the live public homepage after launch.
+   ========================================================================== */
+
+.dw-support-ticker {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1200;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  background: linear-gradient(90deg, #241007 0%, #441f0d 50%, #241007 100%);
+  border-bottom: 1px solid rgba(255, 214, 168, 0.28);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.24);
+  color: #fff6ea;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+
+html[data-theme="light"] .dw-support-ticker {
+  background: linear-gradient(90deg, #542407 0%, #76330d 50%, #542407 100%);
+  border-bottom-color: rgba(255, 224, 186, 0.34);
+  box-shadow: 0 4px 14px rgba(58, 24, 6, 0.18);
+  color: #fffaf2;
+}
+
+body[data-page="landing"] {
+  padding-top: 36px;
+}
+
+body[data-page="landing"] .public-nav {
+  top: 36px;
+}
+
+html.dw-launch-locked body[data-page="landing"] .dw-launch-screen {
+  min-height: calc(100dvh - 36px);
+}
+
+.dw-ticker-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+}
+
+.dw-ticker-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  will-change: transform;
+  -webkit-animation: dwSupportTickerScroll 38s linear infinite;
+  animation: dwSupportTickerScroll 38s linear infinite;
+}
+
+@media (hover: hover) {
+  .dw-support-ticker:hover .dw-ticker-track {
+    -webkit-animation-play-state: paused;
+    animation-play-state: paused;
+  }
+}
+
+.dw-ticker-group {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+}
+
+.dw-ticker-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 36px;
+  white-space: nowrap;
+  font-family: "Ranade", system-ui, -apple-system, sans-serif;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.005em;
+}
+
+.dw-ticker-message {
+  color: rgba(255, 246, 234, 0.94);
+}
+
+.dw-ticker-sep {
+  color: #f2b974;
+  font-size: 10px;
+  opacity: 0.85;
+}
+
+.dw-ticker-bank {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: #66f2c7;
+}
+
+.dw-opay-logo {
+  display: block;
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  stroke: none;
+}
+
+.dw-ticker-account-num {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: rgba(255, 224, 186, 0.15);
+  border: 1px solid rgba(255, 214, 168, 0.28);
+  color: #ffcf8f;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.dw-ticker-copy-icon {
+  width: 11px;
+  height: 11px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+}
+
+.dw-ticker-account-name {
+  font-weight: 600;
+  color: #fff6ea;
+}
+
+.dw-ticker-toast {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #14532d;
+  border: 1px solid rgba(167, 243, 208, 0.45);
+  color: #ecfdf5;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
+  pointer-events: none;
+}
+
+.dw-ticker-toast[hidden] {
+  display: none !important;
+}
+
+@-webkit-keyframes dwSupportTickerScroll {
+  0% {
+    -webkit-transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    -webkit-transform: translate3d(-50%, 0, 0);
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes dwSupportTickerScroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@media (max-width: 640px) {
+  .dw-ticker-track {
+    -webkit-animation-duration: 30s;
+    animation-duration: 30s;
+  }
+
+  .dw-ticker-item {
+    font-size: 12px;
+    gap: 8px;
+    padding-right: 28px;
+  }
+}
