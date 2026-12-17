@@ -1,6 +1,8 @@
 package com.dailyword365.app;
 
 import android.Manifest;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -28,6 +30,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        createDailyWordNotificationChannel();
         WindowCompat.setDecorFitsSystemWindows(getWindow(), true);
 
         View rootView = findViewById(android.R.id.content);
@@ -120,6 +123,21 @@ public class MainActivity extends BridgeActivity {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQ_POST_NOTIFICATIONS) {
             dispatchNotificationSyncToWebView();
+        }
+    }
+
+    private void createDailyWordNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(
+                "daily_word_updates",
+                "Daily Word Updates",
+                NotificationManager.IMPORTANCE_HIGH
+            );
+            channel.setDescription("Daily Bible reading, verse of the day, and important Daily Word updates.");
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager != null) {
+                manager.createNotificationChannel(channel);
+            }
         }
     }
 
