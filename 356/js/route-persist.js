@@ -71,6 +71,8 @@
     return Boolean(session && session.user && session.user.id && session.access_token);
   }
 
+  document.documentElement.classList.toggle('dw-has-session', hasCachedAuthSession());
+
   function isTestAccountSignedIn() {
     var session = readCachedSession();
     var email = String(session && session.user && session.user.email || '').trim().toLowerCase();
