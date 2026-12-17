@@ -4,7 +4,7 @@
    pages only. Strictly excludes /admin/* and live APIs.
    ========================================================= */
 
-const CACHE_VERSION = 'daily-word-pwa-v7';
+const CACHE_VERSION = 'daily-word-pwa-v8';
 const CORE_SHELL_URLS = [
   '/',
   '/index.html',
@@ -203,14 +203,14 @@ self.addEventListener('push', (event) => {
   const targetUrl = displayOnly ? '' : (String(payload.url || '/').trim() || '/');
   // Always assign a fresh tag. Ignore sender-provided tags because
   // browsers replace an existing notification when the tag is reused.
-  const tag = `daily-word-notification-${Date.now()}-${crypto.randomUUID()}`;
+  const tag = `daily-word-notification-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
   const options = {
     body: body,
     icon: payload.icon || '/pwa-192x192.png',
     badge: payload.badge || '/pwa-192x192.png',
     tag: tag,
     renotify: true,
-    requireInteraction: true,
+    requireInteraction: false,
     silent: false,
     vibrate: [200, 100, 200],
     timestamp: Date.now(),
