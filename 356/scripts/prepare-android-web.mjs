@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -47,4 +48,13 @@ for (const dir of PUBLIC_DIRS) {
   }
 }
 
-console.log(`Prepared Android web bundle in ${outDir}`);
+await build({
+  entryPoints: [path.join(rootDir, 'js/native-fcm-entry.js')],
+  bundle: true,
+  platform: 'browser',
+  format: 'iife',
+  target: 'es2020',
+  outfile: path.join(outDir, 'js/native-fcm.js')
+});
+
+console.log(`Prepared Android web bundle in ${outDir}, including native Firebase push support`);
