@@ -127,3 +127,157 @@
   }
 }
 
+/* Mobile & APK header safeguards: prevent logo, Dashboard, Login, and Logout clipping */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+@media (max-width: 700px) {
+  .public-nav {
+    height: auto;
+    min-height: 60px;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .public-nav .brand {
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+
+  .public-nav .brand img {
+    width: clamp(88px, 24vw, 118px);
+    height: auto;
+    max-height: 44px;
+  }
+
+  .public-nav > div,
+  #publicAuthActions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .public-nav .primary-btn,
+  .public-nav .secondary-btn,
+  .public-nav .login-link {
+    padding: 7px 10px;
+    font-size: 11px;
+    line-height: 1.2;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .public-nav .theme-toggle,
+  .public-nav .dw-push-bell {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+  }
+}
+
+@media (max-width: 400px) {
+  .public-nav {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .public-nav .brand img {
+    width: 84px;
+    max-height: 38px;
+  }
+
+  .public-nav > div,
+  #publicAuthActions {
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .public-nav .primary-btn,
+  .public-nav .secondary-btn,
+  .public-nav .login-link {
+    padding: 6px 8px;
+    font-size: 10.5px;
+  }
+
+  .public-nav .theme-toggle,
+  .public-nav .dw-push-bell {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+  }
+}
+
+/* Native-feel tap feedback without browser rectangular highlight, plus pixel-centered theme icon */
+*,
+*::before,
+*::after {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+a,
+button,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+button:active,
+.primary-btn:active,
+.secondary-btn:active,
+.login-link:active,
+.theme-toggle:active,
+.dw-push-bell:active {
+  transform: scale(0.97);
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 0;
+}
+
+.theme-toggle .sun,
+.theme-toggle .moon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.theme-toggle .sun {
+  display: none;
+}
+
+:root[data-theme="dark"] .theme-toggle .sun {
+  display: inline-flex;
+}
+
+:root[data-theme="dark"] .theme-toggle .moon {
+  display: none;
+}
+
+.theme-toggle svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+  margin: 0;
+}
+
+/* Instant pre-paint auth state swap on homepage */
+html.dw-has-session [data-auth-guest],
+html:not(.dw-has-session) [data-auth-member] {
+  display: none !important;
+}
+
+
