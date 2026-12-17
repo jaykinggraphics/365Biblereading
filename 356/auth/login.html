@@ -19,9 +19,8 @@
 <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
 <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=ranade@100,300,400,500,700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=ranade@100,300,400,500,700&display=swap"></noscript>
-<link rel="stylesheet" href="../css/login.css">
+<link rel="stylesheet" href="../css/login.css?v=20261217-ui-1">
 <link rel="stylesheet" href="../css/christmas.css?v=20261215-xmas-3">
-  <link rel="stylesheet" href="/css/push-notifications.css?v=20261217-push-invite-1">
 </head>
 
 <body data-page="login">
@@ -58,8 +57,8 @@
     type="button"
     aria-label="Switch colour theme"
   >
-    <span class="sun">☼</span>
-    <span class="moon">☾</span>
+    <span class="sun" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg></span>
+    <span class="moon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"/></svg></span>
   </button>
 
 
@@ -69,7 +68,7 @@
 
     <h2>Log in to your account</h2>
 
-    <form id="authForm">
+    <form id="authForm" method="post" action="javascript:void(0)" autocomplete="on">
 
       <!-- USERNAME OR EMAIL -->
 
@@ -77,15 +76,24 @@
         Username or email address
       </label>
 
-      <input
-        class="field"
-        id="authIdentifier"
-        name="identifier"
-        type="text"
-        required
-        autocomplete="username"
-        placeholder="Enter your username or email"
-      >
+      <div class="dw-email-suggest-wrap">
+        <input
+          class="field"
+          id="authIdentifier"
+          name="username"
+          type="text"
+          inputmode="email"
+          autocapitalize="none"
+          spellcheck="false"
+          required
+          autocomplete="username"
+          placeholder="Enter your username or email"
+        >
+        <div class="dw-email-suggest-box" id="dwEmailSuggestBox" hidden>
+          <span class="dw-email-suggest-label">Saved accounts — tap to fill:</span>
+          <div class="dw-email-suggest-list" id="dwEmailSuggestList" role="listbox" aria-label="Saved accounts"></div>
+        </div>
+      </div>
 
 
       <!-- PASSWORD -->
@@ -267,10 +275,9 @@
   </section>
 </div>
 
-<script type="module" src="../js/auth/login.js?v=20261216-launch-1"></script>
+<script type="module" src="../js/auth/login.js?v=20261217-autofill-1"></script>
 
 <script defer src="../js/christmas.js?v=20261215-xmas-4"></script>
 <script defer src="/js/bible/floating-widget.js?v=20261215-floating-3"></script>
-<script defer src="/js/features/push-notifications.js?v=20261217-push-invite-1"></script>
 </body>
 </html>
