@@ -74,6 +74,17 @@ create policy "Admins can manage push subscriptions"
       let sendBody = PRESETS[0].body;
       let sendUrl = PRESETS[0].url;
       let statusLine = '';
+      let bcTitle = 'Merry Christmas!';
+      let bcBody = 'Wishing you joy, peace, and the blessings of Christ. Thank you for being part of Daily Word.';
+      let bcImageUrl = '';
+      let bcImageName = '';
+      let bcSchedule = '';
+      let bcClickAction = 'none';
+      let bcTargetUrl = '/';
+      let bcScheduled = [];
+      let bcHistory = [];
+      let bcTab = 'compose';
+      let bcBusy = false;
 
       async function loadState() {
         loading = true;
@@ -187,6 +198,92 @@ create policy "Admins can manage push subscriptions"
           sending = false;
           render();
         }
+      }
+
+
+      async function loadBroadcasts() {
+        try {
+          const { data, error } = await DW.sb.from('daily_word_push_broadcasts')
+            .select('*').order('created_at', { ascending: false }).limit(50);
+          if (error) throw error;
+          const rows = data || [];
+          bcScheduled = rows.filter(r => ['scheduled','sending'].includes(r.status));
+          bcHistory = rows.filter(r => ['sent','failed','cancelled'].includes(r.status)).slice(0, 15);
+        } catch (err) {
+          statusLine = 'Broadcast setup is not complete. Run 356/supabase/push_broadcasts_setup.sql in Supabase.';
+        }
+      }
+
+      async function uploadBroadcastImage(file) {
+        if (!file) return;
+        if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 5 * 1024 * 1024) {
+          ctx.onNotice('Choose a JPG, PNG or WebP image up to 5 MB.', true); return;
+        }
+        bcBusy = true; render();
+        try {
+          const ext = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
+          const path = 'broadcast-' + Date.now() + '.' + ext;
+          const { error } = await DW.sb.storage.from('push-broadcast-images')
+            .upload(path, file, { contentType: file.type, upsert: false });
+          if (error) throw error;
+          bcImageUrl = DW.sb.storage.from('push-broadcast-images').getPublicUrl(path).data.publicUrl;
+          bcImageName = file.name;
+          ctx.onNotice('Broadcast poster uploaded.');
+        } catch (err) { ctx.onNotice('Poster upload failed: ' + err.message, true); }
+        finally { bcBusy = false; render(); }
+      }
+
+      function broadcastPayload() {
+        return {
+          title: bcTitle.trim(), body: bcBody.trim(), image_url: bcImageUrl || null,
+          click_action: bcClickAction, target_url: bcTargetUrl.trim() || '/'
+        };
+      }
+
+      async function sendBroadcastNow() {
+        if (!bcTitle.trim() || !bcBody.trim()) return ctx.onNotice('Enter a broadcast title and message.', true);
+        bcBusy = true; render();
+        try {
+          const { data, error } = await DW.sb.functions.invoke('broadcast-push', {
+            body: { action: 'send_now', ...broadcastPayload() }
+          });
+          if (error) throw error;
+          if (data && data.error) throw new Error(data.error);
+          ctx.onNotice('Broadcast sent to ' + (data.sent || 0) + ' devices. Failed: ' + (data.failed || 0) + '.');
+          await loadBroadcasts();
+        } catch (err) { ctx.onNotice('Broadcast failed: ' + err.message, true); }
+        finally { bcBusy = false; render(); }
+      }
+
+      async function scheduleBroadcast() {
+        if (!bcTitle.trim() || !bcBody.trim()) return ctx.onNotice('Enter a broadcast title and message.', true);
+        if (!bcSchedule) return ctx.onNotice('Choose a send date and time.', true);
+        const at = new Date(bcSchedule + ':00+01:00');
+        if (Number.isNaN(at.getTime()) || at.getTime() <= Date.now()) return ctx.onNotice('Choose a future Nigeria time.', true);
+        bcBusy = true; render();
+        try {
+          const { error } = await DW.sb.from('daily_word_push_broadcasts').insert([{
+            ...broadcastPayload(), scheduled_at: at.toISOString(), status: 'scheduled', created_by: ctx.adminUserId
+          }]);
+          if (error) throw error;
+          ctx.onNotice('Broadcast scheduled for ' + at.toLocaleString('en-NG', { timeZone: 'Africa/Lagos' }) + ' WAT.');
+          bcTab = 'scheduled'; await loadBroadcasts();
+        } catch (err) { ctx.onNotice('Could not schedule: ' + err.message, true); }
+        finally { bcBusy = false; render(); }
+      }
+
+      async function cancelBroadcast(id) {
+        ctx.onAskConfirm({
+          title: 'Cancel scheduled broadcast?', message: 'This notification will not be sent.',
+          tone: 'primary', acceptLabel: 'Cancel broadcast', cancelLabel: 'Keep it',
+          onConfirm: async function () {
+            const { error } = await DW.sb.from('daily_word_push_broadcasts')
+              .update({ status: 'cancelled', updated_at: new Date().toISOString() })
+              .eq('id', id).eq('status', 'scheduled');
+            if (error) ctx.onNotice('Could not cancel: ' + error.message, true);
+            else { ctx.onNotice('Scheduled broadcast cancelled.'); await loadBroadcasts(); render(); }
+          }
+        });
       }
 
       function render() {
@@ -357,6 +454,60 @@ create policy "Admins can manage push subscriptions"
           </div>
         `;
 
+
+        const broadcastHtml = `
+          <section class="mb-5 max-w-4xl rounded-2xl border border-[#EAE0D8] bg-white p-5 dark:border-[#262932] dark:bg-[#16181D] sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div><h2 class="font-display text-lg font-bold text-[#542407] dark:text-white">Broadcast Notifications</h2>
+              <p class="mt-1 text-sm text-[#756358] dark:text-[#9CA3AF]">Send a custom announcement or poster to all subscribed devices.</p></div>
+              <span class="rounded-lg bg-[#FAF6F3] px-3 py-2 text-xs font-semibold text-[#542407] dark:bg-[#101115] dark:text-white">${subscriberCount || 0} subscribers</span>
+            </div>
+            <div class="mt-4 flex gap-2">
+              <button type="button" data-bctab="compose" class="rounded-lg px-3 py-2 text-xs font-semibold ${bcTab==='compose'?'bg-[#8B3A0E] text-white':'border border-[#E7DCD4] text-[#542407]'}">Create broadcast</button>
+              <button type="button" data-bctab="scheduled" class="rounded-lg px-3 py-2 text-xs font-semibold ${bcTab==='scheduled'?'bg-[#8B3A0E] text-white':'border border-[#E7DCD4] text-[#542407]'}">Scheduled (${bcScheduled.length})</button>
+              <button type="button" data-bctab="history" class="rounded-lg px-3 py-2 text-xs font-semibold ${bcTab==='history'?'bg-[#8B3A0E] text-white':'border border-[#E7DCD4] text-[#542407]'}">History</button>
+            </div>
+            ${bcTab === 'compose' ? `
+              <div class="mt-4 grid gap-4 md:grid-cols-[1fr_260px]">
+                <div class="space-y-3">
+                  <div><label class="mb-1 block text-xs font-semibold">Notification title</label><input id="bc-title" maxlength="120" value="${DW.escapeHtml(bcTitle)}" class="h-10 w-full rounded-xl border border-[#E7DCD4] px-3 text-sm dark:border-[#34343A] dark:bg-[#101115] dark:text-white"></div>
+                  <div><label class="mb-1 block text-xs font-semibold">Message</label><textarea id="bc-body" rows="3" maxlength="500" class="w-full rounded-xl border border-[#E7DCD4] p-3 text-sm dark:border-[#34343A] dark:bg-[#101115] dark:text-white">${DW.escapeHtml(bcBody)}</textarea></div>
+                  <div><label class="mb-1 block text-xs font-semibold">Poster image (optional)</label><input id="bc-image" type="file" accept="image/jpeg,image/png,image/webp" class="block w-full text-xs"><p class="mt-1 text-xs text-[#756358]">JPG, PNG or WebP, maximum 5 MB. ${DW.escapeHtml(bcImageName)}</p>${bcImageUrl ? '<button type="button" id="bc-remove-image" class="mt-1 text-xs text-red-700">Remove uploaded poster</button>' : ''}</div>
+                  <label class="flex items-center gap-2 text-sm font-semibold"><input id="bc-display-only" type="checkbox" ${bcClickAction==='none'?'checked':''}> Do not open website when notification is tapped</label>
+                  ${bcClickAction==='open' ? '<div><label class="mb-1 block text-xs font-semibold">Page to open</label><input id="bc-url" value="'+DW.escapeHtml(bcTargetUrl)+'" class="h-10 w-full rounded-xl border px-3 text-sm dark:bg-[#101115]"></div>' : ''}
+                  <div><label class="mb-1 block text-xs font-semibold">Schedule date/time (Nigeria / WAT)</label><input id="bc-date" type="datetime-local" value="${DW.escapeHtml(bcSchedule)}" class="h-10 w-full rounded-xl border border-[#E7DCD4] px-3 text-sm dark:border-[#34343A] dark:bg-[#101115] dark:text-white"></div>
+                  <div class="flex flex-wrap gap-2"><button id="bc-send-now" type="button" ${bcBusy?'disabled':''} class="rounded-xl bg-[#8B3A0E] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">${bcBusy?'Working…':'Send notification now'}</button><button id="bc-schedule" type="button" ${bcBusy?'disabled':''} class="rounded-xl border border-[#8B3A0E] px-4 py-2.5 text-sm font-semibold text-[#8B3A0E] disabled:opacity-50">Schedule notification</button></div>
+                </div>
+                <aside class="rounded-xl bg-[#FAF6F3] p-4 dark:bg-[#101115]"><p class="text-xs font-bold text-[#542407] dark:text-white">Preview</p><div class="mt-3 rounded-xl bg-white p-3 dark:bg-[#24242A]"><p class="text-[11px] text-[#756358]">365 · Daily Word · now</p><p class="mt-2 text-sm font-bold">${DW.escapeHtml(bcTitle)}</p><p class="mt-1 whitespace-pre-wrap text-xs">${DW.escapeHtml(bcBody)}</p>${bcImageUrl?'<img src="'+DW.escapeHtml(bcImageUrl)+'" class="mt-3 max-h-44 w-full rounded-lg object-cover" alt="Poster preview">':''}</div><p class="mt-3 text-xs text-[#756358] dark:text-[#9CA3AF]">${bcClickAction==='none'?'Tapping closes the notification only.':'Tapping opens '+DW.escapeHtml(bcTargetUrl)}</p></aside>
+              </div>
+            ` : bcTab === 'scheduled' ? `
+              <div class="mt-4 space-y-2">${bcScheduled.length ? bcScheduled.map(r=>'<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#EAE0D8] p-3 dark:border-[#34343A]"><div><p class="text-sm font-semibold">'+DW.escapeHtml(r.title)+'</p><p class="mt-1 text-xs text-[#756358]">'+DW.escapeHtml(r.body)+'</p><p class="mt-1 text-xs font-semibold text-[#8B3A0E]">'+new Date(r.scheduled_at).toLocaleString('en-NG',{timeZone:'Africa/Lagos'})+' WAT · '+r.status+'</p></div>'+(r.status==='scheduled'?'<button type="button" data-bccancel="'+r.id+'" class="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-700">Cancel</button>':'')+'</div>').join(''):'<p class="py-5 text-sm text-[#756358]">No scheduled broadcasts yet.</p>'}</div>
+            ` : `
+              <div class="mt-4 space-y-2">${bcHistory.length ? bcHistory.map(r=>'<div class="rounded-xl border border-[#EAE0D8] p-3 dark:border-[#34343A]"><p class="text-sm font-semibold">'+DW.escapeHtml(r.title)+'</p><p class="mt-1 text-xs text-[#756358]">'+r.status.toUpperCase()+' · Delivered '+(r.sent_count||0)+' · Failed '+(r.failed_count||0)+'</p></div>').join(''):'<p class="py-5 text-sm text-[#756358]">No broadcast history yet.</p>'}</div>
+            `}
+          </section>`;
+        container.insertAdjacentHTML('afterbegin', broadcastHtml);
+        container.querySelectorAll('[data-bctab]').forEach(b=>b.addEventListener('click',()=>{bcTab=b.dataset.bctab;render();}));
+        const bcTitleInput=document.getElementById('bc-title');
+        const bcBodyInput=document.getElementById('bc-body');
+        const bcDateInput=document.getElementById('bc-date');
+        if(bcTitleInput) bcTitleInput.addEventListener('input',()=>{bcTitle=bcTitleInput.value;});
+        if(bcBodyInput) bcBodyInput.addEventListener('input',()=>{bcBody=bcBodyInput.value;});
+        if(bcDateInput) bcDateInput.addEventListener('change',()=>{bcSchedule=bcDateInput.value;});
+        const bcDisplay=document.getElementById('bc-display-only');
+        if(bcDisplay) bcDisplay.addEventListener('change',()=>{bcClickAction=bcDisplay.checked?'none':'open';render();});
+        const bcUrl=document.getElementById('bc-url');
+        if(bcUrl) bcUrl.addEventListener('input',()=>{bcTargetUrl=bcUrl.value;});
+        const bcFile=document.getElementById('bc-image');
+        if(bcFile) bcFile.addEventListener('change',()=>uploadBroadcastImage(bcFile.files&&bcFile.files[0]));
+        const bcRemove=document.getElementById('bc-remove-image');
+        if(bcRemove) bcRemove.addEventListener('click',()=>{bcImageUrl='';bcImageName='';render();});
+        const bcSend=document.getElementById('bc-send-now');
+        if(bcSend) bcSend.addEventListener('click',()=>ctx.onAskConfirm({title:'Send broadcast now?',message:'Send this message to all subscribed devices?',tone:'primary',acceptLabel:'Send now',cancelLabel:'Cancel',onConfirm:sendBroadcastNow}));
+        const bcScheduleBtn=document.getElementById('bc-schedule');
+        if(bcScheduleBtn) bcScheduleBtn.addEventListener('click',scheduleBroadcast);
+        container.querySelectorAll('[data-bccancel]').forEach(b=>b.addEventListener('click',()=>cancelBroadcast(b.dataset.bccancel)));
+
         DW.renderIcons();
 
         const refreshBtn = document.getElementById('dw-push-refresh');
@@ -413,6 +564,7 @@ create policy "Admins can manage push subscriptions"
         }
       }
 
+      loadBroadcasts();
       loadState();
 
       return {
