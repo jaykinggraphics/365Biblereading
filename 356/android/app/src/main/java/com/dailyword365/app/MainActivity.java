@@ -30,6 +30,9 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 import androidx.core.app.NotificationManagerCompat;
+import androidx.core.app.NotificationCompat;
+import android.app.PendingIntent;
+import java.util.concurrent.atomic.AtomicInteger;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -41,6 +44,7 @@ public class MainActivity extends BridgeActivity {
     private static final int REQ_POST_NOTIFICATIONS = 9001;
     private static final String BIOMETRIC_PREFS = "dw_biometric_login";
     private static final String BIOMETRIC_KEY_ALIAS = "daily_word_biometric_refresh_v1";
+    private static final AtomicInteger NEXT_FOREGROUND_NOTIFICATION_ID = new AtomicInteger((int) (System.currentTimeMillis() & 0x7fffffff));
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -372,6 +376,53 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public void clearBiometricLogin() {
             runOnUiThread(MainActivity.this::clearBiometricCredentials);
+        }
+
+        @JavascriptInterface
+        public void showForegroundPushNotification(String title, String body) {
+            final String safeTitle = (title == null || title.trim().isEmpty())
+                ? "365 Daily Word" : title.trim();
+            final String safeBody = (body == null) ? "" : body.trim();
+            final int notificationId = NEXT_FOREGROUND_NOTIFICATION_ID.updateAndGet(
+                current -> current == Integer.MAX_VALUE ? 1 : current + 1
+            );
+
+            runOnUiThread(() -> {
+                if (!NotificationManagerCompat.from(MainActivity.this).areNotificationsEnabled()) return;
+                try {
+                    Intent launchIntent = getPackageManager().getLaunchIntentForPackage(getPackageName());
+                    PendingIntent contentIntent = null;
+                    if (launchIntent != null) {
+                        launchIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                        contentIntent = PendingIntent.getActivity(
+                            MainActivity.this,
+                            notificationId,
+                            launchIntent,
+                            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                        );
+                    }
+
+                    int smallIcon = getApplicationInfo().icon;
+                    if (smallIcon == 0) smallIcon = android.R.drawable.ic_dialog_info;
+
+                    NotificationCompat.Builder builder = new NotificationCompat.Builder(
+                        MainActivity.this, "daily_word_updates"
+                    )
+                        .setSmallIcon(smallIcon)
+                        .setContentTitle(safeTitle)
+                        .setContentText(safeBody)
+                        .setStyle(new NotificationCompat.BigTextStyle().bigText(safeBody))
+                        .setPriority(NotificationCompat.PRIORITY_HIGH)
+                        .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                        .setAutoCancel(true)
+                        .setDefaults(NotificationCompat.DEFAULT_ALL);
+
+                    if (contentIntent != null) builder.setContentIntent(contentIntent);
+                    NotificationManagerCompat.from(MainActivity.this).notify(notificationId, builder.build());
+                } catch (SecurityException ignored) {
+                    // Notification permission may have been revoked while the app was open.
+                }
+            });
         }
 
         @JavascriptInterface
