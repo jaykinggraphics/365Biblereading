@@ -11,6 +11,8 @@ const outDir = path.join(rootDir, 'android-web');
 const PUBLIC_FILES = [
   'index.html',
   'offline.html',
+  'android-only.css',
+  'android-only.js',
   'guide.html',
   'bible.html',
   'manifest.webmanifest',
