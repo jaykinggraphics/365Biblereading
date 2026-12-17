@@ -12,7 +12,38 @@
   var VAPID_SETTING_KEY = 'web_push_vapid_public_key';
   var SUB_ENDPOINT_CACHE = 'dw-push-endpoint-v1';
 
+  function isNativeAndroid() {
+    try {
+      return Boolean(window.Capacitor && window.Capacitor.isNativePlatform &&
+        window.Capacitor.isNativePlatform() && window.Capacitor.getPlatform() === 'android');
+    } catch (_) { return false; }
+  }
+
+  function ensureNativePushLoaded() {
+    return new Promise(function (resolve, reject) {
+      if (window.DWNativePush) return resolve(window.DWNativePush);
+      var existing = document.querySelector('script[data-dw-native-push]');
+      if (existing) {
+        existing.addEventListener('load', function () {
+          window.DWNativePush ? resolve(window.DWNativePush) : reject(new Error('Native Firebase push module did not initialize.'));
+        }, { once: true });
+        existing.addEventListener('error', function () { reject(new Error('Could not load native Firebase push support.')); }, { once: true });
+        return;
+      }
+      var script = document.createElement('script');
+      script.src = '/js/native-fcm.js';
+      script.async = true;
+      script.setAttribute('data-dw-native-push', '1');
+      script.onload = function () {
+        window.DWNativePush ? resolve(window.DWNativePush) : reject(new Error('Native Firebase push module did not initialize.'));
+      };
+      script.onerror = function () { reject(new Error('Could not load native Firebase push support. Rebuild and reinstall the Android app.')); };
+      document.head.appendChild(script);
+    });
+  }
+
   function isSupported() {
+    if (isNativeAndroid()) return true;
     return (
       typeof window !== 'undefined' &&
       'serviceWorker' in navigator &&
@@ -109,6 +140,48 @@
     return String((row && row.setting_value) || '').trim();
   }
 
+  async function saveFcmTokenToSupabase(token) {
+    if (!token) throw new Error('Firebase did not return a device token.');
+    var user = readSessionUser();
+    var res = await fetch(SUPABASE_URL + '/rest/v1/daily_word_fcm_tokens?on_conflict=fcm_token', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: SUPABASE_KEY,
+        Authorization: 'Bearer ' + ((user && user.token) || SUPABASE_KEY),
+        Prefer: 'resolution=merge-duplicates,return=minimal'
+      },
+      body: JSON.stringify({
+        fcm_token: token,
+        user_id: user ? user.id : null,
+        user_email: user ? user.email : null,
+        user_agent: (navigator.userAgent || '').slice(0, 240),
+        enabled: true,
+        updated_at: new Date().toISOString()
+      })
+    });
+    if (!res.ok) {
+      var errText = await res.text().catch(function () { return ''; });
+      throw new Error(errText || 'Could not save this Firebase device token to Supabase. Run the FCM setup SQL first.');
+    }
+    try { localStorage.setItem('dw-android-fcm-token-v1', token); } catch (_) {}
+  }
+
+  async function disableFcmTokenInSupabase(token) {
+    if (!token) return;
+    var user = readSessionUser();
+    await fetch(SUPABASE_URL + '/rest/v1/daily_word_fcm_tokens?fcm_token=eq.' + encodeURIComponent(token), {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: SUPABASE_KEY,
+        Authorization: 'Bearer ' + ((user && user.token) || SUPABASE_KEY)
+      },
+      body: JSON.stringify({ enabled: false, updated_at: new Date().toISOString() })
+    });
+    try { localStorage.removeItem('dw-android-fcm-token-v1'); } catch (_) {}
+  }
+
   async function saveSubscriptionToSupabase(subscription) {
     var p256dh = arrayBufferToBase64Url(subscription.getKey && subscription.getKey('p256dh'));
     var auth = arrayBufferToBase64Url(subscription.getKey && subscription.getKey('auth'));
@@ -175,6 +248,24 @@
 
   async function getStatus() {
     var iosNeedsInstall = isIOSDevice() && !isStandalone();
+    if (isNativeAndroid()) {
+      try {
+        var nativePush = await ensureNativePushLoaded();
+        var nativePermission = await nativePush.checkPermissions();
+        var nativeToken = '';
+        try { nativeToken = localStorage.getItem('dw-android-fcm-token-v1') || ''; } catch (_) {}
+        return {
+          supported: true,
+          native: true,
+          iosNeedsInstall: false,
+          permission: nativePermission && nativePermission.receive ? nativePermission.receive : 'prompt',
+          subscribed: Boolean(nativeToken && nativePermission && nativePermission.receive === 'granted'),
+          vapidConfigured: true
+        };
+      } catch (_) {
+        return { supported: true, native: true, iosNeedsInstall: false, permission: 'prompt', subscribed: false, vapidConfigured: false };
+      }
+    }
     if (!isSupported()) {
       return {
         supported: false,
@@ -208,6 +299,12 @@
   }
 
   async function subscribe() {
+    if (isNativeAndroid()) {
+      var nativePush = await ensureNativePushLoaded();
+      var fcmToken = await nativePush.register();
+      await saveFcmTokenToSupabase(fcmToken);
+      return fcmToken;
+    }
     if (isIOSDevice() && !isStandalone()) {
       throw new Error('On iPhone/iPad, tap Share → Add to Home Screen first, then open the installed app to enable notifications.');
     }
@@ -243,6 +340,14 @@
   }
 
   async function unsubscribe() {
+    if (isNativeAndroid()) {
+      var token = '';
+      try { token = localStorage.getItem('dw-android-fcm-token-v1') || ''; } catch (_) {}
+      var nativePush = await ensureNativePushLoaded();
+      try { await nativePush.unregister(); } catch (_) {}
+      await disableFcmTokenInSupabase(token);
+      return;
+    }
     if (!isSupported()) return;
     var reg = await navigator.serviceWorker.getRegistration('/');
     if (!reg || !reg.pushManager) return;
@@ -477,6 +582,7 @@
   }
 
   async function maybeShowPushInvite() {
+    if (isNativeAndroid()) return;
     if (!isSupported() || Notification.permission !== 'default') return;
     try {
       var dismissedUntil = Number(localStorage.getItem(INVITE_DISMISS_KEY) || 0);
@@ -499,6 +605,29 @@
   };
 
   function init() {
+    if (isNativeAndroid()) {
+      window.addEventListener('dw:android-fcm-token', function (event) {
+        var token = event && event.detail && event.detail.token;
+        if (token) saveFcmTokenToSupabase(token).catch(function (err) {
+          console.error('[Daily Word] Could not save refreshed Firebase token:', err);
+        });
+      });
+      window.addEventListener('dw:android-push-action', function (event) {
+        var detail = event && event.detail || {};
+        var notification = detail.notification || {};
+        var data = notification.data || {};
+        var target = String(data.url || '').trim();
+        if (target && target !== 'none') {
+          try {
+            var parsed = new URL(target, window.location.origin);
+            if (parsed.origin === window.location.origin) window.location.assign(parsed.href);
+          } catch (_) {}
+        }
+      });
+      ensureNativePushLoaded().catch(function (err) {
+        console.error('[Daily Word] Native Firebase push could not initialize:', err);
+      });
+    }
     renderProfileCards();
     wireBellButtons();
     maybeShowPushInvite();
