@@ -215,17 +215,17 @@
       throw new Error('Push notifications are not supported on this browser.');
     }
 
-    var vapidPublicKey = await fetchVapidPublicKey();
-    if (!vapidPublicKey) {
-      throw new Error('Notifications are not configured yet. Admin must add the VAPID Public Key in Push Notifications settings.');
-    }
-
     var permission = Notification.permission;
     if (permission === 'default') {
       permission = await Notification.requestPermission();
     }
     if (permission !== 'granted') {
       throw new Error('Notification permission was not granted. Please allow notifications in browser settings.');
+    }
+
+    var vapidPublicKey = await fetchVapidPublicKey();
+    if (!vapidPublicKey) {
+      throw new Error('Notifications are not configured yet. Admin must add the VAPID Public Key in Push Notifications settings.');
     }
 
     var reg = await ensureServiceWorkerRegistration();
@@ -412,6 +412,84 @@
     }, 3600);
   }
 
+  // Automatically invite visitors and signed-in users who have not subscribed.
+  // The native browser permission dialog is requested only after an explicit click.
+  var INVITE_DISMISS_KEY = 'dw-push-invite-dismissed-until-v1';
+  var INVITE_DELAY_MS = 5000;
+  var INVITE_SNOOZE_MS = 3 * 24 * 60 * 60 * 1000;
+
+  function removePushInvite() {
+    var old = document.getElementById('dwPushInvite');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+  }
+
+  function showPushInvite() {
+    if (document.getElementById('dwPushInvite') || !document.body) return;
+    var overlay = document.createElement('div');
+    overlay.id = 'dwPushInvite';
+    overlay.className = 'dw-push-invite-overlay';
+    overlay.innerHTML =
+      '<section class="dw-push-invite" role="dialog" aria-modal="true" aria-labelledby="dwPushInviteTitle">' +
+        '<button type="button" class="dw-push-invite-close" data-dw-invite-close aria-label="Close">&times;</button>' +
+        '<div class="dw-push-invite-icon" aria-hidden="true">' +
+          '<svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>' +
+        '</div>' +
+        '<p class="dw-push-invite-eyebrow">STAY CONNECTED</p>' +
+        '<h2 id="dwPushInviteTitle">Never miss a Daily Word</h2>' +
+        '<p class="dw-push-invite-copy">Get notified when your daily Bible reading, verse, and important updates are ready.</p>' +
+        '<p class="dw-push-invite-message" data-dw-invite-message role="status" aria-live="polite"></p>' +
+        '<button type="button" class="dw-push-invite-allow" data-dw-invite-allow>Allow Notifications</button>' +
+        '<button type="button" class="dw-push-invite-later" data-dw-invite-later>Not Now</button>' +
+      '</section>';
+    document.body.appendChild(overlay);
+
+    var allow = overlay.querySelector('[data-dw-invite-allow]');
+    var later = overlay.querySelector('[data-dw-invite-later]');
+    var close = overlay.querySelector('[data-dw-invite-close]');
+    var message = overlay.querySelector('[data-dw-invite-message]');
+    function dismiss(snooze) {
+      if (snooze) {
+        try { localStorage.setItem(INVITE_DISMISS_KEY, String(Date.now() + INVITE_SNOOZE_MS)); } catch (_) {}
+      }
+      removePushInvite();
+    }
+    later.addEventListener('click', function () { dismiss(true); });
+    close.addEventListener('click', function () { dismiss(true); });
+    overlay.addEventListener('click', function (event) {
+      if (event.target === overlay) dismiss(true);
+    });
+    allow.addEventListener('click', async function () {
+      if (allow.disabled) return;
+      allow.disabled = true;
+      allow.textContent = 'Enabling…';
+      if (message) message.textContent = '';
+      try {
+        await subscribe();
+        dismiss(false);
+        showPushToast('Daily Word notifications enabled on this device.');
+        wireBellButtons();
+      } catch (err) {
+        if (message) message.textContent = (err && err.message) || 'Unable to enable notifications.';
+        allow.disabled = false;
+        allow.textContent = 'Try Again';
+      }
+    });
+  }
+
+  async function maybeShowPushInvite() {
+    if (!isSupported() || Notification.permission !== 'default') return;
+    try {
+      var dismissedUntil = Number(localStorage.getItem(INVITE_DISMISS_KEY) || 0);
+      if (dismissedUntil > Date.now()) return;
+    } catch (_) {}
+    var status = await getStatus();
+    if (!status.supported || status.subscribed || status.permission !== 'default') return;
+    window.setTimeout(function () {
+      if (document.visibilityState === 'hidden') return;
+      if (Notification.permission === 'default') showPushInvite();
+    }, INVITE_DELAY_MS);
+  }
+
   window.DWPush = {
     isSupported: isSupported,
     getStatus: getStatus,
@@ -423,6 +501,7 @@
   function init() {
     renderProfileCards();
     wireBellButtons();
+    maybeShowPushInvite();
 
     var publicActions = document.getElementById('publicAuthActions');
     if (publicActions && typeof MutationObserver === 'function') {
