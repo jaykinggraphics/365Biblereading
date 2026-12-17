@@ -476,7 +476,19 @@ create policy "Admins can manage push subscriptions"
                 <div class="space-y-3">
                   <div><label class="mb-1 block text-xs font-semibold">Notification title</label><input id="bc-title" maxlength="120" value="${DW.escapeHtml(bcTitle)}" class="h-10 w-full rounded-xl border border-[#E7DCD4] px-3 text-sm dark:border-[#34343A] dark:bg-[#101115] dark:text-white"></div>
                   <div><label class="mb-1 block text-xs font-semibold">Message</label><textarea id="bc-body" rows="3" maxlength="500" class="w-full rounded-xl border border-[#E7DCD4] p-3 text-sm dark:border-[#34343A] dark:bg-[#101115] dark:text-white">${DW.escapeHtml(bcBody)}</textarea></div>
-                  <div><label class="mb-1 block text-xs font-semibold">Poster image (optional)</label><input id="bc-image" type="file" accept="image/jpeg,image/png,image/webp" class="block w-full text-xs"><p class="mt-1 text-xs text-[#756358]">JPG, PNG or WebP, maximum 5 MB. ${DW.escapeHtml(bcImageName)}</p>${bcImageUrl ? '<button type="button" id="bc-remove-image" class="mt-1 text-xs text-red-700">Remove uploaded poster</button>' : ''}</div>
+                   <div class="rounded-xl border-2 border-dashed border-[#B8794D] bg-[#FFF8F1] p-4 dark:border-[#A85A2D] dark:bg-[#24170F]">
+                     <div class="flex items-start gap-3">
+                       <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#8B3A0E] text-white">${DW.icon('image-plus', 'h-5 w-5')}</span>
+                       <div class="min-w-0 flex-1">
+                         <div class="flex flex-wrap items-center gap-2"><label for="bc-image" class="text-sm font-bold tracking-wide text-[#542407] dark:text-white">UPLOAD POSTER IMAGE</label><span class="rounded-full bg-[#F0D7C5] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#71340F] dark:bg-[#61351F] dark:text-[#FFE0C5]">Optional</span></div>
+                         <p class="mt-1 text-xs text-[#756358] dark:text-[#D6BBA8]">Add a poster or announcement graphic to make your notification stand out.</p>
+                       </div>
+                     </div>
+                     <input id="bc-image" type="file" accept="image/jpeg,image/png,image/webp" class="mt-4 block w-full cursor-pointer rounded-lg border border-[#D8B79F] bg-white p-2 text-xs text-[#542407] file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-[#8B3A0E] file:px-4 file:py-2 file:text-xs file:font-bold file:text-white hover:file:bg-[#71300B] dark:border-[#68452F] dark:bg-[#17120F] dark:text-white">
+                     <p class="mt-2 text-xs font-semibold text-[#71340F] dark:text-[#F3C9A9]">Accepted: JPG, PNG or WebP · Maximum size: 5 MB</p>
+                     ${bcImageName ? '<p class="mt-2 text-xs font-semibold text-[#276749] dark:text-[#86D5A8]">Selected: ' + DW.escapeHtml(bcImageName) + '</p>' : '<p class="mt-2 text-xs text-[#756358] dark:text-[#B9A99E]">No poster selected yet.</p>'}
+                     ${bcImageUrl ? '<button type="button" id="bc-remove-image" class="mt-2 rounded-lg border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-700">Remove uploaded poster</button>' : ''}
+                   </div>
                   <label class="flex items-center gap-2 text-sm font-semibold"><input id="bc-display-only" type="checkbox" ${bcClickAction==='none'?'checked':''}> Do not open website when notification is tapped</label>
                   ${bcClickAction==='open' ? '<div><label class="mb-1 block text-xs font-semibold">Page to open</label><input id="bc-url" value="'+DW.escapeHtml(bcTargetUrl)+'" class="h-10 w-full rounded-xl border px-3 text-sm dark:bg-[#101115]"></div>' : ''}
                   <div><label class="mb-1 block text-xs font-semibold">Schedule date/time (Nigeria / WAT)</label><input id="bc-date" type="datetime-local" value="${DW.escapeHtml(bcSchedule)}" class="h-10 w-full rounded-xl border border-[#E7DCD4] px-3 text-sm dark:border-[#34343A] dark:bg-[#101115] dark:text-white"></div>
