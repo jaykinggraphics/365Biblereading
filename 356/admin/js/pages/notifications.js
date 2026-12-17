@@ -350,8 +350,10 @@ create policy "Admins can manage push subscriptions"
       }
 
       function pageTargetFieldHtml(id, value, disabled, label) {
-        const current = String(value || '/');
-        return '<div class="space-y-2"><label class="block text-xs font-semibold text-[#23150E] dark:text-[#E5E7EB]">'+label+'</label><select data-page-target-select="'+id+'" '+(disabled?'disabled':'')+' class="h-10 w-full rounded-xl border border-[#E7DCD4] bg-white px-3 text-sm text-[#23150E] focus:border-[#8B3A0E] focus:outline-none dark:border-[#2F333E] dark:bg-[#101115] dark:text-[#F4F5F7]"><option value="">Choose a website page…</option>'+SITE_NOTIFICATION_PAGES.map(p=>'<option value="'+p.url+'" '+(current===p.url?'selected':'')+'>'+p.label+' — '+p.url+'</option>').join('')+'<option value="__custom__" '+(!SITE_NOTIFICATION_PAGES.some(p=>p.url===current)?'selected':'')+'>Custom page / URL</option></select><input type="text" id="'+id+'" data-page-target-input="'+id+'" value="'+DW.escapeHtml(current)+'" placeholder="/pages/day.html or https://example.com" '+(disabled?'disabled':'')+' class="h-10 w-full rounded-xl border border-[#E7DCD4] bg-white px-3.5 text-sm text-[#23150E] focus:border-[#8B3A0E] focus:outline-none dark:border-[#2F333E] dark:bg-[#101115] dark:text-[#F4F5F7]"><p class="text-[11px] text-[#756358] dark:text-[#9CA3AF]">Choose a page from the list or type any custom website path or full URL.</p></div>';
+        const current = String(value || '');
+        const isCustom = current === '__custom__' || (!!current && !SITE_NOTIFICATION_PAGES.some(p => p.url === current));
+        const inputValue = current === '__custom__' ? '' : current;
+        return '<div class="space-y-2"><label class="block text-xs font-semibold text-[#23150E] dark:text-[#E5E7EB]">'+label+'</label><select data-page-target-select="'+id+'" '+(disabled?'disabled':'')+' class="h-10 w-full rounded-xl border border-[#E7DCD4] bg-white px-3 text-sm text-[#23150E] focus:border-[#8B3A0E] focus:outline-none dark:border-[#2F333E] dark:bg-[#101115] dark:text-[#F4F5F7]"><option value="" '+(!current?'selected':'')+'>Choose a website page…</option>'+SITE_NOTIFICATION_PAGES.map(p=>'<option value="'+p.url+'" '+(current===p.url?'selected':'')+'>'+p.label+' — '+p.url+'</option>').join('')+'<option value="__custom__" '+(isCustom?'selected':'')+'>Custom page / URL</option></select>'+(isCustom?'<input type="text" id="'+id+'" data-page-target-input="'+id+'" value="'+DW.escapeHtml(inputValue)+'" placeholder="/pages/day.html or https://example.com" '+(disabled?'disabled':'')+' class="h-10 w-full rounded-xl border border-[#E7DCD4] bg-white px-3.5 text-sm text-[#23150E] focus:border-[#8B3A0E] focus:outline-none dark:border-[#2F333E] dark:bg-[#101115] dark:text-[#F4F5F7]"><p class="text-[11px] text-[#756358] dark:text-[#9CA3AF]">Enter a custom website path or full URL.</p>':'')+'</div>';
       }
 
       function render() {
@@ -574,7 +576,7 @@ create policy "Admins can manage push subscriptions"
         const bcUrl=document.getElementById('bc-url');
         if(bcUrl) bcUrl.addEventListener('input',()=>{bcTargetUrl=bcUrl.value;});
         const bcPageSelect=container.querySelector('[data-page-target-select="bc-url"]');
-        if(bcPageSelect) bcPageSelect.addEventListener('change',()=>{if(bcPageSelect.value && bcPageSelect.value!=='__custom__'){bcTargetUrl=bcPageSelect.value;render();}else{bcUrl&&bcUrl.focus();}});
+        if(bcPageSelect) bcPageSelect.addEventListener('change',()=>{if(bcPageSelect.value && bcPageSelect.value!=='__custom__'){bcTargetUrl=bcPageSelect.value;render();}else if(bcPageSelect.value==='__custom__'){bcTargetUrl='__custom__';render();const customInput=document.getElementById('bc-url');if(customInput)customInput.focus();}else{bcTargetUrl='';render();}});
 
         const bcFile=document.getElementById('bc-image');
         if(bcFile) bcFile.addEventListener('change',()=>uploadBroadcastImage(bcFile.files&&bcFile.files[0]));
@@ -620,7 +622,15 @@ create policy "Admins can manage push subscriptions"
           if (sendPageSelect.value && sendPageSelect.value !== '__custom__') {
             sendUrl = sendPageSelect.value;
             render();
-          } else if (urlInput) urlInput.focus();
+          } else if (sendPageSelect.value === '__custom__') {
+            sendUrl = '__custom__';
+            render();
+            const customInput = document.getElementById('dw-push-url');
+            if (customInput) customInput.focus();
+          } else {
+            sendUrl = '';
+            render();
+          }
         });
         if (vapidInput) vapidInput.addEventListener('input', function () { vapidPublicKey = vapidInput.value; });
 
