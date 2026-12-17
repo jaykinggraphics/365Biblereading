@@ -163,6 +163,121 @@ async function authenticateUser(identifier, password, sb) {
   return sessionData.session;
 }
 
+
+const TEST_ACCESS_EMAIL = 'joshuaiyanu249@gmail.com';
+const LAUNCH_TIMESTAMP_MS = Date.parse('2027-01-01T00:00:00+01:00');
+const androidBiometric = window.DailyWordAndroid || null;
+let biometricLoginButton = null;
+let biometricEnableButton = null;
+let biometricContinueButton = null;
+let biometricNavigationTimer = null;
+
+function isAuthorisedPrelaunchUser(user) {
+  const email = String(user?.email || '').trim().toLowerCase();
+  return Date.now() >= LAUNCH_TIMESTAMP_MS || email === TEST_ACCESS_EMAIL;
+}
+
+function biometricUiAvailable() {
+  return !!(androidBiometric &&
+    typeof androidBiometric.isBiometricAvailable === 'function' &&
+    androidBiometric.isBiometricAvailable());
+}
+
+function redirectAfterLogin() {
+  const requestedDestination = new URLSearchParams(window.location.search).get('next');
+  const destination = requestedDestination === 'community'
+    ? '../pages/community.html'
+    : '../pages/dashboard.html';
+  window.location.replace(destination);
+}
+
+function initializeBiometricLogin() {
+  if (!biometricUiAvailable()) return;
+  biometricLoginButton = document.getElementById('biometricLoginButton');
+  biometricEnableButton = document.getElementById('enableBiometricButton');
+  biometricContinueButton = document.getElementById('continueAfterLoginButton');
+  if (!biometricLoginButton || !biometricEnableButton) return;
+
+  const enabled = !!androidBiometric.hasBiometricLogin();
+  biometricLoginButton.hidden = !enabled;
+  biometricEnableButton.hidden = true;
+
+  biometricLoginButton.addEventListener('click', () => {
+    biometricLoginButton.disabled = true;
+    biometricLoginButton.textContent = 'Waiting for fingerprint...';
+    if (!androidBiometric.authenticateBiometricLogin()) {
+      biometricLoginButton.disabled = false;
+      biometricLoginButton.textContent = 'Sign in with fingerprint';
+    }
+  });
+
+  biometricEnableButton.addEventListener('click', () => {
+    const modal = document.getElementById('loginSuccessModal');
+    if (!window.__dwPendingBiometricRefreshToken) return;
+    biometricEnableButton.disabled = true;
+    biometricEnableButton.textContent = 'Confirm your fingerprint...';
+    if (!androidBiometric.enableBiometricLogin(window.__dwPendingBiometricRefreshToken)) {
+      biometricEnableButton.disabled = false;
+      biometricEnableButton.textContent = 'Enable fingerprint login';
+    }
+  });
+
+  biometricContinueButton?.addEventListener('click', () => {
+    if (biometricNavigationTimer) clearTimeout(biometricNavigationTimer);
+    redirectAfterLogin();
+  });
+
+  window.addEventListener('dw:android-biometric-enabled', () => {
+    if (biometricEnableButton) {
+      biometricEnableButton.textContent = 'Fingerprint login enabled';
+      biometricEnableButton.disabled = true;
+    }
+    if (biometricLoginButton) biometricLoginButton.hidden = false;
+    if (biometricNavigationTimer) clearTimeout(biometricNavigationTimer);
+    biometricNavigationTimer = window.setTimeout(redirectAfterLogin, 900);
+  });
+
+  window.addEventListener('dw:android-biometric-token', async event => {
+    const token = event.detail?.refreshToken;
+    if (!token) return;
+    try {
+      const sb = await getSupabase();
+      const { data, error } = await sb.auth.refreshSession({ refresh_token: token });
+      if (error) throw error;
+      if (!data.session?.user || !isAuthorisedPrelaunchUser(data.session.user)) {
+        await sb.auth.signOut({ scope: 'local' });
+        androidBiometric.clearBiometricLogin();
+        throw new Error('This account is not authorised to access Daily Word before January 1, 2027.');
+      }
+      androidBiometric.updateBiometricRefreshToken(data.session.refresh_token);
+      const now = String(Date.now());
+      localStorage.setItem(IDLE_KEY, now);
+      localStorage.setItem('dailyword_last_activity_v1', now);
+      redirectAfterLogin();
+    } catch (error) {
+      console.error('Fingerprint login failed:', error);
+      showLoginErrorPopup(error?.message || 'Fingerprint login failed. Please sign in with your password.');
+      if (biometricLoginButton) {
+        biometricLoginButton.disabled = false;
+        biometricLoginButton.textContent = 'Sign in with fingerprint';
+      }
+    }
+  });
+
+  window.addEventListener('dw:android-biometric-error', event => {
+    if (biometricLoginButton) {
+      biometricLoginButton.disabled = false;
+      biometricLoginButton.textContent = 'Sign in with fingerprint';
+    }
+    if (biometricEnableButton) {
+      biometricEnableButton.disabled = false;
+      biometricEnableButton.textContent = 'Enable fingerprint login';
+    }
+    const message = event.detail?.message;
+    if (message && !/cancel/i.test(message)) showMessage(message);
+  });
+}
+
 async function handleLoginSubmit(event) {
   event.preventDefault();
 
@@ -220,10 +335,8 @@ async function handleLoginSubmit(event) {
       throw new Error('Login could not be completed. Please try again.');
     }
 
-    const LAUNCH_TIMESTAMP_MS = Date.parse('2027-01-01T00:00:00+01:00');
-    const TEST_ACCESS_EMAIL = 'joshuaiyanu249@gmail.com';
     const signedInEmail = String(session.user.email || '').trim().toLowerCase();
-    if (Date.now() < LAUNCH_TIMESTAMP_MS && signedInEmail !== TEST_ACCESS_EMAIL) {
+    if (!isAuthorisedPrelaunchUser(session.user)) {
       try {
         await sb.auth.signOut({ scope: 'local' });
       } catch (_) {}
@@ -333,6 +446,7 @@ function initializeLogin() {
   }
 
   initializeLoginTheme();
+  initializeBiometricLogin();
   initializePasswordToggle();
   initializeCaptcha();
 
