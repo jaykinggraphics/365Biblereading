@@ -440,7 +440,7 @@ create policy "Admins can manage push subscriptions"
                   Supabase Web Push Setup
                 </h3>
                 <p class="mt-1 text-xs text-[#756358] dark:text-[#9CA3AF]">
-                  Powered by your Supabase project (Postgres + Edge Function <code class="font-mono">send-push</code> + optional <code class="font-mono">pg_cron</code> daily schedule).
+                  Powered by your Supabase project (Postgres + Edge Function <code class="font-mono">broadcast-push</code> + optional <code class="font-mono">pg_cron</code> daily schedule).
                 </p>
               </div>
 
