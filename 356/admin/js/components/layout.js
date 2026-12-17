@@ -10,7 +10,6 @@
 
   const INSIGHT_ITEMS = [
     { id: 'activity', label: 'Reading & attendance', icon: 'activity' },
-    { id: 'notifications', label: 'Push Notifications', icon: 'bell' },
   ];
 
   const PAGE_TITLES = {
@@ -29,7 +28,8 @@
     community: 'Community Reflections',
     activity: 'Reading & Attendance',
     engagement: 'Verse Engagement',
-    notifications: 'Push Notifications',
+    notifications: 'Send Push Notification',
+    'broadcast-notifications': 'Broadcast Notification',
     'admin-settings': 'Administrator Settings',
   };
 
@@ -49,7 +49,8 @@
     { id: 'community', label: 'Community Reflections', keywords: 'public private posts' },
     { id: 'activity', label: 'Reading & Attendance', keywords: 'progress counts totals' },
     { id: 'engagement', label: 'Verse Engagement', keywords: 'likes shares comments' },
-    { id: 'notifications', label: 'Push Notifications', keywords: 'push alerts verse of the day broadcast bell mobile' },
+    { id: 'notifications', label: 'Send Push Notification', keywords: 'push alerts verse of the day regular push bell mobile' },
+    { id: 'broadcast-notifications', label: 'Broadcast Notification', keywords: 'announcement poster image scheduled display only' },
     { id: 'admin-settings', label: 'Admin Settings', keywords: 'account sign out theme' },
   ];
 
@@ -61,6 +62,7 @@
       const quizMenuOpen = opts.quizMenuOpen;
       const membersMenuOpen = opts.membersMenuOpen;
       const heroImageMenuOpen = opts.heroImageMenuOpen;
+      const notificationMenuOpen = opts.notificationMenuOpen;
       const isStudySection =
         activePage === 'studies' ||
         activePage === 'prepared-studies' ||
@@ -371,6 +373,17 @@
             <div class="space-y-1">
               ${renderSectionHeader('Insights')}
               ${INSIGHT_ITEMS.map(renderNavButton).join('')}
+              <div>
+                <button type="button" id="dw-notification-menu-toggle" aria-expanded="${notificationMenuOpen ? 'true' : 'false'}"
+                  class="group relative flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] font-medium transition-colors lg:px-3.5 lg:py-2.5 lg:text-sm ${(activePage === 'notifications' || activePage === 'broadcast-notifications') ? 'bg-[#FAF3EE] text-[#8B3A0E] dark:bg-[#EA6A2C]/15 dark:text-[#FB923C]' : 'text-[#6A5A50] hover:bg-[#FAF6F3] hover:text-[#23150E] dark:text-[#9CA3AF] dark:hover:bg-[#1B1D24] dark:hover:text-[#F4F5F7]'}">
+                  <span class="flex min-w-0 items-center gap-2.5 lg:gap-3">${DW.icon('bell', 'h-4 w-4 shrink-0 lg:h-[18px] lg:w-[18px]')}<span class="truncate whitespace-nowrap">Send Notification</span></span>
+                  ${DW.icon('chevron-down', `h-3.5 w-3.5 shrink-0 transition-transform duration-150 lg:h-4 lg:w-4 ${notificationMenuOpen ? 'rotate-180' : ''}`)}
+                </button>
+                ${notificationMenuOpen ? `<div class="mt-1 space-y-0.5 pl-4 pr-1 lg:pl-6">
+                  <button type="button" data-nav-page="notifications" class="dw-nav-btn flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-medium">${DW.icon('send', 'h-3.5 w-3.5 shrink-0')}<span>Send Push Notification</span></button>
+                  <button type="button" data-nav-page="broadcast-notifications" class="dw-nav-btn flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-medium">${DW.icon('megaphone', 'h-3.5 w-3.5 shrink-0')}<span>Broadcast Notification</span></button>
+                </div>` : ''}
+              </div>
             </div>
           </nav>
 
