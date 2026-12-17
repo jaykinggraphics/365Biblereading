@@ -4,7 +4,8 @@
   "webDir": "android-web",
   "bundledWebRuntime": false,
   "server": {
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "url": "https://365biblereading.pages.dev"
   },
   "android": {
     "backgroundColor": "#faf6ee",
@@ -14,7 +15,11 @@
   },
   "plugins": {
     "PushNotifications": {
-      "presentationOptions": ["badge", "sound", "alert"]
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
     }
   }
 }
