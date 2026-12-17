@@ -1,0 +1,74 @@
+import { Capacitor } from '@capacitor/core';
+import { PushNotifications } from '@capacitor/push-notifications';
+
+if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
+  let listenersReady = false;
+  let pendingResolve = null;
+  let pendingReject = null;
+
+  async function ensureListeners() {
+    if (listenersReady) return;
+    listenersReady = true;
+    await PushNotifications.addListener('registration', (token) => {
+      const value = String(token && token.value || '');
+      if (value) {
+        try { localStorage.setItem('dw-android-fcm-token-v1', value); } catch (_) {}
+        window.dispatchEvent(new CustomEvent('dw:android-fcm-token', { detail: { token: value } }));
+        if (pendingResolve) {
+          pendingResolve(value);
+          pendingResolve = null;
+          pendingReject = null;
+        }
+      }
+    });
+    await PushNotifications.addListener('registrationError', (error) => {
+      window.dispatchEvent(new CustomEvent('dw:android-fcm-error', { detail: { message: String(error && (error.error || error.message) || 'Firebase registration failed') } }));
+      if (pendingReject) {
+        pendingReject(new Error(String(error && (error.error || error.message) || 'Firebase registration failed')));
+        pendingResolve = null;
+        pendingReject = null;
+      }
+    });
+    await PushNotifications.addListener('pushNotificationReceived', (notification) => {
+      window.dispatchEvent(new CustomEvent('dw:android-push-received', { detail: notification || {} }));
+    });
+    await PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
+      window.dispatchEvent(new CustomEvent('dw:android-push-action', { detail: action || {} }));
+    });
+  }
+
+  window.DWNativePush = {
+    checkPermissions: async function () {
+      await ensureListeners();
+      return PushNotifications.checkPermissions();
+    },
+    register: async function () {
+      await ensureListeners();
+      const permission = await PushNotifications.requestPermissions();
+      if (!permission || permission.receive !== 'granted') {
+        throw new Error('Notification permission was not granted.');
+      }
+      const tokenPromise = new Promise((resolve, reject) => {
+        pendingResolve = resolve;
+        pendingReject = reject;
+        window.setTimeout(() => {
+          if (pendingResolve === resolve) {
+            pendingResolve = null;
+            pendingReject = null;
+            reject(new Error('Timed out while registering this device with Firebase. Please try again.'));
+          }
+        }, 20000);
+      });
+      await PushNotifications.register();
+      return tokenPromise;
+    },
+    unregister: async function () {
+      await ensureListeners();
+      await PushNotifications.unregister();
+    }
+  };
+
+  ensureListeners().catch((error) => {
+    window.dispatchEvent(new CustomEvent('dw:android-fcm-error', { detail: { message: String(error && error.message || error) } }));
+  });
+}
