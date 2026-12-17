@@ -155,7 +155,7 @@
       '',
       '  <p class="dw-launch-caption">remaining to <em>launch</em></p>',
       '  <button class="dw-launch-guide-btn" id="dwLaunchGuideBtn" type="button" aria-haspopup="dialog" aria-controls="dwGuideChoiceModal">',
-      '    <span>Click here to learn how to use the website</span>',
+      '    <span>Click here to know more</span>',
       '    <span class="dw-launch-guide-arrow" aria-hidden="true">&rarr;</span>',
       '  </button>',
       '  <p class="dw-launch-unlocking" id="dwLaunchUnlocking" hidden>Unlocking Daily Word&hellip;</p>',
