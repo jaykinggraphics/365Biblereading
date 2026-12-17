@@ -1,4 +1,4 @@
-/* Private app-only login shortcut for the 365 Daily Word Android app. */
+/* Private app-only login shortcut for the 365 Daily Word Android app homepage. */
 (() => {
   'use strict';
 
@@ -19,8 +19,20 @@
     }
   }
 
+  function isHomePage() {
+    if (!document.body) return false;
+    const page = document.body.getAttribute('data-page');
+    const path = window.location.pathname;
+    return page === 'landing' || path === '/' || path === '/index.html';
+  }
+
   function mountTesterLoginFab() {
-    if (!isAndroidApp() || !document.body || document.getElementById(FAB_ID)) return;
+    const existing = document.getElementById(FAB_ID);
+    if (!isHomePage()) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (!isAndroidApp() || !document.body || existing) return;
 
     const link = document.createElement('a');
     link.id = FAB_ID;
@@ -51,7 +63,7 @@
   const retry = window.setInterval(() => {
     checkAndMount();
     attempts += 1;
-    if (document.getElementById(FAB_ID) || attempts >= 20) {
+    if ((!isHomePage() && attempts >= 1) || document.getElementById(FAB_ID) || attempts >= 20) {
       window.clearInterval(retry);
     }
   }, 250);
