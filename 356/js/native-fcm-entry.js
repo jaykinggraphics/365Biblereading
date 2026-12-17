@@ -71,7 +71,16 @@ if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
     }
   };
 
-  ensureListeners().catch((error) => {
+  ensureListeners().then(async () => {
+    try {
+      const permission = await PushNotifications.checkPermissions();
+      if (permission && permission.receive === 'granted') {
+        await PushNotifications.register();
+      }
+    } catch (error) {
+      window.dispatchEvent(new CustomEvent('dw:android-fcm-error', { detail: { message: String(error && error.message || error) } }));
+    }
+  }).catch((error) => {
     window.dispatchEvent(new CustomEvent('dw:android-fcm-error', { detail: { message: String(error && error.message || error) } }));
   });
 }
