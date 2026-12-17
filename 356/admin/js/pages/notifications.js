@@ -156,15 +156,20 @@ create policy "Admins can manage push subscriptions"
         document.getElementById('dw-subscribers-close').addEventListener('click', close);
         modal.addEventListener('click', e => { if (e.target === modal) close(); });
         const list = document.getElementById('dw-subscribers-list');
-        const { data, error } = await DW.sb.from('daily_word_push_subscriptions').select('id,user_email,user_id,created_at,user_agent').eq('enabled', true).order('created_at', { ascending: false });
+        const [webRes, fcmRes] = await Promise.all([
+          DW.sb.from('daily_word_push_subscriptions').select('id,user_email,user_id,created_at,user_agent').eq('enabled', true).order('created_at', { ascending: false }),
+          DW.sb.from('daily_word_fcm_tokens').select('id,user_email,user_id,created_at,user_agent').eq('enabled', true).order('created_at', { ascending: false })
+        ]);
         if (!modal.isConnected) return;
-        if (error) { list.innerHTML = '<p class="py-8 text-center text-sm text-red-600">Could not load subscribers. Check admin access and try again.</p>'; return; }
-        if (!data || !data.length) { list.innerHTML = '<p class="py-8 text-center text-sm text-[#756358]">No active subscribers yet.</p>'; return; }
+        if (webRes.error) { list.innerHTML = '<p class="py-8 text-center text-sm text-red-600">Could not load subscribers. Check admin access and try again.</p>'; return; }
+        const data = (webRes.data || []).map(row => Object.assign({ push_type: 'Web Push' }, row))
+          .concat(!fcmRes.error ? (fcmRes.data || []).map(row => Object.assign({ push_type: 'Android app' }, row)) : []);
+        if (!data.length) { list.innerHTML = '<p class="py-8 text-center text-sm text-[#756358]">No active subscribers yet.</p>'; return; }
         list.innerHTML = data.map(row => {
           const email = row.user_email ? DW.escapeHtml(row.user_email) : (row.user_id ? 'Registered account' : 'Guest / visitor');
           const device = row.user_agent ? DW.escapeHtml(row.user_agent.length > 105 ? row.user_agent.slice(0, 102) + '…' : row.user_agent) : 'Device details unavailable';
           const date = row.created_at ? new Date(row.created_at).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Lagos' }) + ' WAT' : 'Date unavailable';
-          return '<article class="rounded-xl border border-[#EAE0D8] bg-[#FFFCF9] p-3 dark:border-[#34343A] dark:bg-[#202127]"><div class="text-sm font-semibold text-[#542407] dark:text-white">' + email + '</div><p class="mt-1 text-xs text-[#756358]">' + date + '</p><p class="mt-1 break-words text-[11px] text-[#8B7A70]">' + device + '</p></article>';
+          return '<article class="rounded-xl border border-[#EAE0D8] bg-[#FFFCF9] p-3 dark:border-[#34343A] dark:bg-[#202127]"><div class="flex items-center justify-between gap-2"><div class="text-sm font-semibold text-[#542407] dark:text-white">' + email + '</div><span class="rounded-full bg-[#F3E8DF] px-2 py-1 text-[10px] font-bold text-[#71340F]">' + row.push_type + '</span></div><p class="mt-1 text-xs text-[#756358]">' + date + '</p><p class="mt-1 break-words text-[11px] text-[#8B7A70]">' + device + '</p></article>';
         }).join('');
       }
       async function loadState() {
