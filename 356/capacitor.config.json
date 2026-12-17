@@ -1,0 +1,15 @@
+{
+  "appId": "com.dailyword365.app",
+  "appName": "Daily Word",
+  "webDir": "android-web",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#faf6ee",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

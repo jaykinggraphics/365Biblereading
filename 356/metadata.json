@@ -1,0 +1,6 @@
+{
+  "name": "Daily Word Administration",
+  "description": "Administration dashboard for the Daily Word 2027 Bible reading plan, daily studies, quizzes, members, and engagement.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

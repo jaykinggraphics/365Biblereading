@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="/js/route-persist.js?v=20261216-rp-2"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#542407">
+  <title>How to Use Daily Word — 365 Bible Reading</title>
+  <meta name="description" content="Slide through visual walkthrough cards to learn how Daily Word works.">
+  <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="icon" href="assets/Logo%20Extension.png">
+  <script>
+    (function () {
+      var t = 'light';
+      try {
+        t = localStorage.getItem('dw-theme') === 'dark' ? 'dark' : 'light';
+      } catch (_) {}
+      var r = document.documentElement;
+      r.dataset.theme = t;
+      r.style.colorScheme = t;
+    })();
+  </script>
+  <style>
+    html[data-theme="dark"], html[data-theme="dark"] body {
+      color-scheme: dark;
+      background: #140b07;
+      color: #fff5e8;
+    }
+    html[data-theme="light"], html[data-theme="light"] body {
+      color-scheme: light;
+      background: #faf6ee;
+      color: #26170f;
+    }
+    html[data-theme="dark"] [data-theme-logo="light"],
+    html:not([data-theme="dark"]) [data-theme-logo="dark"] {
+      display: none !important;
+    }
+  </style>
+  <link rel="preload" as="image" href="assets/logo1.png">
+  <link rel="preload" as="image" href="assets/logo2.png">
+  <link rel="preconnect" href="https://rziqsnbvitjjhxqofvrb.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=ranade@100,300,400,500,700&f[]=lora@400,500,600,700&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=ranade@100,300,400,500,700&f[]=lora@400,500,600,700&display=swap"></noscript>
+  <link rel="stylesheet" href="css/guide.css?v=20261216-guide-2">
+</head>
+<body data-page="guide">
+  <header class="guide-topbar">
+    <a class="guide-brand" href="index.html" aria-label="Back to Daily Word">
+      <img data-theme-logo="light" src="assets/logo2.png" alt="365 Bible Reading" decoding="sync">
+      <img data-theme-logo="dark" src="assets/logo1.png" alt="365 Bible Reading" decoding="sync">
+    </a>
+
+    <div class="guide-topbar-actions">
+      <button class="guide-theme-toggle" id="guideThemeToggle" type="button" aria-label="Switch colour theme">
+        <span class="sun" aria-hidden="true">☼</span>
+        <span class="moon" aria-hidden="true">☾</span>
+      </button>
+      <a class="guide-back-btn" id="guideBackLink" href="index.html">
+        <span aria-hidden="true">&larr;</span>
+        <span id="guideBackLabel">Back</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="guide-main">
+    <section class="guide-intro">
+      <h1>How Daily Word Works</h1>
+      <p id="guideIntroDesc">Watch the step-by-step video tutorial or swipe through the visual walkthrough slides below.</p>
+
+      <div class="guide-mode-tabs" role="tablist" aria-label="Walkthrough mode">
+        <button
+          type="button"
+          class="guide-mode-tab"
+          id="guideTabVideos"
+          data-guide-tab="videos"
+          role="tab"
+          aria-selected="false"
+          aria-controls="guideVideoSection"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+          <span>Video Tutorial</span>
+        </button>
+        <button
+          type="button"
+          class="guide-mode-tab is-active"
+          id="guideTabSlides"
+          data-guide-tab="slides"
+          role="tab"
+          aria-selected="true"
+          aria-controls="guideCarouselShell"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"></rect><path d="M8 21h8"></path></svg>
+          <span>Carousel Slides</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="guide-video-shell" id="guideVideoSection" role="tabpanel" aria-labelledby="guideTabVideos" hidden>
+      <div class="guide-loading" id="guideVideoLoadingState" role="status">
+        <div class="guide-spinner" aria-hidden="true"></div>
+        <p>Loading tutorial videos&hellip;</p>
+      </div>
+
+      <div class="guide-empty" id="guideVideoEmptyState" hidden>
+        <div class="guide-empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+        </div>
+        <h2>Video tutorials coming soon</h2>
+        <p>The motion video walkthrough clips are currently being prepared. You can check the carousel slides or return shortly.</p>
+        <div class="guide-empty-actions">
+          <button type="button" class="guide-primary-btn" id="guideSwitchToSlidesBtn">View Carousel Slides</button>
+          <a class="guide-secondary-btn" id="guideVideoEmptyBackBtn" href="index.html">Return to Countdown</a>
+        </div>
+      </div>
+
+      <div class="guide-video-wrap" id="guideVideoWrap" hidden>
+        <div class="guide-meta-bar">
+          <span class="guide-step-counter" id="guideVideoCounter">Part 1 of 1</span>
+          <label class="guide-autoplay-toggle" for="guideVideoAutoAdvance">
+            <input type="checkbox" id="guideVideoAutoAdvance" checked>
+            <span>Auto-play next part</span>
+          </label>
+        </div>
+
+        <div class="guide-video-stage">
+          <video id="guideVideoPlayer" controls playsinline preload="metadata"></video>
+        </div>
+
+        <div class="guide-video-bar">
+          <div class="guide-video-caption" id="guideVideoCaption">
+            <h2 id="guideVideoTitle">Part 1</h2>
+            <p id="guideVideoDesc" hidden></p>
+          </div>
+          <div class="guide-video-nav">
+            <button type="button" class="guide-part-btn" id="guideVideoPrevBtn">
+              <span aria-hidden="true">&larr;</span>
+              <span>Previous Part</span>
+            </button>
+            <button type="button" class="guide-part-btn" id="guideVideoNextBtn">
+              <span>Next Part</span>
+              <span aria-hidden="true">&rarr;</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="guide-playlist-section" id="guideVideoPlaylistWrap">
+          <div class="guide-playlist-head">
+            <h3>Tutorial Parts</h3>
+            <span class="guide-playlist-total" id="guideVideoTotalLabel"></span>
+          </div>
+          <div class="guide-video-playlist" id="guideVideoPlaylist" role="list" aria-label="Tutorial video parts"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide-carousel-shell" id="guideCarouselShell" role="tabpanel" aria-labelledby="guideTabSlides" aria-label="Website walkthrough carousel">
+      <div class="guide-loading" id="guideLoadingState" role="status">
+        <div class="guide-spinner" aria-hidden="true"></div>
+        <p>Loading walkthrough slides&hellip;</p>
+      </div>
+
+      <div class="guide-empty" id="guideEmptyState" hidden>
+        <div class="guide-empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 5.5A3.5 3.5 0 0 1 5.5 2H12v19H5.5A3.5 3.5 0 0 0 2 24z"></path>
+            <path d="M22 5.5A3.5 3.5 0 0 0 18.5 2H12v19h6.5a3.5 3.5 0 0 1 3.5 2z"></path>
+          </svg>
+        </div>
+        <h2>Walkthrough slides coming soon</h2>
+        <p>Visual guide slides are currently being prepared. Check back shortly to preview how Daily Word works.</p>
+        <a class="guide-primary-btn" id="guideEmptyBackBtn" href="index.html">Return to Countdown</a>
+      </div>
+
+      <div class="guide-stage-wrap" id="guideStageWrap" hidden>
+        <div class="guide-meta-bar">
+          <span class="guide-step-counter" id="guideStepCounter">Slide 1 of 1</span>
+          <span class="guide-swipe-hint">Swipe or use arrows to browse</span>
+        </div>
+
+        <div class="guide-viewport" id="guideViewport" tabindex="0" aria-roledescription="carousel" aria-label="Walkthrough slides">
+          <div class="guide-track" id="guideTrack"></div>
+
+          <button type="button" class="guide-nav-arrow guide-nav-arrow--prev" id="guidePrevBtn" aria-label="Previous slide">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <button type="button" class="guide-nav-arrow guide-nav-arrow--next" id="guideNextBtn" aria-label="Next slide">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        </div>
+
+        <div class="guide-slide-caption" id="guideSlideCaption" hidden>
+          <h2 id="guideSlideTitle"></h2>
+          <p id="guideSlideDesc"></p>
+        </div>
+
+        <div class="guide-dots" id="guideDots" role="tablist" aria-label="Slide selector"></div>
+        <div class="guide-thumbs" id="guideThumbs" aria-label="Slide thumbnails"></div>
+      </div>
+    </section>
+  </main>
+
+  <script defer src="js/guide.js?v=20261216-guide-2"></script>
+</body>
+</html>
