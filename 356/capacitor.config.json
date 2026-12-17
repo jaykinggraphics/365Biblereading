@@ -1,10 +1,11 @@
 {
   "appId": "com.dailyword365.app",
-  "appName": "Daily Word",
+  "appName": "365 Daily Word",
   "webDir": "android-web",
   "bundledWebRuntime": false,
   "server": {
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "url": "https://365biblereading.pages.dev"
   },
   "android": {
     "backgroundColor": "#faf6ee",
