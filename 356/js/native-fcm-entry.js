@@ -30,7 +30,21 @@ if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
       }
     });
     await PushNotifications.addListener('pushNotificationReceived', (notification) => {
-      window.dispatchEvent(new CustomEvent('dw:android-push-received', { detail: notification || {} }));
+      const received = notification || {};
+      // Capacitor does not automatically place foreground FCM messages in the
+      // Android notification shade, so create one with a fresh native ID.
+      try {
+        if (window.DailyWordAndroid &&
+            typeof window.DailyWordAndroid.showForegroundPushNotification === 'function') {
+          window.DailyWordAndroid.showForegroundPushNotification(
+            String(received.title || '365 Daily Word'),
+            String(received.body || '')
+          );
+        }
+      } catch (error) {
+        console.warn('[Daily Word] Could not display foreground push notification:', error);
+      }
+      window.dispatchEvent(new CustomEvent('dw:android-push-received', { detail: received }));
     });
     await PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
       window.dispatchEvent(new CustomEvent('dw:android-push-action', { detail: action || {} }));
