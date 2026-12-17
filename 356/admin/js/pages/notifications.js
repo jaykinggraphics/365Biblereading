@@ -92,8 +92,8 @@ create policy "Admins can manage push subscriptions"
       const MESSAGE_EMOJIS = ['😀','😃','😄','😁','😊','😍','🥰','😘','😇','🤗','😂','🤣','😉','😎','🥳','🤩','🙏','🙌','👏','💪','❤️','🧡','💛','💚','💙','💜','🤍','💕','💖','💯','✨','🌟','⭐','🔥','🎉','🎊','🎁','🎄','🎅','❄️','☃️','🌹','🌷','🌸','🌺','🌻','🌞','🌈','🕊️','🕯️','📖','📚','✝️','⛪','🛐','☀️','🌿','🍀','💐','💝','💫','✅','👍','👑','🫶','🤲','💌','🎶','🕊️'];
       function emojiPickerHtml(target) {
         const open = emojiPickerOpenFor === target;
-        return '<div class="relative mt-2"><button type="button" data-emoji-toggle="' + target + '" aria-expanded="' + open + '" class="inline-flex items-center gap-2 rounded-lg border border-[#D9B99F] bg-[#FFF8F1] px-3 py-1.5 text-xs font-semibold text-[#71340F] transition-colors hover:bg-[#F5E8DF] dark:border-[#68452F] dark:bg-[#24170F] dark:text-[#F6A477] dark:hover:bg-[#38261D]">😊 Add emoji</button>' +
-          (open ? '<div class="absolute left-0 top-full z-50 mt-2 w-[min(320px,85vw)] rounded-xl border border-[#E7DCD4] bg-white p-3 shadow-xl dark:border-[#34343A] dark:bg-[#202127]"><div class="mb-2 flex items-center justify-between"><span class="text-xs font-bold text-[#542407] dark:text-white">Choose an emoji</span><button type="button" data-emoji-close class="rounded px-2 py-1 text-xs text-[#756358] hover:bg-[#F5E8DF]">Close</button></div><div class="grid grid-cols-8 gap-1">' + MESSAGE_EMOJIS.map(e => '<button type="button" data-emoji-insert="' + e + '" data-emoji-target="' + target + '" class="flex h-9 items-center justify-center rounded-lg text-xl transition-colors hover:bg-[#F5E8DF] focus:bg-[#F5E8DF] dark:hover:bg-[#38261D]" aria-label="Insert ' + e + '">' + e + '</button>').join('') + '</div></div>' : '') + '</div>';
+        return '<div class="relative mt-2" data-emoji-picker-root="' + target + '"><button type="button" data-emoji-toggle="' + target + '" aria-expanded="' + open + '" class="inline-flex items-center gap-2 rounded-lg border border-[#D9B99F] bg-[#FFF8F1] px-3 py-1.5 text-xs font-semibold text-[#71340F] transition-colors hover:bg-[#F5E8DF] dark:border-[#68452F] dark:bg-[#24170F] dark:text-[#F6A477] dark:hover:bg-[#38261D]">😊 Add emoji</button>' +
+          (open ? '<div data-emoji-panel class="absolute left-0 top-full z-50 mt-2 w-[min(320px,85vw)] rounded-xl border border-[#E7DCD4] bg-white p-3 shadow-xl dark:border-[#34343A] dark:bg-[#202127]"><div class="mb-2 flex items-center justify-between"><span class="text-xs font-bold text-[#542407] dark:text-white">Choose an emoji</span><button type="button" data-emoji-close class="rounded px-2 py-1 text-xs text-[#756358] hover:bg-[#F5E8DF]">Close</button></div><div class="grid grid-cols-8 gap-1">' + MESSAGE_EMOJIS.map(e => '<button type="button" data-emoji-insert="' + e + '" data-emoji-target="' + target + '" class="flex h-9 items-center justify-center rounded-lg text-xl transition-colors hover:bg-[#F5E8DF] focus:bg-[#F5E8DF] dark:hover:bg-[#38261D]" aria-label="Insert ' + e + '">' + e + '</button>').join('') + '</div></div>' : '') + '</div>';
       }
       function insertMessageEmoji(target, emoji) {
         const field = document.getElementById(target);
@@ -103,10 +103,27 @@ create policy "Admins can manage push subscriptions"
         const value = field.value.slice(0, start) + emoji + field.value.slice(end);
         if (target === 'bc-body') bcBody = value; else sendBody = value;
         const cursor = start + emoji.length;
-        emojiPickerOpenFor = '';
+        emojiPickerOpenFor = target;
         render();
         const updated = document.getElementById(target);
-        if (updated) { updated.focus(); updated.setSelectionRange(cursor, cursor); }
+        if (updated) updated.setSelectionRange(cursor, cursor);
+      }
+
+      function closeEmojiPickerFromOutside(event) {
+        const activeTarget = emojiPickerOpenFor;
+        if (!activeTarget) return;
+        const clickedRoot = event.target && event.target.closest
+          ? event.target.closest('[data-emoji-picker-root]')
+          : null;
+        if (clickedRoot && clickedRoot.getAttribute('data-emoji-picker-root') === activeTarget) return;
+        emojiPickerOpenFor = '';
+        container.querySelectorAll('[data-emoji-picker-root]').forEach(function (root) {
+          if (root.getAttribute('data-emoji-picker-root') !== activeTarget) return;
+          const panel = root.querySelector('[data-emoji-panel]');
+          if (panel) panel.remove();
+          const toggle = root.querySelector('[data-emoji-toggle]');
+          if (toggle) toggle.setAttribute('aria-expanded', 'false');
+        });
       }
 
       async function openSubscribersModal() {
@@ -630,12 +647,14 @@ create policy "Admins can manage push subscriptions"
         }
       }
 
+      document.addEventListener('pointerdown', closeEmojiPickerFromOutside);
       loadBroadcasts().then(function () { if (alive) render(); });
       loadState();
 
       return {
         unmount: function () {
           alive = false;
+          document.removeEventListener('pointerdown', closeEmojiPickerFromOutside);
         },
       };
     },
