@@ -81,7 +81,9 @@ async function expireSession() {
   try {
 
     if (activeSupabase) {
-      await activeSupabase.auth.signOut();
+      await activeSupabase.auth.signOut(
+        window.DailyWordAndroid ? { scope: 'local' } : undefined
+      );
     }
 
   } catch (error) {
@@ -238,7 +240,9 @@ export async function performLogout(url) {
 
     const sb = await getSupabase();
 
-    const { error } = await sb.auth.signOut();
+    const { error } = await sb.auth.signOut(
+      window.DailyWordAndroid ? { scope: 'local' } : undefined
+    );
 
     if (error) {
       throw error;
