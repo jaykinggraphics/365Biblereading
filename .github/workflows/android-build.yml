@@ -1,0 +1,62 @@
+name: Build 365 Daily Word Android APK
+
+on:
+  push:
+    branches:
+      - android-app
+    paths:
+      - "356/**"
+      - ".github/workflows/android-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install website and Capacitor dependencies
+        working-directory: 356
+        run: npm install --no-audit --no-fund
+
+      - name: Prepare website files for the Android app
+        working-directory: 356
+        run: npm run android:prepare
+
+      - name: Synchronize Capacitor Android project
+        working-directory: 356
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: 356/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: 365-daily-word-debug-apk
+          path: 356/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
