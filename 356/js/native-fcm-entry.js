@@ -31,6 +31,23 @@ if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
     });
     await PushNotifications.addListener('pushNotificationReceived', (notification) => {
       const received = notification || {};
+      // Capacitor does not automatically post foreground pushes to Android's
+      // notification shade. Explicitly ask the native bridge to post each one.
+      // MainActivity assigns a fresh notification ID for every received push.
+      try {
+        const bridge = window.DailyWordAndroid;
+        if (bridge && typeof bridge.showForegroundPushNotification === 'function') {
+          const title = String(received.title || received.data?.title || '365 Daily Word');
+          const body = String(received.body || received.data?.body || '');
+          bridge.showForegroundPushNotification(title, body);
+        }
+      } catch (error) {
+        window.dispatchEvent(new CustomEvent('dw:android-fcm-error', {
+          detail: { message: String(error && error.message || error) }
+        }));
+      }
+      // Keep the event for existing non-visual app integrations; do not render
+      // an in-app notification card or popup here.
       window.dispatchEvent(new CustomEvent('dw:android-push-received', { detail: received }));
     });
     await PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
