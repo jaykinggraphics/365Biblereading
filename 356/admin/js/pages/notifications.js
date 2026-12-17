@@ -64,6 +64,7 @@ create policy "Admins can manage push subscriptions"
   DW.Pages.NotificationsPage = {
     mount: function (container, ctx) {
       const broadcastMode = ctx.pageMode === 'broadcast';
+      const setupMode = ctx.pageMode === 'setup';
       let alive = true;
       let loading = true;
       let subscriberCount = null;
@@ -291,7 +292,9 @@ create policy "Admins can manage push subscriptions"
         if (!alive) return;
         const busy = sending || savingVapid;
 
-        container.innerHTML = broadcastMode ? '' : `
+        const setupSectionHtml = ``;
+        const setupHtml = `<div class="max-w-4xl space-y-5">${setupSectionHtml}</div>`;
+        container.innerHTML = broadcastMode ? '' : setupMode ? setupHtml : `
           <div class="max-w-4xl space-y-5">
             <section class="rounded-2xl border border-[#EAE0D8] bg-white p-5 dark:border-[#262932] dark:bg-[#16181D] sm:p-6">
               <div class="flex flex-wrap items-start justify-between gap-3 border-b border-[#F1E7DF] pb-4 dark:border-[#23262F]">
@@ -579,6 +582,12 @@ create policy "Admins can manage push subscriptions"
   DW.Pages.BroadcastNotificationsPage = {
     mount: function (container, ctx) {
       return DW.Pages.NotificationsPage.mount(container, Object.assign({}, ctx, { pageMode: 'broadcast' }));
+    },
+  };
+
+  DW.Pages.SupabaseSetupPage = {
+    mount: function (container, ctx) {
+      return DW.Pages.NotificationsPage.mount(container, Object.assign({}, ctx, { pageMode: 'setup' }));
     },
   };
 })(window);
