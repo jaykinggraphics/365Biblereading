@@ -220,9 +220,6 @@ public class MainActivity extends BridgeActivity {
         )
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-            .setUserAuthenticationRequired(true)
-            .setUserAuthenticationValidityDurationSeconds(30)
-            .setInvalidatedByBiometricEnrollment(true)
             .build();
         generator.init(spec);
         return generator.generateKey();
