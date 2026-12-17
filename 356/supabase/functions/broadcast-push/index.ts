@@ -115,6 +115,8 @@ async function sendFcmMessage(token: string, payload: Record<string, unknown>, a
             priority: "HIGH",
             notification: {
               channel_id: "daily_word_updates",
+              // A unique tag prevents Android from replacing an earlier notification.
+              tag: "daily-word-" + crypto.randomUUID(),
               sound: "default",
               ...(payload.image ? { image: String(payload.image) } : {}),
             },
