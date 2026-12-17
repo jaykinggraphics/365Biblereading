@@ -88,6 +88,26 @@ create policy "Admins can manage push subscriptions"
       let bcTab = 'compose';
       let bcBusy = false;
 
+      async function openSubscribersModal() {
+        const existing = document.getElementById('dw-subscribers-modal');
+        if (existing) existing.remove();
+        container.insertAdjacentHTML('beforeend', '<div id="dw-subscribers-modal" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 p-3 backdrop-blur-sm" role="dialog" aria-modal="true"><div class="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#E7DCD4] bg-white shadow-2xl dark:border-[#34343A] dark:bg-[#17191F]"><div class="flex items-center justify-between border-b border-[#F1E7DF] px-5 py-4 dark:border-[#2A2D35]"><div><h2 class="text-base font-bold text-[#542407] dark:text-white">Subscribed Devices</h2><p class="mt-1 text-xs text-[#756358] dark:text-[#A9AAB1]">People and devices currently enabled to receive push notifications.</p></div><button type="button" id="dw-subscribers-close" class="h-9 w-9 rounded-lg hover:bg-[#F5EAE2]" aria-label="Close subscribers list">×</button></div><div id="dw-subscribers-list" class="min-h-28 flex-1 space-y-2 overflow-y-auto p-4"><p class="py-8 text-center text-sm text-[#756358]">Loading subscribers…</p></div></div></div>');
+        const modal = document.getElementById('dw-subscribers-modal');
+        const close = () => modal && modal.remove();
+        document.getElementById('dw-subscribers-close').addEventListener('click', close);
+        modal.addEventListener('click', e => { if (e.target === modal) close(); });
+        const list = document.getElementById('dw-subscribers-list');
+        const { data, error } = await DW.sb.from('daily_word_push_subscriptions').select('id,user_email,user_id,created_at,user_agent').eq('enabled', true).order('created_at', { ascending: false });
+        if (!modal.isConnected) return;
+        if (error) { list.innerHTML = '<p class="py-8 text-center text-sm text-red-600">Could not load subscribers. Check admin access and try again.</p>'; return; }
+        if (!data || !data.length) { list.innerHTML = '<p class="py-8 text-center text-sm text-[#756358]">No active subscribers yet.</p>'; return; }
+        list.innerHTML = data.map(row => {
+          const email = row.user_email ? DW.escapeHtml(row.user_email) : (row.user_id ? 'Registered account' : 'Guest / visitor');
+          const device = row.user_agent ? DW.escapeHtml(row.user_agent.length > 105 ? row.user_agent.slice(0, 102) + '…' : row.user_agent) : 'Device details unavailable';
+          const date = row.created_at ? new Date(row.created_at).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Lagos' }) + ' WAT' : 'Date unavailable';
+          return '<article class="rounded-xl border border-[#EAE0D8] bg-[#FFFCF9] p-3 dark:border-[#34343A] dark:bg-[#202127]"><div class="text-sm font-semibold text-[#542407] dark:text-white">' + email + '</div><p class="mt-1 text-xs text-[#756358]">' + date + '</p><p class="mt-1 break-words text-[11px] text-[#8B7A70]">' + device + '</p></article>';
+        }).join('');
+      }
       async function loadState() {
         loading = true;
         render();
@@ -364,10 +384,7 @@ create policy "Admins can manage push subscriptions"
                   </p>
                 </div>
                 <div class="flex items-center gap-2">
-                  <span class="inline-flex items-center gap-1.5 rounded-xl border border-[#E7DCD4] bg-[#FAF6F3] px-3 py-1.5 text-xs font-semibold tabular-nums text-[#542407] dark:border-[#262932] dark:bg-[#101115] dark:text-[#FB923C]">
-                    ${DW.icon('bell', 'h-3.5 w-3.5')}
-                    <span>${loading ? '…' : `${subscriberCount || 0} subscribers`}</span>
-                  </span>
+                  <button type="button" id="dw-push-subscribers" ${loading ? 'disabled' : ''} title="View subscribed devices" class="inline-flex items-center gap-1.5 rounded-xl border border-[#D9B99F] bg-[#FFF8F1] px-3 py-1.5 text-xs font-semibold tabular-nums text-[#542407] transition-all hover:-translate-y-0.5 hover:border-[#8B3A0E] hover:bg-[#F5E8DF] hover:shadow-sm disabled:cursor-wait disabled:opacity-60 dark:border-[#68452F] dark:bg-[#24170F] dark:text-[#FB923C] dark:hover:bg-[#38261D]">${DW.icon('bell', 'h-3.5 w-3.5')}<span>${loading ? '…' : `${subscriberCount || 0} subscribers`}</span></button>
                   <button
                     type="button"
                     id="dw-push-refresh"
@@ -464,7 +481,7 @@ create policy "Admins can manage push subscriptions"
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div><h2 class="font-display text-lg font-bold text-[#542407] dark:text-white">Broadcast Notifications</h2>
               <p class="mt-1 text-sm text-[#756358] dark:text-[#9CA3AF]">Send a custom announcement or poster to all subscribed devices.</p></div>
-              <span class="rounded-lg bg-[#FAF6F3] px-3 py-2 text-xs font-semibold text-[#542407] dark:bg-[#101115] dark:text-white">${subscriberCount || 0} subscribers</span>
+              <button type="button" data-open-subscribers title="View subscribed devices" class="rounded-lg bg-[#FAF6F3] px-3 py-2 text-xs font-semibold text-[#542407] transition-all hover:-translate-y-0.5 hover:bg-[#F0E2D7] hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-[#B8794D] dark:bg-[#101115] dark:text-white dark:hover:bg-[#38261D]">${subscriberCount || 0} subscribers</button>
             </div>
             <div class="mt-4 flex gap-2">
               <button type="button" data-bctab="compose" class="rounded-lg px-3 py-2 text-xs font-semibold ${bcTab==='compose'?'bg-[#8B3A0E] text-white':'border border-[#E7DCD4] text-[#542407]'}">Create broadcast</button>
@@ -525,6 +542,10 @@ create policy "Admins can manage push subscriptions"
         container.querySelectorAll('[data-bccancel]').forEach(b=>b.addEventListener('click',()=>cancelBroadcast(b.dataset.bccancel)));
 
         DW.renderIcons();
+
+        const subscribersBtn = document.getElementById('dw-push-subscribers');
+        if (subscribersBtn) subscribersBtn.addEventListener('click', openSubscribersModal);
+        container.querySelectorAll('[data-open-subscribers]').forEach(btn => btn.addEventListener('click', openSubscribersModal));
 
         const refreshBtn = document.getElementById('dw-push-refresh');
         if (refreshBtn) refreshBtn.addEventListener('click', loadState);
