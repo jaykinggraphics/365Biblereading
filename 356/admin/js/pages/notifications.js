@@ -87,6 +87,27 @@ create policy "Admins can manage push subscriptions"
       let bcHistory = [];
       let bcTab = 'compose';
       let bcBusy = false;
+      let emojiPickerOpenFor = '';
+
+      const MESSAGE_EMOJIS = ['😀','😃','😄','😁','😊','😍','🥰','😘','😇','🤗','😂','🤣','😉','😎','🥳','🤩','🙏','🙌','👏','💪','❤️','🧡','💛','💚','💙','💜','🤍','💕','💖','💯','✨','🌟','⭐','🔥','🎉','🎊','🎁','🎄','🎅','❄️','☃️','🌹','🌷','🌸','🌺','🌻','🌞','🌈','🕊️','🕯️','📖','📚','✝️','⛪','🛐','☀️','🌿','🍀','💐','💝','💫','✅','👍','👑','🫶','🤲','💌','🎶','🕊️'];
+      function emojiPickerHtml(target) {
+        const open = emojiPickerOpenFor === target;
+        return '<div class="relative mt-2"><button type="button" data-emoji-toggle="' + target + '" aria-expanded="' + open + '" class="inline-flex items-center gap-2 rounded-lg border border-[#D9B99F] bg-[#FFF8F1] px-3 py-1.5 text-xs font-semibold text-[#71340F] transition-colors hover:bg-[#F5E8DF] dark:border-[#68452F] dark:bg-[#24170F] dark:text-[#F6A477] dark:hover:bg-[#38261D]">😊 Add emoji</button>' +
+          (open ? '<div class="absolute left-0 top-full z-50 mt-2 w-[min(320px,85vw)] rounded-xl border border-[#E7DCD4] bg-white p-3 shadow-xl dark:border-[#34343A] dark:bg-[#202127]"><div class="mb-2 flex items-center justify-between"><span class="text-xs font-bold text-[#542407] dark:text-white">Choose an emoji</span><button type="button" data-emoji-close class="rounded px-2 py-1 text-xs text-[#756358] hover:bg-[#F5E8DF]">Close</button></div><div class="grid grid-cols-8 gap-1">' + MESSAGE_EMOJIS.map(e => '<button type="button" data-emoji-insert="' + e + '" data-emoji-target="' + target + '" class="flex h-9 items-center justify-center rounded-lg text-xl transition-colors hover:bg-[#F5E8DF] focus:bg-[#F5E8DF] dark:hover:bg-[#38261D]" aria-label="Insert ' + e + '">' + e + '</button>').join('') + '</div></div>' : '') + '</div>';
+      }
+      function insertMessageEmoji(target, emoji) {
+        const field = document.getElementById(target);
+        if (!field) return;
+        const start = field.selectionStart == null ? field.value.length : field.selectionStart;
+        const end = field.selectionEnd == null ? start : field.selectionEnd;
+        const value = field.value.slice(0, start) + emoji + field.value.slice(end);
+        if (target === 'bc-body') bcBody = value; else sendBody = value;
+        const cursor = start + emoji.length;
+        emojiPickerOpenFor = '';
+        render();
+        const updated = document.getElementById(target);
+        if (updated) { updated.focus(); updated.setSelectionRange(cursor, cursor); }
+      }
 
       async function openSubscribersModal() {
         const existing = document.getElementById('dw-subscribers-modal');
@@ -438,6 +459,7 @@ create policy "Admins can manage push subscriptions"
                     ${busy ? 'disabled' : ''}
                     class="w-full rounded-xl border border-[#E7DCD4] bg-white p-3 text-sm text-[#23150E] focus:border-[#8B3A0E] focus:outline-none dark:border-[#2F333E] dark:bg-[#101115] dark:text-[#F4F5F7] dark:focus:border-[#FB923C]"
                   >${DW.escapeHtml(sendBody)}</textarea>
+                  ${emojiPickerHtml('dw-push-body')}
                 </div>
 
                 <div>
@@ -492,7 +514,7 @@ create policy "Admins can manage push subscriptions"
               <div class="mt-4 grid gap-4 md:grid-cols-[1fr_260px]">
                 <div class="space-y-3">
                   <div><label class="mb-1 block text-xs font-semibold">Notification title</label><input id="bc-title" maxlength="120" value="${DW.escapeHtml(bcTitle)}" class="h-10 w-full rounded-xl border border-[#E7DCD4] px-3 text-sm dark:border-[#34343A] dark:bg-[#101115] dark:text-white"></div>
-                  <div><label class="mb-1 block text-xs font-semibold">Message</label><textarea id="bc-body" rows="3" maxlength="500" class="w-full rounded-xl border border-[#E7DCD4] p-3 text-sm dark:border-[#34343A] dark:bg-[#101115] dark:text-white">${DW.escapeHtml(bcBody)}</textarea></div>
+                  <div><label class="mb-1 block text-xs font-semibold">Message</label><textarea id="bc-body" rows="3" maxlength="500" class="w-full rounded-xl border border-[#E7DCD4] p-3 text-sm dark:border-[#34343A] dark:bg-[#101115] dark:text-white">${DW.escapeHtml(bcBody)}</textarea></div>${emojiPickerHtml('bc-body')}
                    <div class="rounded-xl border-2 border-dashed border-[#B8794D] bg-[#FFF8F1] p-4 dark:border-[#A85A2D] dark:bg-[#24170F]">
                      <div class="flex items-start gap-3">
                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#8B3A0E] text-white">${DW.icon('image-plus', 'h-5 w-5')}</span>
@@ -521,6 +543,13 @@ create policy "Admins can manage push subscriptions"
           </section>`;
         if (broadcastMode) container.insertAdjacentHTML('afterbegin', broadcastHtml);
         container.querySelectorAll('[data-bctab]').forEach(b=>b.addEventListener('click',()=>{bcTab=b.dataset.bctab;render();}));
+        container.querySelectorAll('[data-emoji-toggle]').forEach(btn => btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-emoji-toggle');
+          emojiPickerOpenFor = emojiPickerOpenFor === target ? '' : target;
+          render();
+        }));
+        container.querySelectorAll('[data-emoji-close]').forEach(btn => btn.addEventListener('click', () => { emojiPickerOpenFor = ''; render(); }));
+        container.querySelectorAll('[data-emoji-insert]').forEach(btn => btn.addEventListener('click', () => insertMessageEmoji(btn.getAttribute('data-emoji-target'), btn.getAttribute('data-emoji-insert'))));
         const bcTitleInput=document.getElementById('bc-title');
         const bcBodyInput=document.getElementById('bc-body');
         const bcDateInput=document.getElementById('bc-date');
