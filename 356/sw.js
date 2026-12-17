@@ -4,12 +4,11 @@
    pages only. Strictly excludes /admin/* and live APIs.
    ========================================================= */
 
-const CACHE_VERSION = 'daily-word-pwa-v7';
+const CACHE_VERSION = 'daily-word-pwa-v8';
 const CORE_SHELL_URLS = [
   '/',
-  '/index.html',
-  '/bible.html',
-  '/guide.html',
+  '/bible',
+  '/guide',
   '/manifest.webmanifest',
   '/css/index.css',
   '/css/push-notifications.css',
@@ -18,7 +17,6 @@ const CORE_SHELL_URLS = [
   '/js/features/push-notifications.js',
   '/pwa-192x192.png',
   '/pwa-512x512.png',
-  '/apple-touch-icon.png',
   '/assets/logo1.png',
   '/assets/logo2.png',
   '/assets/Logo%20Extension.png',
