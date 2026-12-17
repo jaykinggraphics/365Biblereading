@@ -4,7 +4,7 @@
    pages only. Strictly excludes /admin/* and live APIs.
    ========================================================= */
 
-const CACHE_VERSION = 'daily-word-pwa-v8';
+const CACHE_VERSION = 'daily-word-pwa-v9';
 const CORE_SHELL_URLS = [
   '/',
   '/bible',
