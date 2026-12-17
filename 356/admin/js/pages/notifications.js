@@ -91,6 +91,7 @@ create policy "Admins can manage push subscriptions"
       let bcTab = 'compose';
       let bcBusy = false;
       let emojiPickerOpenFor = '';
+      const emojiCaret = Object.create(null);
 
       const MESSAGE_EMOJIS = ['😀','😃','😄','😁','😊','😍','🥰','😘','😇','🤗','😂','🤣','😉','😎','🥳','🤩','🙏','🙌','👏','💪','❤️','🧡','💛','💚','💙','💜','🤍','💕','💖','💯','✨','🌟','⭐','🔥','🎉','🎊','🎁','🎄','🎅','❄️','☃️','🌹','🌷','🌸','🌺','🌻','🌞','🌈','🕊️','🕯️','📖','📚','✝️','⛪','🛐','☀️','🌿','🍀','💐','💝','💫','✅','👍','👑','🫶','🤲','💌','🎶','🕊️'];
       function emojiPickerHtml(target) {
@@ -98,18 +99,32 @@ create policy "Admins can manage push subscriptions"
         return '<div class="relative mt-2" data-emoji-picker-root="' + target + '"><button type="button" data-emoji-toggle="' + target + '" aria-expanded="' + open + '" class="inline-flex items-center gap-2 rounded-lg border border-[#D9B99F] bg-[#FFF8F1] px-3 py-1.5 text-xs font-semibold text-[#71340F] transition-colors hover:bg-[#F5E8DF] dark:border-[#68452F] dark:bg-[#24170F] dark:text-[#F6A477] dark:hover:bg-[#38261D]">😊 Add emoji</button>' +
           (open ? '<div data-emoji-panel class="absolute left-0 top-full z-50 mt-2 w-[min(320px,85vw)] rounded-xl border border-[#E7DCD4] bg-white p-3 shadow-xl dark:border-[#34343A] dark:bg-[#202127]"><div class="mb-2 flex items-center justify-between"><span class="text-xs font-bold text-[#542407] dark:text-white">Choose an emoji</span><button type="button" data-emoji-close class="rounded px-2 py-1 text-xs text-[#756358] hover:bg-[#F5E8DF]">Close</button></div><div class="grid grid-cols-8 gap-1">' + MESSAGE_EMOJIS.map(e => '<button type="button" data-emoji-insert="' + e + '" data-emoji-target="' + target + '" class="flex h-9 items-center justify-center rounded-lg text-xl transition-colors hover:bg-[#F5E8DF] focus:bg-[#F5E8DF] dark:hover:bg-[#38261D]" aria-label="Insert ' + e + '">' + e + '</button>').join('') + '</div></div>' : '') + '</div>';
       }
+      function rememberEmojiCaret(target) {
+        const field = document.getElementById(target);
+        if (!field) return;
+        emojiCaret[target] = {
+          start: field.selectionStart == null ? field.value.length : field.selectionStart,
+          end: field.selectionEnd == null ? (field.selectionStart == null ? field.value.length : field.selectionStart) : field.selectionEnd
+        };
+      }
+
       function insertMessageEmoji(target, emoji) {
         const field = document.getElementById(target);
         if (!field) return;
-        const start = field.selectionStart == null ? field.value.length : field.selectionStart;
-        const end = field.selectionEnd == null ? start : field.selectionEnd;
+        const saved = emojiCaret[target];
+        const start = saved ? saved.start : (field.selectionStart == null ? field.value.length : field.selectionStart);
+        const end = saved ? saved.end : (field.selectionEnd == null ? start : field.selectionEnd);
         const value = field.value.slice(0, start) + emoji + field.value.slice(end);
         if (target === 'bc-body') bcBody = value; else sendBody = value;
         const cursor = start + emoji.length;
+        emojiCaret[target] = { start: cursor, end: cursor };
         emojiPickerOpenFor = target;
         render();
         const updated = document.getElementById(target);
-        if (updated) updated.setSelectionRange(cursor, cursor);
+        if (updated) {
+          updated.focus();
+          updated.setSelectionRange(cursor, cursor);
+        }
       }
 
       function closeEmojiPickerFromOutside(event) {
@@ -560,9 +575,15 @@ create policy "Admins can manage push subscriptions"
         container.querySelectorAll('[data-bctab]').forEach(b=>b.addEventListener('click',()=>{bcTab=b.dataset.bctab;render();}));
         container.querySelectorAll('[data-emoji-toggle]').forEach(btn => btn.addEventListener('click', () => {
           const target = btn.getAttribute('data-emoji-toggle');
+          if (emojiPickerOpenFor !== target) rememberEmojiCaret(target);
           emojiPickerOpenFor = emojiPickerOpenFor === target ? '' : target;
           render();
         }));
+        ['dw-push-body', 'bc-body'].forEach(target => {
+          const field = document.getElementById(target);
+          if (!field) return;
+          ['click', 'keyup', 'select', 'input'].forEach(type => field.addEventListener(type, () => rememberEmojiCaret(target)));
+        });
         container.querySelectorAll('[data-emoji-close]').forEach(btn => btn.addEventListener('click', () => { emojiPickerOpenFor = ''; render(); }));
         container.querySelectorAll('[data-emoji-insert]').forEach(btn => btn.addEventListener('click', () => insertMessageEmoji(btn.getAttribute('data-emoji-target'), btn.getAttribute('data-emoji-insert'))));
         const bcTitleInput=document.getElementById('bc-title');
