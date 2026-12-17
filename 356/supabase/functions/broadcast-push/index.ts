@@ -28,7 +28,7 @@ function base64Url(input: Uint8Array | string): string {
   const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
   let binary = "";
   for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 
 async function getFcmAccessToken(): Promise<{ token: string; projectId: string }> {
@@ -54,7 +54,7 @@ async function getFcmAccessToken(): Promise<{ token: string; projectId: string }
       exp: now + 3600,
     })),
   ].join(".");
-  const pem = String(account.private_key).replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g, "");
+  const pem = String(account.private_key).replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
   const keyBytes = Uint8Array.from(atob(pem), (char) => char.charCodeAt(0));
   const signingKey = await crypto.subtle.importKey(
     "pkcs8",
