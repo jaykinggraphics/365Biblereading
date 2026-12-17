@@ -10,9 +10,15 @@
   var LAUNCH_TIMESTAMP_MS = Date.parse('2027-01-01T00:00:00+01:00');
   var TEST_ACCESS_EMAIL = 'joshuaiyanu249@gmail.com';
   var path = location.pathname || '/';
+  var cleanPath = (path.length > 1 ? path.replace(/\/+$/, '') : path).toLowerCase();
   var fullRoute = path + (location.search || '') + (location.hash || '');
-  var isAdminRoute = path === '/admin' || path.indexOf('/admin/') === 0;
-  var isHome = path === '/' || path === '/index.html';
+  var isAdminRoute = cleanPath === '/admin' || cleanPath.indexOf('/admin/') === 0;
+  var isHome = cleanPath === '/' || cleanPath === '/index' || cleanPath === '/index.html';
+  var isPreLaunchAllowedPage =
+    cleanPath === '/guide' ||
+    cleanPath === '/guide.html' ||
+    cleanPath === '/auth/login' ||
+    cleanPath === '/auth/login.html';
   var inIframe = false;
 
   try {
@@ -79,7 +85,7 @@
       document.documentElement.classList.add('dw-launch-locked');
       window.__dwSkipIntro = true;
       writeSavedRoute('/');
-    } else if (path === '/auth/login.html' || path === '/guide.html') {
+    } else if (isPreLaunchAllowedPage) {
       document.documentElement.classList.add('dw-prelaunch-auth');
       writeSavedRoute(fullRoute);
     } else {
@@ -117,8 +123,8 @@
       var sameOriginSubpageReferrer = false;
       try {
         if (document.referrer && document.referrer.indexOf(location.origin) === 0) {
-          var refPath = new URL(document.referrer).pathname;
-          if (refPath && refPath !== '/' && refPath !== '/index.html') {
+          var refPath = new URL(document.referrer).pathname.replace(/\/+$/, '').toLowerCase() || '/';
+          if (refPath && refPath !== '/' && refPath !== '/index' && refPath !== '/index.html') {
             sameOriginSubpageReferrer = true;
           }
         }
@@ -131,8 +137,9 @@
         var isAllowedSubroute = Boolean(
           saved &&
           saved !== '/' &&
+          saved !== '/index' &&
           saved !== '/index.html' &&
-          /^\/(?:pages\/|auth\/|admin\/|bible\.html)/.test(saved)
+          /^\/(?:pages\/|auth\/|admin\/|bible(?:\.html)?$|guide(?:\.html)?(?:\?|#|$))/.test(saved)
         );
         var canRestoreRoute = isAllowedSubroute && (!/^\/pages\//.test(saved) || hasCachedAuthSession());
 
