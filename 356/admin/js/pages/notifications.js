@@ -26,6 +26,9 @@
     },
   ];
 
+
+  const SITE_NOTIFICATION_PAGES = [{"url":"/index.html","label":"Homepage"},{"url":"/bible.html","label":"Bible Reader"},{"url":"/guide.html","label":"Getting Started Guide"},{"url":"/pages/dashboard.html","label":"Dashboard"},{"url":"/pages/month.html","label":"Reading Plan / Months"},{"url":"/pages/day.html","label":"Daily Bible Study"},{"url":"/pages/study.html","label":"Study"},{"url":"/pages/quiz.html","label":"Daily Quiz"},{"url":"/pages/attendance.html","label":"Attendance"},{"url":"/pages/notes.html","label":"My Notes"},{"url":"/pages/community.html","label":"Community"},{"url":"/pages/profile.html","label":"My Profile"},{"url":"/auth/login.html","label":"Login"},{"url":"/auth/register.html","label":"Register"},{"url":"/auth/reset-password.html","label":"Reset Password"},{"url":"/auth/new-password.html","label":"New Password"},{"url":"/auth/verify.html","label":"Verify Account"},{"url":"/auth/verify-otp.html","label":"Verify OTP"}];
+
   const SETUP_SQL_SNIPPET = `create table if not exists public.daily_word_push_subscriptions (
   id uuid primary key default gen_random_uuid(),
   endpoint text not null unique,
@@ -346,6 +349,11 @@ create policy "Admins can manage push subscriptions"
         });
       }
 
+      function pageTargetFieldHtml(id, value, disabled, label) {
+        const current = String(value || '/');
+        return '<div class="space-y-2"><label class="block text-xs font-semibold text-[#23150E] dark:text-[#E5E7EB]">'+label+'</label><select data-page-target-select="'+id+'" '+(disabled?'disabled':'')+' class="h-10 w-full rounded-xl border border-[#E7DCD4] bg-white px-3 text-sm text-[#23150E] focus:border-[#8B3A0E] focus:outline-none dark:border-[#2F333E] dark:bg-[#101115] dark:text-[#F4F5F7]"><option value="">Choose a website page…</option>'+SITE_NOTIFICATION_PAGES.map(p=>'<option value="'+p.url+'" '+(current===p.url?'selected':'')+'>'+p.label+' — '+p.url+'</option>').join('')+'<option value="__custom__" '+(!SITE_NOTIFICATION_PAGES.some(p=>p.url===current)?'selected':'')+'>Custom page / URL</option></select><input type="text" id="'+id+'" data-page-target-input="'+id+'" value="'+DW.escapeHtml(current)+'" placeholder="/pages/day.html or https://example.com" '+(disabled?'disabled':'')+' class="h-10 w-full rounded-xl border border-[#E7DCD4] bg-white px-3.5 text-sm text-[#23150E] focus:border-[#8B3A0E] focus:outline-none dark:border-[#2F333E] dark:bg-[#101115] dark:text-[#F4F5F7]"><p class="text-[11px] text-[#756358] dark:text-[#9CA3AF]">Choose a page from the list or type any custom website path or full URL.</p></div>';
+      }
+
       function render() {
         if (!alive) return;
         const busy = sending || savingVapid;
@@ -479,19 +487,7 @@ create policy "Admins can manage push subscriptions"
                   ${emojiPickerHtml('dw-push-body')}
                 </div>
 
-                <div>
-                  <label class="mb-1 block text-xs font-semibold text-[#23150E] dark:text-[#E5E7EB]">
-                    Page opened when tapped
-                  </label>
-                  <input
-                    type="text"
-                    id="dw-push-url"
-                    value="${DW.escapeHtml(sendUrl)}"
-                    placeholder="/index.html or /pages/day.html"
-                    ${busy ? 'disabled' : ''}
-                    class="h-10 w-full rounded-xl border border-[#E7DCD4] bg-white px-3.5 text-sm text-[#23150E] focus:border-[#8B3A0E] focus:outline-none dark:border-[#2F333E] dark:bg-[#101115] dark:text-[#F4F5F7] dark:focus:border-[#FB923C]"
-                  />
-                </div>
+                ${pageTargetFieldHtml('dw-push-url', sendUrl, busy, 'Page opened when notification is tapped')}
               </div>
 
               <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#F1E7DF] pt-4 dark:border-[#23262F]">
@@ -546,7 +542,7 @@ create policy "Admins can manage push subscriptions"
                      ${bcImageUrl ? '<button type="button" id="bc-remove-image" class="mt-2 rounded-lg border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-700">Remove uploaded poster</button>' : ''}
                    </div>
                   <label class="flex items-center gap-2 text-sm font-semibold"><input id="bc-display-only" type="checkbox" ${bcClickAction==='none'?'checked':''}> Do not open website when notification is tapped</label>
-                  ${bcClickAction==='open' ? '<div><label class="mb-1 block text-xs font-semibold">Page to open</label><input id="bc-url" value="'+DW.escapeHtml(bcTargetUrl)+'" class="h-10 w-full rounded-xl border px-3 text-sm dark:bg-[#101115]"></div>' : ''}
+                  ${bcClickAction==='open' ? pageTargetFieldHtml('bc-url', bcTargetUrl, bcBusy, 'Page opened when broadcast notification is tapped') : ''}
                   <div><label class="mb-1 block text-xs font-semibold">Schedule date/time (Nigeria / WAT)</label><input id="bc-date" type="datetime-local" value="${DW.escapeHtml(bcSchedule)}" class="h-10 w-full rounded-xl border border-[#E7DCD4] px-3 text-sm dark:border-[#34343A] dark:bg-[#101115] dark:text-white"></div>
                   <div class="flex flex-wrap gap-2"><button id="bc-send-now" type="button" ${bcBusy?'disabled':''} class="rounded-xl bg-[#8B3A0E] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">${bcBusy?'Working…':'Send notification now'}</button><button id="bc-schedule" type="button" ${bcBusy?'disabled':''} class="rounded-xl border border-[#8B3A0E] px-4 py-2.5 text-sm font-semibold text-[#8B3A0E] disabled:opacity-50">Schedule notification</button></div>
                 </div>
@@ -577,6 +573,9 @@ create policy "Admins can manage push subscriptions"
         if(bcDisplay) bcDisplay.addEventListener('change',()=>{bcClickAction=bcDisplay.checked?'none':'open';render();});
         const bcUrl=document.getElementById('bc-url');
         if(bcUrl) bcUrl.addEventListener('input',()=>{bcTargetUrl=bcUrl.value;});
+        const bcPageSelect=container.querySelector('[data-page-target-select="bc-url"]');
+        if(bcPageSelect) bcPageSelect.addEventListener('change',()=>{if(bcPageSelect.value && bcPageSelect.value!=='__custom__'){bcTargetUrl=bcPageSelect.value;render();}else{bcUrl&&bcUrl.focus();}});
+
         const bcFile=document.getElementById('bc-image');
         if(bcFile) bcFile.addEventListener('change',()=>uploadBroadcastImage(bcFile.files&&bcFile.files[0]));
         const bcRemove=document.getElementById('bc-remove-image');
@@ -616,6 +615,13 @@ create policy "Admins can manage push subscriptions"
         if (titleInput) titleInput.addEventListener('input', function () { sendTitle = titleInput.value; });
         if (bodyInput) bodyInput.addEventListener('input', function () { sendBody = bodyInput.value; });
         if (urlInput) urlInput.addEventListener('input', function () { sendUrl = urlInput.value; });
+        const sendPageSelect = container.querySelector('[data-page-target-select="dw-push-url"]');
+        if (sendPageSelect) sendPageSelect.addEventListener('change', function () {
+          if (sendPageSelect.value && sendPageSelect.value !== '__custom__') {
+            sendUrl = sendPageSelect.value;
+            render();
+          } else if (urlInput) urlInput.focus();
+        });
         if (vapidInput) vapidInput.addEventListener('input', function () { vapidPublicKey = vapidInput.value; });
 
         const saveVapidBtn = document.getElementById('dw-push-save-vapid');
