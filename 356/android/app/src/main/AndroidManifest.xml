@@ -26,20 +26,6 @@
 
         </activity>
 
-        <!-- Replace Capacitor's default service so every FCM message is posted
-             as a separate native Android notification, including while app is open. -->
-        <service
-            android:name="com.capacitorjs.plugins.pushnotifications.MessagingService"
-            tools:node="remove" />
-
-        <service
-            android:name=".DailyWordMessagingService"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="com.google.firebase.MESSAGING_EVENT" />
-            </intent-filter>
-        </service>
-
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="daily_word_updates" />
