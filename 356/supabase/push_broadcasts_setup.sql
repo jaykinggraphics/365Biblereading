@@ -76,24 +76,37 @@ create extension if not exists pg_net with schema extensions;
 -- Also store the project URL:
 -- select vault.create_secret('https://rziqsnbvitjjhxqofvrb.supabase.co', 'project_url');
 
--- After adding both Vault secrets, run this block to schedule due broadcasts every minute.
-select cron.unschedule(jobid)
-from cron.job
-where jobname = 'daily-word-process-push-broadcasts';
+-- Add the two Vault secrets first, then run this file again to activate the scheduler:
+-- select vault.create_secret('YOUR_LONG_RANDOM_SECRET', 'push_cron_secret');
+-- select vault.create_secret('https://rziqsnbvitjjhxqofvrb.supabase.co', 'project_url');
+-- Also add the same YOUR_LONG_RANDOM_SECRET as the Edge Function secret PUSH_CRON_SECRET.
 
-select cron.schedule(
-  'daily-word-process-push-broadcasts',
-  '* * * * *',
-  $job$
-    select net.http_post(
-      url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url')
-             || '/functions/v1/broadcast-push',
-      headers := jsonb_build_object(
-        'Content-Type', 'application/json',
-        'x-push-cron-secret',
-        (select decrypted_secret from vault.decrypted_secrets where name = 'push_cron_secret')
-      ),
-      body := '{"action":"process_due"}'::jsonb
+do $$
+begin
+  if exists (select 1 from vault.decrypted_secrets where name = 'project_url')
+     and exists (select 1 from vault.decrypted_secrets where name = 'push_cron_secret') then
+    perform cron.unschedule(jobid)
+      from cron.job
+      where jobname = 'daily-word-process-push-broadcasts';
+
+    perform cron.schedule(
+      'daily-word-process-push-broadcasts',
+      '* * * * *',
+      $job$
+        select net.http_post(
+          url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url')
+                 || '/functions/v1/broadcast-push',
+          headers := jsonb_build_object(
+            'Content-Type', 'application/json',
+            'x-push-cron-secret',
+            (select decrypted_secret from vault.decrypted_secrets where name = 'push_cron_secret')
+          ),
+          body := '{"action":"process_due"}'::jsonb
+        );
+      $job$
     );
-  $job$
-);
+  else
+    raise notice 'Scheduler not activated. Add project_url and push_cron_secret to Supabase Vault, then run this SQL file again.';
+  end if;
+end
+$$;
