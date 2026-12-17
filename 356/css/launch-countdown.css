@@ -1277,3 +1277,43 @@ html[data-theme="light"] .dw-launch-unlocking {
     width: 215vw;
   }
 }
+
+.dw-launch-screen *,
+.dw-launch-screen *::before,
+.dw-launch-screen *::after {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dw-launch-theme-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 0;
+}
+
+.dw-launch-theme-btn .sun,
+.dw-launch-theme-btn .moon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+html[data-theme="dark"] .dw-launch-theme-btn .sun,
+html:not([data-theme="dark"]) .dw-launch-theme-btn .moon {
+  display: none;
+}
+
+.dw-launch-theme-btn svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+  margin: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
