@@ -30,6 +30,7 @@
     engagement: 'Verse Engagement',
     notifications: 'Send Push Notification',
     'broadcast-notifications': 'Broadcast Notification',
+    'supabase-setup': 'Supabase Setup',
     'admin-settings': 'Administrator Settings',
   };
 
@@ -51,6 +52,7 @@
     { id: 'engagement', label: 'Verse Engagement', keywords: 'likes shares comments' },
     { id: 'notifications', label: 'Send Push Notification', keywords: 'push alerts verse of the day regular push bell mobile' },
     { id: 'broadcast-notifications', label: 'Broadcast Notification', keywords: 'announcement poster image scheduled display only' },
+    { id: 'supabase-setup', label: 'Supabase Setup', keywords: 'web push configuration vapid key sql edge function subscriptions' },
     { id: 'admin-settings', label: 'Admin Settings', keywords: 'account sign out theme' },
   ];
 
@@ -382,6 +384,7 @@
                 ${notificationMenuOpen ? `<div class="mt-1 space-y-0.5 pl-4 pr-1 lg:pl-6">
                   <button type="button" data-nav-page="notifications" class="dw-nav-btn flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-medium">${DW.icon('send', 'h-3.5 w-3.5 shrink-0')}<span>Send Push Notification</span></button>
                   <button type="button" data-nav-page="broadcast-notifications" class="dw-nav-btn flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-medium">${DW.icon('megaphone', 'h-3.5 w-3.5 shrink-0')}<span>Broadcast Notification</span></button>
+                  <button type="button" data-nav-page="supabase-setup" class="dw-nav-btn flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-medium">${DW.icon('database', 'h-3.5 w-3.5 shrink-0')}<span>Supabase Setup</span></button>
                 </div>` : ''}
               </div>
             </div>
