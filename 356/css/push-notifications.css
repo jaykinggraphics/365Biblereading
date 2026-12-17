@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DAILY WORD — WEB PUSH NOTIFICATION BELL & STATUS TOAST
+   DAILY WORD — WEB PUSH NOTIFICATION BELL, MODAL & STATUS TOAST
    ========================================================================== */
 
 .dw-push-bell {
@@ -8,19 +8,25 @@
   height: 40px;
   flex: 0 0 40px;
   padding: 0;
+  margin: 0;
   border-radius: 50%;
   border: 1px solid var(--line, rgba(120, 85, 55, 0.24));
   background: var(--surface, #fffdfa);
   color: var(--ink, #26170f);
-  display: inline-grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
 }
 
 .dw-push-bell svg {
   width: 18px;
   height: 18px;
+  display: block;
+  margin: 0;
   stroke: currentColor;
   fill: none;
   stroke-width: 1.9;
@@ -31,6 +37,14 @@
 .dw-push-bell:hover {
   transform: scale(1.05);
   border-color: var(--burnt, #873b13);
+}
+
+.dw-push-bell:active {
+  transform: scale(0.95);
+}
+
+.dw-push-bell:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .dw-push-bell.is-subscribed {
@@ -81,6 +95,138 @@
   text-align: center;
 }
 
+/* Branded Allow / Reject Notification Prompt Dialog */
+.dw-push-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100010;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.dw-push-modal[hidden] {
+  display: none !important;
+}
+
+.dw-push-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 12, 7, 0.62);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.dw-push-modal-card {
+  position: relative;
+  width: min(410px, 100%);
+  padding: 28px 24px 24px;
+  border-radius: 20px;
+  border: 1px solid var(--line, rgba(120, 85, 55, 0.22));
+  background: var(--surface, #fffdfa);
+  color: var(--ink, #26170f);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+  text-align: center;
+  font-family: "Ranade", sans-serif;
+}
+
+:root[data-theme="dark"] .dw-push-modal-card {
+  background: #261811;
+  color: #fff5e8;
+  border-color: rgba(224, 190, 155, 0.24);
+}
+
+.dw-push-modal-icon {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 14px;
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(135, 59, 19, 0.12);
+  color: var(--burnt, #873b13);
+}
+
+:root[data-theme="dark"] .dw-push-modal-icon {
+  background: rgba(230, 169, 114, 0.16);
+  color: #e6a972;
+}
+
+.dw-push-modal-icon svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dw-push-modal-card h2 {
+  margin: 0 0 8px;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: inherit;
+}
+
+.dw-push-modal-card p {
+  margin: 0 0 20px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--muted, #74675b);
+}
+
+:root[data-theme="dark"] .dw-push-modal-card p {
+  color: #d8c3af;
+}
+
+.dw-push-modal-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.dw-push-modal-btn-primary,
+.dw-push-modal-btn-secondary {
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 11px;
+  font-family: "Ranade", sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.14s ease, filter 0.16s ease, border-color 0.16s ease;
+}
+
+.dw-push-modal-btn-primary:active,
+.dw-push-modal-btn-secondary:active {
+  transform: scale(0.97);
+}
+
+.dw-push-modal-btn-primary {
+  border: 0;
+  background: var(--burnt, #873b13);
+  color: #fffaf2;
+}
+
+.dw-push-modal-btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.dw-push-modal-btn-secondary {
+  border: 1px solid var(--line, rgba(120, 85, 55, 0.28));
+  background: transparent;
+  color: inherit;
+}
+
+.dw-push-modal-btn-secondary:hover {
+  border-color: var(--burnt, #873b13);
+}
+
 @media (max-width: 700px) {
   .dw-push-bell {
     width: 36px;
@@ -91,150 +237,8 @@
   .dw-push-toast {
     bottom: 86px;
   }
-}
 
-
-/* Automatic notification invitation shown to visitors and signed-in users. */
-.dw-push-invite-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 100010;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: rgba(22, 13, 8, 0.58);
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
-  animation: dwPushInviteFade 0.22s ease both;
-}
-
-.dw-push-invite {
-  position: relative;
-  width: min(100%, 390px);
-  padding: 30px 26px 24px;
-  border: 1px solid var(--line, rgba(120, 85, 55, 0.24));
-  border-radius: 12px;
-  background: var(--surface, #fffdfa);
-  color: var(--ink, #26170f);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
-  text-align: center;
-  font-family: "Ranade", sans-serif;
-  animation: dwPushInviteRise 0.28s ease both;
-}
-
-.dw-push-invite-close {
-  position: absolute;
-  top: 10px;
-  right: 12px;
-  width: 34px;
-  height: 34px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-  font-size: 26px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.dw-push-invite-icon {
-  width: 54px;
-  height: 54px;
-  margin: 0 auto 15px;
-  display: grid;
-  place-items: center;
-  background: rgba(120, 55, 15, 0.10);
-  color: var(--burnt, #78370f);
-  border-radius: 10px;
-}
-
-.dw-push-invite-icon svg {
-  width: 25px;
-  height: 25px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.dw-push-invite-eyebrow {
-  margin: 0 0 8px;
-  color: var(--burnt, #78370f);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-}
-
-.dw-push-invite h2 {
-  margin: 0;
-  color: inherit;
-  font-size: clamp(21px, 5vw, 25px);
-  line-height: 1.2;
-  font-weight: 750;
-}
-
-.dw-push-invite-copy {
-  margin: 11px 0 20px;
-  color: var(--muted, #786b60);
-  font-size: 13px;
-  line-height: 1.65;
-}
-
-.dw-push-invite-message {
-  margin: 0 0 10px;
-  color: var(--burnt, #78370f);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.dw-push-invite-allow,
-.dw-push-invite-later {
-  width: 100%;
-  min-height: 45px;
-  border-radius: 5px;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.dw-push-invite-allow {
-  border: 1px solid var(--burnt, #78370f);
-  background: var(--burnt, #78370f);
-  color: #fffaf4;
-}
-
-.dw-push-invite-allow:disabled {
-  opacity: 0.65;
-  cursor: wait;
-}
-
-.dw-push-invite-later {
-  margin-top: 8px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--muted, #786b60);
-}
-
-:root[data-theme="dark"] .dw-push-invite-icon {
-  background: rgba(102, 242, 199, 0.10);
-  color: #66f2c7;
-}
-
-@keyframes dwPushInviteFade {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes dwPushInviteRise {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dw-push-invite-overlay,
-  .dw-push-invite {
-    animation: none;
+  .dw-push-modal-actions {
+    grid-template-columns: 1fr;
   }
 }
