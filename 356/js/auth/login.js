@@ -3,6 +3,7 @@ import { getSupabase } from '../supabase.js';
 import { friendlyAuthError } from '../helpers.js';
 
 const IDLE_KEY = 'dw-last-activity';
+const REMEMBERED_ACCOUNTS_KEY = 'dw_remembered_accounts_v1';
 
 const CAPTCHA_CHARACTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CAPTCHA_LENGTH = 6;
@@ -255,6 +256,18 @@ async function handleLoginSubmit(event) {
       throw new Error('Your login session could not be saved. Please try logging in again.');
     }
 
+    // Save remembered email/username for quick suggestion next visit and ask OS/browser to save password.
+    saveRememberedAccount(identifier, session.user.email);
+    const displayName =
+      session.user.user_metadata?.first_name ||
+      session.user.email ||
+      identifier;
+    await storeCredentialForAutofill(
+      isEmail(identifier) ? identifier : (session.user.email || identifier),
+      password,
+      displayName
+    );
+
     // Reset idle timeout after successful login.
     const now = String(Date.now());
     localStorage.setItem(IDLE_KEY, now);
@@ -315,6 +328,165 @@ function applyLoginTheme() {
   });
 }
 
+function readRememberedAccounts() {
+  try {
+    const raw = localStorage.getItem(REMEMBERED_ACCOUNTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(item => item && typeof item.identifier === 'string' && item.identifier.trim())
+      .slice(0, 5);
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveRememberedAccount(identifier, email) {
+  const cleanId = String(identifier || '').trim();
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const preferred = isEmail(cleanId) ? cleanId.toLowerCase() : (cleanEmail || cleanId);
+  if (!preferred) return;
+
+  const existing = readRememberedAccounts().filter(
+    item => item.identifier.toLowerCase() !== preferred.toLowerCase()
+  );
+  const updated = [
+    {
+      identifier: preferred,
+      email: cleanEmail || preferred,
+      lastUsedAt: Date.now()
+    },
+    ...existing
+  ].slice(0, 5);
+
+  try {
+    localStorage.setItem(REMEMBERED_ACCOUNTS_KEY, JSON.stringify(updated));
+  } catch (_) {}
+}
+
+async function storeCredentialForAutofill(idValue, password, displayName) {
+  if (
+    typeof window === 'undefined' ||
+    typeof navigator === 'undefined' ||
+    !navigator.credentials ||
+    typeof navigator.credentials.store !== 'function' ||
+    typeof window.PasswordCredential !== 'function'
+  ) {
+    return;
+  }
+
+  try {
+    const credential = new window.PasswordCredential({
+      id: String(idValue || '').trim(),
+      password: String(password || ''),
+      name: String(displayName || idValue || '').trim()
+    });
+    await navigator.credentials.store(credential);
+  } catch (_) {}
+}
+
+function initializeEmailSuggestions() {
+  const identifierInput = document.getElementById('authIdentifier');
+  const passwordInput = document.getElementById('authPassword');
+  const box = document.getElementById('dwEmailSuggestBox');
+  const list = document.getElementById('dwEmailSuggestList');
+  if (!identifierInput || !box || !list) return;
+
+  let hasRequestedCredentialApi = false;
+
+  function renderChips() {
+    const accounts = readRememberedAccounts();
+    const query = identifierInput.value.trim().toLowerCase();
+    const matching = accounts.filter(acc => {
+      if (!query) return true;
+      return (
+        acc.identifier.toLowerCase().includes(query) ||
+        (acc.email && acc.email.toLowerCase().includes(query))
+      );
+    });
+
+    list.innerHTML = '';
+    if (!matching.length) {
+      box.hidden = true;
+      return;
+    }
+
+    matching.forEach(acc => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'dw-email-suggest-chip';
+      chip.setAttribute('role', 'option');
+      chip.textContent = acc.identifier;
+      chip.addEventListener('mousedown', event => {
+        event.preventDefault();
+      });
+      chip.addEventListener('click', () => {
+        identifierInput.value = acc.identifier;
+        identifierInput.dispatchEvent(new Event('input', { bubbles: true }));
+        identifierInput.dispatchEvent(new Event('change', { bubbles: true }));
+        box.hidden = true;
+        if (passwordInput && !passwordInput.value) {
+          passwordInput.focus();
+        }
+      });
+      list.appendChild(chip);
+    });
+
+    box.hidden = false;
+  }
+
+  async function tryBrowserCredentialSuggestion() {
+    if (hasRequestedCredentialApi) return;
+    hasRequestedCredentialApi = true;
+    if (
+      typeof window === 'undefined' ||
+      typeof navigator === 'undefined' ||
+      !navigator.credentials ||
+      typeof navigator.credentials.get !== 'function' ||
+      typeof window.PasswordCredential !== 'function'
+    ) {
+      return;
+    }
+
+    try {
+      const cred = await navigator.credentials.get({
+        password: true,
+        mediation: 'optional'
+      });
+      if (cred && cred.id) {
+        if (!identifierInput.value.trim()) {
+          identifierInput.value = cred.id;
+          identifierInput.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        if (passwordInput && !passwordInput.value && typeof cred.password === 'string' && cred.password) {
+          passwordInput.value = cred.password;
+          passwordInput.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        box.hidden = true;
+      }
+    } catch (_) {}
+  }
+
+  identifierInput.addEventListener('focus', () => {
+    renderChips();
+    tryBrowserCredentialSuggestion();
+  });
+  identifierInput.addEventListener('click', () => {
+    renderChips();
+  });
+  identifierInput.addEventListener('input', () => {
+    if (document.activeElement === identifierInput) {
+      renderChips();
+    }
+  });
+  document.addEventListener('click', event => {
+    if (!box.hidden && !box.contains(event.target) && event.target !== identifierInput) {
+      box.hidden = true;
+    }
+  });
+}
+
 function initializeLoginTheme() {
   applyLoginTheme();
   document.getElementById('themeToggle')?.addEventListener('click', () => {
@@ -333,6 +505,7 @@ function initializeLogin() {
   }
 
   initializeLoginTheme();
+  initializeEmailSuggestions();
   initializePasswordToggle();
   initializeCaptcha();
 
