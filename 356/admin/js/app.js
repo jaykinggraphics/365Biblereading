@@ -25,6 +25,7 @@
     'engagement',
     'notifications',
     'broadcast-notifications',
+    'supabase-setup',
     'admin-settings',
   ]);
   const STUDY_GROUP_PAGES = new Set(['studies', 'prepared-studies', 'engagement']);
@@ -130,7 +131,7 @@
     let quizMenuOpen = QUIZ_GROUP_PAGES.has(initialPage);
     let membersMenuOpen = MEMBERS_GROUP_PAGES.has(initialPage);
     let heroImageMenuOpen = IMAGE_GROUP_PAGES.has(initialPage);
-    let notificationMenuOpen = ['notifications', 'broadcast-notifications'].includes(initialPage);
+    let notificationMenuOpen = false;
 
     let notice = null;
     let noticeTimer = null;
@@ -410,7 +411,6 @@
       if (QUIZ_GROUP_PAGES.has(activePage)) quizMenuOpen = true;
       if (MEMBERS_GROUP_PAGES.has(activePage)) membersMenuOpen = true;
       if (IMAGE_GROUP_PAGES.has(activePage)) heroImageMenuOpen = true;
-      if (['notifications', 'broadcast-notifications'].includes(activePage)) notificationMenuOpen = true;
       persistActivePage(activePage);
       mobileMenuOpen = false;
       renderSidebar();
@@ -708,6 +708,14 @@
 
         case 'broadcast-notifications':
           activePageInstance = DW.Pages.BroadcastNotificationsPage.mount(pageSlot, {
+            adminUserId: currentAdmin.id,
+            onNotice: showNotice,
+            onAskConfirm: DW.Modals.openConfirm,
+          });
+          break;
+
+        case 'supabase-setup':
+          activePageInstance = DW.Pages.SupabaseSetupPage.mount(pageSlot, {
             adminUserId: currentAdmin.id,
             onNotice: showNotice,
             onAskConfirm: DW.Modals.openConfirm,
