@@ -63,6 +63,7 @@ create policy "Admins can manage push subscriptions"
 
   DW.Pages.NotificationsPage = {
     mount: function (container, ctx) {
+      const broadcastMode = ctx.pageMode === 'broadcast';
       let alive = true;
       let loading = true;
       let subscriberCount = null;
@@ -290,7 +291,7 @@ create policy "Admins can manage push subscriptions"
         if (!alive) return;
         const busy = sending || savingVapid;
 
-        container.innerHTML = `
+        container.innerHTML = broadcastMode ? '' : `
           <div class="max-w-4xl space-y-5">
             <section class="rounded-2xl border border-[#EAE0D8] bg-white p-5 dark:border-[#262932] dark:bg-[#16181D] sm:p-6">
               <div class="flex flex-wrap items-start justify-between gap-3 border-b border-[#F1E7DF] pb-4 dark:border-[#23262F]">
@@ -486,7 +487,7 @@ create policy "Admins can manage push subscriptions"
               <div class="mt-4 space-y-2">${bcHistory.length ? bcHistory.map(r=>'<div class="rounded-xl border border-[#EAE0D8] p-3 dark:border-[#34343A]"><p class="text-sm font-semibold">'+DW.escapeHtml(r.title)+'</p><p class="mt-1 text-xs text-[#756358]">'+r.status.toUpperCase()+' · Delivered '+(r.sent_count||0)+' · Failed '+(r.failed_count||0)+'</p></div>').join(''):'<p class="py-5 text-sm text-[#756358]">No broadcast history yet.</p>'}</div>
             `}
           </section>`;
-        container.insertAdjacentHTML('afterbegin', broadcastHtml);
+        if (broadcastMode) container.insertAdjacentHTML('afterbegin', broadcastHtml);
         container.querySelectorAll('[data-bctab]').forEach(b=>b.addEventListener('click',()=>{bcTab=b.dataset.bctab;render();}));
         const bcTitleInput=document.getElementById('bc-title');
         const bcBodyInput=document.getElementById('bc-body');
@@ -572,6 +573,12 @@ create policy "Admins can manage push subscriptions"
           alive = false;
         },
       };
+    },
+  };
+
+  DW.Pages.BroadcastNotificationsPage = {
+    mount: function (container, ctx) {
+      return DW.Pages.NotificationsPage.mount(container, Object.assign({}, ctx, { pageMode: 'broadcast' }));
     },
   };
 })(window);
