@@ -4,7 +4,7 @@
    pages only. Strictly excludes /admin/* and live APIs.
    ========================================================= */
 
-const CACHE_VERSION = 'daily-word-pwa-v6';
+const CACHE_VERSION = 'daily-word-pwa-v7';
 const CORE_SHELL_URLS = [
   '/',
   '/index.html',
@@ -210,6 +210,10 @@ self.addEventListener('push', (event) => {
     badge: payload.badge || '/pwa-192x192.png',
     tag: tag,
     renotify: true,
+    requireInteraction: true,
+    silent: false,
+    vibrate: [200, 100, 200],
+    timestamp: Date.now(),
     data: { displayOnly: displayOnly, url: targetUrl }
   };
   if (payload.image) options.image = String(payload.image);
