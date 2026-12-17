@@ -1,0 +1,36 @@
+/* Private app-only login shortcut for the 365 Daily Word Android app. */
+.dw-tester-login-fab {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  z-index: 9000;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.72);
+  border-radius: 50%;
+  background: #78370f;
+  color: #fffdfa;
+  box-shadow: 0 5px 18px rgba(38, 23, 15, .28);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.dw-tester-login-fab:active {
+  transform: scale(.94);
+  box-shadow: 0 2px 9px rgba(38, 23, 15, .24);
+}
+.dw-tester-login-fab svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dw-tester-login-fab:focus-visible {
+  outline: 3px solid #9de4c9;
+  outline-offset: 3px;
+}
