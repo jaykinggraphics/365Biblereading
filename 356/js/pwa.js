@@ -14,7 +14,8 @@
     return;
   }
 
-  var LEGACY_DISMISS_KEY = 'dw-pwa-install-dismissed';
+  var INSTALL_LAST_SHOWN_KEY = 'dw-pwa-install-last-shown-at';
+  var INSTALL_REMINDER_INTERVAL_MS = 24 * 60 * 60 * 1000;
   var AUTO_HIDE_MS = 5000;
   var deferredPrompt = window.__dwDeferredInstallPrompt || null;
   var installBannerEl = null;
@@ -24,9 +25,20 @@
   var toastEl = null;
   var toastTimer = null;
 
-  try {
-    sessionStorage.removeItem(LEGACY_DISMISS_KEY);
-  } catch (_) {}
+  function wasInstallPromptShownRecently() {
+    try {
+      var lastShown = Number(localStorage.getItem(INSTALL_LAST_SHOWN_KEY) || 0);
+      return lastShown > 0 && (Date.now() - lastShown) < INSTALL_REMINDER_INTERVAL_MS;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function recordInstallPromptShown() {
+    try {
+      localStorage.setItem(INSTALL_LAST_SHOWN_KEY, String(Date.now()));
+    } catch (_) {}
+  }
 
   function isStandaloneMode() {
     try {
@@ -265,7 +277,7 @@
 
   function showInstallBanner() {
     if (window.__dwPreLaunchLocked || document.documentElement.classList.contains('dw-launch-locked')) return;
-    if (isStandaloneMode() || dismissedThisLoad || !document.body) return;
+    if (isStandaloneMode() || dismissedThisLoad || wasInstallPromptShownRecently() || !document.body) return;
     if (installBannerEl) {
       upgradeActionButtonIfReady();
       return;
@@ -301,6 +313,7 @@
 
     document.body.appendChild(banner);
     installBannerEl = banner;
+    recordInstallPromptShown();
 
     clearAutoHide();
     autoHideTimer = setTimeout(dismissBanner, AUTO_HIDE_MS);
