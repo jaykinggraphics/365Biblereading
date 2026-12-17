@@ -94,22 +94,23 @@ function renderHeaderActions(isSignedIn) {
   const container = document.getElementById('bibleHeaderActions');
   if (!container) return;
 
-  if (isSignedIn) {
-    container.innerHTML = `
+  const toggleMarkup = `
       <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch colour theme">
-        <span class="sun">☼</span>
-        <span class="moon">☾</span>
+        <span class="sun" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg></span>
+        <span class="moon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"/></svg></span>
       </button>
+      <button class="dw-push-bell" type="button" data-dw-push-bell="1" aria-label="Daily notifications">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      </button>`;
+
+  if (isSignedIn) {
+    container.innerHTML = `${toggleMarkup}
       <a class="login-link bible-nav-home" href="index.html">Home</a>
       <a class="login-link" href="pages/study.html">Study</a>
       <a class="primary-btn" href="pages/dashboard.html">Dashboard</a>
     `;
   } else {
-    container.innerHTML = `
-      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch colour theme">
-        <span class="sun">☼</span>
-        <span class="moon">☾</span>
-      </button>
+    container.innerHTML = `${toggleMarkup}
       <a class="login-link bible-nav-home" href="index.html">Home</a>
       <a class="login-link" href="auth/login.html">Log in</a>
       <a class="primary-btn" href="auth/register.html">Create account</a>
@@ -117,6 +118,9 @@ function renderHeaderActions(isSignedIn) {
   }
 
   bindThemeToggle();
+  if (window.DWPush && typeof window.DWPush.refresh === 'function') {
+    window.DWPush.refresh();
+  }
 }
 
 function hasCachedSession() {
