@@ -131,7 +131,7 @@
     let quizMenuOpen = QUIZ_GROUP_PAGES.has(initialPage);
     let membersMenuOpen = MEMBERS_GROUP_PAGES.has(initialPage);
     let heroImageMenuOpen = IMAGE_GROUP_PAGES.has(initialPage);
-    let notificationMenuOpen = false;
+    let notificationMenuOpen = ['notifications', 'broadcast-notifications', 'supabase-setup'].includes(initialPage);
 
     let notice = null;
     let noticeTimer = null;
@@ -351,6 +351,7 @@
         if (QUIZ_GROUP_PAGES.has(activePage)) quizMenuOpen = true;
         if (MEMBERS_GROUP_PAGES.has(activePage)) membersMenuOpen = true;
         if (IMAGE_GROUP_PAGES.has(activePage)) heroImageMenuOpen = true;
+        if (['notifications', 'broadcast-notifications', 'supabase-setup'].includes(activePage)) notificationMenuOpen = true;
         persistActivePage(activePage);
         renderRoot();
       } catch (err) {
@@ -411,6 +412,7 @@
       if (QUIZ_GROUP_PAGES.has(activePage)) quizMenuOpen = true;
       if (MEMBERS_GROUP_PAGES.has(activePage)) membersMenuOpen = true;
       if (IMAGE_GROUP_PAGES.has(activePage)) heroImageMenuOpen = true;
+      if (['notifications', 'broadcast-notifications', 'supabase-setup'].includes(activePage)) notificationMenuOpen = true;
       persistActivePage(activePage);
       mobileMenuOpen = false;
       renderSidebar();
