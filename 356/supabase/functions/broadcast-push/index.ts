@@ -95,9 +95,6 @@ async function sendFcmMessage(token: string, payload: Record<string, unknown>, a
     clickAction: displayOnly ? "none" : "open",
     displayOnly: displayOnly ? "true" : "false",
   };
-  const notification: Record<string, string> = { title, body };
-  if (payload.image) notification.image = String(payload.image);
-
   const response = await fetch(
     "https://fcm.googleapis.com/v1/projects/" + encodeURIComponent(projectId) + "/messages:send",
     {
@@ -109,17 +106,19 @@ async function sendFcmMessage(token: string, payload: Record<string, unknown>, a
       body: JSON.stringify({
         message: {
           token,
-          notification,
-          data,
+          // Send data-only messages. DailyWordMessagingService creates each
+          // Android notification with its own unique ID in foreground/background.
+          // Avoid FCM's automatic notification renderer, which can replace items.
+          data: {
+            title,
+            body,
+            url: data.url,
+            clickAction: data.clickAction,
+            displayOnly: data.displayOnly,
+            ...(payload.image ? { image: String(payload.image) } : {}),
+          },
           android: {
             priority: "HIGH",
-            notification: {
-              channel_id: "daily_word_updates",
-              // A unique tag prevents Android from replacing an earlier notification.
-              tag: "daily-word-" + crypto.randomUUID(),
-              sound: "default",
-              ...(payload.image ? { image: String(payload.image) } : {}),
-            },
           },
         },
       }),
