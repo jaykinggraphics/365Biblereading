@@ -171,7 +171,7 @@ create policy "Admins can manage push subscriptions"
         loading = true;
         render();
         try {
-          const [keyRes, countRes] = await Promise.all([
+          const [keyRes, countRes, fcmCountRes] = await Promise.all([
             DW.sb
               .from('daily_word_site_settings')
               .select('setting_value')
@@ -179,6 +179,10 @@ create policy "Admins can manage push subscriptions"
               .maybeSingle(),
             DW.sb
               .from('daily_word_push_subscriptions')
+              .select('*', { count: 'exact', head: true })
+              .eq('enabled', true),
+            DW.sb
+              .from('daily_word_fcm_tokens')
               .select('*', { count: 'exact', head: true })
               .eq('enabled', true),
           ]);
@@ -196,8 +200,8 @@ create policy "Admins can manage push subscriptions"
               'Supabase table `daily_word_push_subscriptions` is not created yet. Run the SQL in `supabase/push_notifications_setup.sql` once.';
           } else {
             tableMissing = false;
-            subscriberCount = countRes.count || 0;
-            statusLine = `${subscriberCount} subscribed device${subscriberCount === 1 ? '' : 's'} ready to receive notifications.`;
+            subscriberCount = (countRes.count || 0) + (!fcmCountRes.error ? (fcmCountRes.count || 0) : 0);
+            statusLine = `${subscriberCount} subscribed device${subscriberCount === 1 ? '' : 's'} ready to receive notifications (web and Android app).`;
           }
         } catch (err) {
           if (!alive) return;
@@ -252,8 +256,8 @@ create policy "Admins can manage push subscriptions"
         sending = true;
         render();
         try {
-          const { data, error } = await DW.sb.functions.invoke('send-push', {
-            body: { title: title, body: body, url: url },
+          const { data, error } = await DW.sb.functions.invoke('broadcast-push', {
+            body: { action: 'send_now', title: title, body: body, click_action: 'open', target_url: url },
           });
           if (error) throw error;
           if (data && data.error) throw new Error(String(data.error));
@@ -272,7 +276,7 @@ create policy "Admins can manage push subscriptions"
         } catch (err) {
           const msg = err instanceof Error ? err.message : 'Unable to send notification.';
           ctx.onNotice(
-            `Could not invoke Supabase Edge Function 'send-push': ${msg}. Deploy supabase/functions/send-push first.`,
+            `Could not invoke Supabase Edge Function 'broadcast-push': ${msg}. Deploy supabase/functions/broadcast-push first.`,
             true
           );
         } finally {
@@ -476,9 +480,9 @@ create policy "Admins can manage push subscriptions"
                     </button>
                   </div>
                   <ol class="mt-2 list-decimal space-y-1 pl-4">
-                    <li>Run <code class="font-mono">supabase/push_notifications_setup.sql</code> in your Supabase SQL Editor to create <code class="font-mono">daily_word_push_subscriptions</code>.</li>
-                    <li>Generate a VAPID keypair (<code class="font-mono">npx web-push generate-vapid-keys</code>), paste the Public Key above, and set <code class="font-mono">VAPID_PUBLIC_KEY</code>, <code class="font-mono">VAPID_PRIVATE_KEY</code>, and <code class="font-mono">VAPID_SUBJECT</code> in Supabase Edge Function Secrets.</li>
-                    <li>Deploy <code class="font-mono">supabase/functions/send-push/index.ts</code> via Supabase CLI (<code class="font-mono">supabase functions deploy send-push</code>).</li>
+                    <li>Run <code class="font-mono">supabase/push_notifications_setup.sql</code> and <code class="font-mono">supabase/fcm_push_setup.sql</code> in your Supabase SQL Editor. The second script creates the Android Firebase device-token table.</li>
+                    <li>Keep your existing VAPID secrets for browser notifications, and add <code class="font-mono">FIREBASE_SERVICE_ACCOUNT_JSON</code> in Supabase Edge Function Secrets using the complete Firebase service-account JSON file.</li>
+                    <li>Deploy <code class="font-mono">supabase/functions/broadcast-push/index.ts</code> as <code class="font-mono">broadcast-push</code>. It will send to browser subscribers and registered Android devices.</li>
                   </ol>
                 </div>
               </div>
