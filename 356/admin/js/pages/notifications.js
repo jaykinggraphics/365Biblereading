@@ -115,7 +115,10 @@ create policy "Admins can manage push subscriptions"
         const start = saved ? saved.start : (field.selectionStart == null ? field.value.length : field.selectionStart);
         const end = saved ? saved.end : (field.selectionEnd == null ? start : field.selectionEnd);
         const value = field.value.slice(0, start) + emoji + field.value.slice(end);
-        if (target === 'bc-body') bcBody = value; else sendBody = value;
+        if (target === 'bc-body') bcBody = value;
+        else if (target === 'bc-title') bcTitle = value;
+        else if (target === 'dw-push-title') sendTitle = value;
+        else sendBody = value;
         const cursor = start + emoji.length;
         emojiCaret[target] = { start: cursor, end: cursor };
         emojiPickerOpenFor = target;
@@ -535,6 +538,7 @@ create policy "Admins can manage push subscriptions"
                     ${busy ? 'disabled' : ''}
                     class="h-10 w-full rounded-xl border border-[#E7DCD4] bg-white px-3.5 text-sm text-[#23150E] focus:border-[#8B3A0E] focus:outline-none dark:border-[#2F333E] dark:bg-[#101115] dark:text-[#F4F5F7] dark:focus:border-[#FB923C]"
                   />
+                  ${emojiPickerHtml('dw-push-title')}
                 </div>
 
                 <div>
@@ -589,7 +593,7 @@ create policy "Admins can manage push subscriptions"
             ${bcTab === 'compose' ? `
               <div class="mt-4 grid gap-4 md:grid-cols-[1fr_260px]">
                 <div class="space-y-3">
-                  <div><label class="mb-1 block text-xs font-semibold">Notification title</label><input id="bc-title" maxlength="120" value="${DW.escapeHtml(bcTitle)}" class="h-10 w-full rounded-xl border border-[#E7DCD4] px-3 text-sm dark:border-[#34343A] dark:bg-[#101115] dark:text-white"></div>
+                  <div><label class="mb-1 block text-xs font-semibold">Notification title</label><input id="bc-title" maxlength="120" value="${DW.escapeHtml(bcTitle)}" class="h-10 w-full rounded-xl border border-[#E7DCD4] px-3 text-sm dark:border-[#34343A] dark:bg-[#101115] dark:text-white">${emojiPickerHtml('bc-title')}</div>
                   <div><label class="mb-1 block text-xs font-semibold">Message</label><textarea id="bc-body" rows="3" maxlength="500" class="w-full rounded-xl border border-[#E7DCD4] p-3 text-sm dark:border-[#34343A] dark:bg-[#101115] dark:text-white">${DW.escapeHtml(bcBody)}</textarea></div>${emojiPickerHtml('bc-body')}
                    <div class="rounded-xl border-2 border-dashed border-[#B8794D] bg-[#FFF8F1] p-4 dark:border-[#A85A2D] dark:bg-[#24170F]">
                      <div class="flex items-start gap-3">
@@ -625,7 +629,7 @@ create policy "Admins can manage push subscriptions"
           emojiPickerOpenFor = emojiPickerOpenFor === target ? '' : target;
           render();
         }));
-        ['dw-push-body', 'bc-body'].forEach(target => {
+        ['dw-push-title', 'dw-push-body', 'bc-title', 'bc-body'].forEach(target => {
           const field = document.getElementById(target);
           if (!field) return;
           ['click', 'keyup', 'select', 'input'].forEach(type => field.addEventListener(type, () => rememberEmojiCaret(target)));
@@ -635,7 +639,7 @@ create policy "Admins can manage push subscriptions"
         const bcTitleInput=document.getElementById('bc-title');
         const bcBodyInput=document.getElementById('bc-body');
         const bcDateInput=document.getElementById('bc-date');
-        if(bcTitleInput) bcTitleInput.addEventListener('input',()=>{bcTitle=bcTitleInput.value;const preview=document.getElementById('bc-preview-title');if(preview)preview.textContent=bcTitle||'Notification title';});
+        if(bcTitleInput) bcTitleInput.addEventListener('input',()=>{bcTitle=bcTitleInput.value;const preview=document.getElementById('bc-preview-title');if(preview)preview.textContent=bcTitle||'Notification title';rememberEmojiCaret('bc-title');});
         if(bcBodyInput) bcBodyInput.addEventListener('input',()=>{bcBody=bcBodyInput.value;const preview=document.getElementById('bc-preview-body');if(preview)preview.textContent=bcBody||'Your notification message will appear here.';});
         if(bcDateInput) bcDateInput.addEventListener('change',()=>{bcSchedule=bcDateInput.value;});
         const bcDisplay=document.getElementById('bc-display-only');
@@ -681,7 +685,7 @@ create policy "Admins can manage push subscriptions"
         const urlInput = document.getElementById('dw-push-url');
         const vapidInput = document.getElementById('dw-push-vapid');
 
-        if (titleInput) titleInput.addEventListener('input', function () { sendTitle = titleInput.value; });
+        if (titleInput) titleInput.addEventListener('input', function () { sendTitle = titleInput.value; rememberEmojiCaret('dw-push-title'); });
         if (bodyInput) bodyInput.addEventListener('input', function () { sendBody = bodyInput.value; });
         if (urlInput) urlInput.addEventListener('input', function () { sendUrl = urlInput.value; });
         const sendPageSelect = container.querySelector('[data-page-target-select="dw-push-url"]');
