@@ -608,7 +608,9 @@
     if (isNativeAndroid()) {
       window.addEventListener('dw:android-fcm-token', function (event) {
         var token = event && event.detail && event.detail.token;
-        if (token) saveFcmTokenToSupabase(token).catch(function (err) {
+        if (token) saveFcmTokenToSupabase(token).then(function () {
+          wireBellButtons();
+        }).catch(function (err) {
           console.error('[Daily Word] Could not save refreshed Firebase token:', err);
         });
       });
