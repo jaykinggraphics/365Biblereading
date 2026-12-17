@@ -324,8 +324,7 @@ public class MainActivity extends BridgeActivity {
                 .putString("token", Base64.encodeToString(encrypted, Base64.NO_WRAP))
                 .apply();
         } catch (Exception ignored) {
-            // The short biometric authorization window may have expired.
-            // Keep the previous encrypted token; the next login can re-enrol if needed.
+            // Keep the last encrypted token if the refresh cannot be stored.
         }
     }
 
@@ -367,7 +366,7 @@ public class MainActivity extends BridgeActivity {
 
         @JavascriptInterface
         public void updateBiometricRefreshToken(String refreshToken) {
-            runOnUiThread(() -> updateBiometricRefreshToken(refreshToken));
+            runOnUiThread(() -> MainActivity.this.updateBiometricRefreshToken(refreshToken));
         }
 
         @JavascriptInterface
