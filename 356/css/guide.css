@@ -912,3 +912,47 @@ html[data-theme="dark"] .guide-nav-arrow {
     height: 46px;
   }
 }
+
+*,
+*::before,
+*::after {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.guide-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 0;
+}
+
+.guide-theme-toggle .sun,
+.guide-theme-toggle .moon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+html[data-theme="dark"] .guide-theme-toggle .sun,
+html:not([data-theme="dark"]) .guide-theme-toggle .moon {
+  display: none;
+}
+
+.guide-theme-toggle svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+  margin: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
