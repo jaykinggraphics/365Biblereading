@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf6ee">
+  <title>You're offline — Daily Word</title>
+  <style>
+    :root { color-scheme: light; font-family: Arial, sans-serif; background: #faf6ee; color: #26170f; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; }
+    main { width: min(100%, 380px); text-align: center; }
+    .mark { width: 72px; height: 72px; margin: 0 auto 22px; border-radius: 20px; display: grid; place-items: center; background: #78370f; color: white; font-size: 28px; font-weight: 700; }
+    h1 { margin: 0 0 10px; font-size: 25px; }
+    p { margin: 0 auto 24px; line-height: 1.6; color: #6c5749; }
+    button { min-height: 48px; padding: 0 24px; border: 0; border-radius: 8px; background: #78370f; color: white; font-size: 15px; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="mark" aria-hidden="true">365</div>
+    <h1>You're offline</h1>
+    <p>Daily Word needs an internet connection to load the latest Bible studies and features. Please reconnect and try again.</p>
+    <button type="button" onclick="window.location.reload()">Try again</button>
+  </main>
+</body>
+</html>
