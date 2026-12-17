@@ -24,6 +24,7 @@
     'activity',
     'engagement',
     'notifications',
+    'broadcast-notifications',
     'admin-settings',
   ]);
   const STUDY_GROUP_PAGES = new Set(['studies', 'prepared-studies', 'engagement']);
@@ -129,6 +130,7 @@
     let quizMenuOpen = QUIZ_GROUP_PAGES.has(initialPage);
     let membersMenuOpen = MEMBERS_GROUP_PAGES.has(initialPage);
     let heroImageMenuOpen = IMAGE_GROUP_PAGES.has(initialPage);
+    let notificationMenuOpen = ['notifications', 'broadcast-notifications'].includes(initialPage);
 
     let notice = null;
     let noticeTimer = null;
@@ -408,6 +410,7 @@
       if (QUIZ_GROUP_PAGES.has(activePage)) quizMenuOpen = true;
       if (MEMBERS_GROUP_PAGES.has(activePage)) membersMenuOpen = true;
       if (IMAGE_GROUP_PAGES.has(activePage)) heroImageMenuOpen = true;
+      if (['notifications', 'broadcast-notifications'].includes(activePage)) notificationMenuOpen = true;
       persistActivePage(activePage);
       mobileMenuOpen = false;
       renderSidebar();
@@ -426,6 +429,7 @@
         quizMenuOpen: quizMenuOpen,
         membersMenuOpen: membersMenuOpen,
         heroImageMenuOpen: heroImageMenuOpen,
+        notificationMenuOpen: notificationMenuOpen,
       });
       DW.renderIcons();
 
@@ -435,6 +439,7 @@
       const quizToggle = document.getElementById('dw-quiz-menu-toggle');
       const membersToggle = document.getElementById('dw-members-menu-toggle');
       const heroImageToggle = document.getElementById('dw-hero-image-menu-toggle');
+      const notificationToggle = document.getElementById('dw-notification-menu-toggle');
 
       function closeMobile() {
         mobileMenuOpen = false;
@@ -464,6 +469,12 @@
       if (heroImageToggle) {
         heroImageToggle.addEventListener('click', function () {
           heroImageMenuOpen = !heroImageMenuOpen;
+          renderSidebar();
+        });
+      }
+      if (notificationToggle) {
+        notificationToggle.addEventListener('click', function () {
+          notificationMenuOpen = !notificationMenuOpen;
           renderSidebar();
         });
       }
@@ -689,6 +700,14 @@
 
         case 'notifications':
           activePageInstance = DW.Pages.NotificationsPage.mount(pageSlot, {
+            adminUserId: currentAdmin.id,
+            onNotice: showNotice,
+            onAskConfirm: DW.Modals.openConfirm,
+          });
+          break;
+
+        case 'broadcast-notifications':
+          activePageInstance = DW.Pages.BroadcastNotificationsPage.mount(pageSlot, {
             adminUserId: currentAdmin.id,
             onNotice: showNotice,
             onAskConfirm: DW.Modals.openConfirm,
