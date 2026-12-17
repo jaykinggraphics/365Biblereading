@@ -4,12 +4,18 @@
    pages only. Strictly excludes /admin/* and live APIs.
    ========================================================= */
 
-const CACHE_VERSION = 'daily-word-pwa-v8';
+const CACHE_VERSION = 'daily-word-pwa-v7';
 const CORE_SHELL_URLS = [
   '/',
   '/index.html',
   '/bible.html',
+  '/guide.html',
   '/manifest.webmanifest',
+  '/css/index.css',
+  '/css/push-notifications.css',
+  '/js/route-persist.js',
+  '/js/pwa.js',
+  '/js/features/push-notifications.js',
   '/pwa-192x192.png',
   '/pwa-512x512.png',
   '/apple-touch-icon.png',
@@ -93,7 +99,7 @@ self.addEventListener('fetch', (event) => {
   // Strictly exclude Admin and backend endpoints from PWA caching/interception
   if (isExcludedPath(url.pathname)) return;
 
-  // HTML navigations: Network-first, returning live response untouched (including auth redirects)
+  // HTML navigations: Network-first with fast cached fallback on slow/offline networks
   if (request.mode === 'navigate' || request.destination === 'document') {
     event.respondWith(
       (async () => {
@@ -143,22 +149,26 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // CSS and JS: Network-first so fresh updates apply immediately, falling back to cache offline
+  // CSS and JS: Network-first with 1200ms cached race so slow mobile networks open quickly
   if (url.pathname.startsWith('/css/') || url.pathname.startsWith('/js/') || url.pathname === '/manifest.webmanifest') {
     event.respondWith(
       (async () => {
         const cache = await caches.open(CACHE_VERSION);
-        try {
-          const networkResponse = await fetch(request);
+        const cached = (await cache.match(request)) || (await cache.match(url.pathname));
+        const networkPromise = fetch(request).then((networkResponse) => {
           if (isCacheableResponse(networkResponse)) {
             cache.put(request, networkResponse.clone()).catch(() => {});
           }
           return networkResponse;
-        } catch (err) {
-          const cached = await cache.match(request);
-          if (cached && !cached.redirected) return cached;
-          throw err;
+        });
+
+        if (cached && !cached.redirected) {
+          return Promise.race([
+            networkPromise.catch(() => cached),
+            new Promise((resolve) => setTimeout(() => resolve(cached), 1200))
+          ]);
         }
+        return networkPromise;
       })()
     );
     return;
@@ -199,33 +209,24 @@ self.addEventListener('push', (event) => {
 
   const title = String(payload.title || 'Daily Word — 365 Bible Reading').trim();
   const body = String(payload.body || 'A new Scripture update is available for you today.').trim();
-  const displayOnly = payload.displayOnly === true || payload.clickAction === 'none';
-  const targetUrl = displayOnly ? '' : (String(payload.url || '/').trim() || '/');
-  // Always assign a fresh tag. Ignore sender-provided tags because
-  // browsers replace an existing notification when the tag is reused.
-  const tag = `daily-word-notification-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
-  const options = {
-    body: body,
-    icon: payload.icon || '/pwa-192x192.png',
-    badge: payload.badge || '/pwa-192x192.png',
-    tag: tag,
-    renotify: true,
-    requireInteraction: false,
-    silent: false,
-    vibrate: [200, 100, 200],
-    timestamp: Date.now(),
-    data: { displayOnly: displayOnly, url: targetUrl }
-  };
-  if (payload.image) options.image = String(payload.image);
+  const targetUrl = String(payload.url || '/').trim() || '/';
+  const tag = String(payload.tag || 'daily-word-update').trim();
 
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: body,
+      icon: payload.icon || '/pwa-192x192.png',
+      badge: payload.badge || '/pwa-192x192.png',
+      tag: tag,
+      renotify: true,
+      data: { url: targetUrl }
+    })
+  );
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const notificationData = (event.notification && event.notification.data) || {};
-  if (notificationData.displayOnly === true) return;
-  const rawUrl = notificationData.url || '/';
+  const rawUrl = (event.notification && event.notification.data && event.notification.data.url) || '/';
   const targetUrl = new URL(rawUrl, self.location.origin).href;
 
   event.waitUntil(
