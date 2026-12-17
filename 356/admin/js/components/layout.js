@@ -377,7 +377,7 @@
               ${INSIGHT_ITEMS.map(renderNavButton).join('')}
               <div>
                 <button type="button" id="dw-notification-menu-toggle" aria-expanded="${notificationMenuOpen ? 'true' : 'false'}"
-                  class="group relative flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] font-medium transition-colors lg:px-3.5 lg:py-2.5 lg:text-sm ${(activePage === 'notifications' || activePage === 'broadcast-notifications') ? 'bg-[#FAF3EE] text-[#8B3A0E] dark:bg-[#EA6A2C]/15 dark:text-[#FB923C]' : 'text-[#6A5A50] hover:bg-[#FAF6F3] hover:text-[#23150E] dark:text-[#9CA3AF] dark:hover:bg-[#1B1D24] dark:hover:text-[#F4F5F7]'}">
+                  class="group relative flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] font-medium transition-colors lg:px-3.5 lg:py-2.5 lg:text-sm ${(activePage === 'notifications' || activePage === 'broadcast-notifications' || activePage === 'supabase-setup') ? 'bg-[#FAF3EE] text-[#8B3A0E] dark:bg-[#EA6A2C]/15 dark:text-[#FB923C]' : 'text-[#6A5A50] hover:bg-[#FAF6F3] hover:text-[#23150E] dark:text-[#9CA3AF] dark:hover:bg-[#1B1D24] dark:hover:text-[#F4F5F7]'}">
                   <span class="flex min-w-0 items-center gap-2.5 lg:gap-3">${DW.icon('bell', 'h-4 w-4 shrink-0 lg:h-[18px] lg:w-[18px]')}<span class="truncate whitespace-nowrap">Send Notification</span></span>
                   ${DW.icon('chevron-down', `h-3.5 w-3.5 shrink-0 transition-transform duration-150 lg:h-4 lg:w-4 ${notificationMenuOpen ? 'rotate-180' : ''}`)}
                 </button>
