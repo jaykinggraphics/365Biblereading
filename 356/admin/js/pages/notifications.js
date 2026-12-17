@@ -279,6 +279,53 @@ create policy "Admins can manage push subscriptions"
       }
 
 
+      function openPushScheduleModal() {
+        if (!sendTitle.trim() || !sendBody.trim()) return ctx.onNotice('Enter both a notification title and message before scheduling.', true);
+        if (sendUrl === '__custom__') return ctx.onNotice('Enter your custom page URL before scheduling.', true);
+        const existing = document.getElementById('dw-push-schedule-modal');
+        if (existing) existing.remove();
+        const minWAT = new Date(Date.now() + 3600000).toISOString().slice(0, 16);
+        container.insertAdjacentHTML('beforeend', `
+          <div id="dw-push-schedule-modal" class="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="dw-push-schedule-title">
+            <div class="w-full max-w-md overflow-hidden rounded-2xl border border-[#E7DCD4] bg-white shadow-2xl dark:border-[#34343A] dark:bg-[#17191F]">
+              <div class="flex items-center justify-between border-b border-[#F1E7DF] px-5 py-4 dark:border-[#2A2D35]"><div><h2 id="dw-push-schedule-title" class="text-base font-bold text-[#542407] dark:text-white">Schedule push notification</h2><p class="mt-1 text-xs text-[#756358] dark:text-[#A9AAB1]">Choose when this notification should be sent.</p></div><button type="button" id="dw-push-schedule-close" class="h-9 w-9 rounded-lg text-xl text-[#756358] hover:bg-[#F5EAE2]" aria-label="Close">×</button></div>
+              <div class="space-y-4 p-5"><div class="rounded-xl bg-[#FAF6F3] p-3 dark:bg-[#101115]"><p class="text-xs font-semibold text-[#542407] dark:text-white">${DW.escapeHtml(sendTitle.trim())}</p><p class="mt-1 whitespace-pre-wrap text-xs text-[#756358] dark:text-[#B8B8C0]">${DW.escapeHtml(sendBody.trim())}</p></div>
+                <div><label for="dw-push-schedule-at" class="mb-1.5 block text-xs font-semibold text-[#23150E] dark:text-[#E5E7EB]">Date and time to send</label><input id="dw-push-schedule-at" type="datetime-local" min="${minWAT}" class="h-11 w-full rounded-xl border border-[#E7DCD4] bg-white px-3 text-sm text-[#23150E] focus:border-[#8B3A0E] focus:outline-none dark:border-[#34343A] dark:bg-[#101115] dark:text-white"><p class="mt-2 text-[11px] text-[#756358] dark:text-[#A9AAB1]">All scheduled times use Nigeria time (WAT, UTC+1).</p></div>
+                <div class="flex justify-end gap-2 border-t border-[#F1E7DF] pt-4 dark:border-[#2A2D35]"><button type="button" id="dw-push-schedule-cancel" class="rounded-xl border border-[#E7DCD4] px-4 py-2.5 text-sm font-semibold text-[#542407]">Cancel</button><button type="button" id="dw-push-schedule-save" class="rounded-xl bg-[#8B3A0E] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#702D09]">Schedule notification</button></div>
+              </div>
+            </div>
+          </div>`);
+        const modal = document.getElementById('dw-push-schedule-modal');
+        const close = () => modal && modal.remove();
+        document.getElementById('dw-push-schedule-close').addEventListener('click', close);
+        document.getElementById('dw-push-schedule-cancel').addEventListener('click', close);
+        modal.addEventListener('click', event => { if (event.target === modal) close(); });
+        const dateInput = document.getElementById('dw-push-schedule-at');
+        const saveButton = document.getElementById('dw-push-schedule-save');
+        saveButton.addEventListener('click', async () => {
+          if (!dateInput.value) return ctx.onNotice('Choose the date and time for this notification.', true);
+          const scheduledAt = new Date(dateInput.value + ':00+01:00');
+          if (Number.isNaN(scheduledAt.getTime()) || scheduledAt.getTime() <= Date.now()) return ctx.onNotice('Choose a future date and time in Nigeria time (WAT).', true);
+          saveButton.disabled = true;
+          saveButton.textContent = 'Scheduling…';
+          try {
+            const { error } = await DW.sb.from('daily_word_push_broadcasts').insert([{
+              title: sendTitle.trim(), body: sendBody.trim(), image_url: null,
+              click_action: 'open', target_url: sendUrl.trim() || '/',
+              scheduled_at: scheduledAt.toISOString(), status: 'scheduled', created_by: ctx.adminUserId
+            }]);
+            if (error) throw error;
+            close();
+            ctx.onNotice('Push notification scheduled for ' + scheduledAt.toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Lagos' }) + ' WAT.');
+            await loadBroadcasts();
+          } catch (err) {
+            saveButton.disabled = false;
+            saveButton.textContent = 'Schedule notification';
+            ctx.onNotice('Could not schedule push notification: ' + (err.message || 'Please try again.'), true);
+          }
+        });
+      }
+
       async function loadBroadcasts() {
         try {
           const { data, error } = await DW.sb.from('daily_word_push_broadcasts')
@@ -511,15 +558,14 @@ create policy "Admins can manage push subscriptions"
                 <p class="text-xs text-[#756358] dark:text-[#9CA3AF]">
                   ${DW.escapeHtml(statusLine)}
                 </p>
-                <button
-                  type="button"
-                  id="dw-push-send"
-                  ${busy ? 'disabled' : ''}
-                  class="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#8B3A0E] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#702D09] disabled:opacity-50 dark:bg-[#EA6A2C] dark:hover:bg-[#F27B40]"
-                >
-                  ${DW.icon('send', 'h-4 w-4')}
-                  <span>${sending ? 'Sending…' : 'Send notification now'}</span>
-                </button>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" id="dw-push-schedule" ${busy ? 'disabled' : ''} class="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#8B3A0E] px-4 text-sm font-semibold text-[#8B3A0E] transition-colors hover:bg-[#FAF6F3] disabled:opacity-50 dark:border-[#EA6A2C] dark:text-[#FB923C]">
+                    ${DW.icon('calendar-clock', 'h-4 w-4')}<span>Schedule notification</span>
+                  </button>
+                  <button type="button" id="dw-push-send" ${busy ? 'disabled' : ''} class="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#8B3A0E] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#702D09] disabled:opacity-50 dark:bg-[#EA6A2C] dark:hover:bg-[#F27B40]">
+                    ${DW.icon('send', 'h-4 w-4')}<span>${sending ? 'Sending…' : 'Send notification now'}</span>
+                  </button>
+                </div>
               </div>
             </section>
 
@@ -668,6 +714,9 @@ create policy "Admins can manage push subscriptions"
             }
           });
         }
+
+        const schedulePushBtn = document.getElementById('dw-push-schedule');
+        if (schedulePushBtn) schedulePushBtn.addEventListener('click', openPushScheduleModal);
 
         const sendBtn = document.getElementById('dw-push-send');
         if (sendBtn) {
