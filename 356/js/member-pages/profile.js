@@ -90,7 +90,9 @@ function setupShell() {
     button.textContent = 'Logging out...';
     try {
       const sb = await getSupabase();
-      const { error } = await sb.auth.signOut();
+      const { error } = await sb.auth.signOut(
+        window.DailyWordAndroid ? { scope: 'local' } : undefined
+      );
       if (error) throw error;
       location.replace('../index.html');
     } catch (error) {
