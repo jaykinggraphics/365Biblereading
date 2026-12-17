@@ -2,13 +2,13 @@ import { Capacitor } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
 
 if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
-  let listenersReady = false;
+  let listenersPromise = null;
   let pendingResolve = null;
   let pendingReject = null;
 
-  async function ensureListeners() {
-    if (listenersReady) return;
-    listenersReady = true;
+  function ensureListeners() {
+    if (!listenersPromise) {
+      listenersPromise = (async function () {
     await PushNotifications.addListener('registration', (token) => {
       const value = String(token && token.value || '');
       if (value) {
@@ -35,6 +35,9 @@ if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
     await PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
       window.dispatchEvent(new CustomEvent('dw:android-push-action', { detail: action || {} }));
     });
+      })();
+    }
+    return listenersPromise;
   }
 
   window.DWNativePush = {
