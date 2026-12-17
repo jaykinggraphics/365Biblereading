@@ -1,8 +1,8 @@
 /* ==========================================================================
-   DAILY WORD — NOTIFICATION CONTROLLER (WEB PUSH + ANDROID NATIVE APK BRIDGE)
-   Connects browser PushManager + Service Worker (/sw.js) with Supabase
-   table `daily_word_push_subscriptions` AND bridges to DailyWordAndroid inside
-   the Android APK for Android 13+ notification permissions & App Settings.
+   DAILY WORD — NOTIFICATION CONTROLLER (WEB PUSH + ANDROID CAPACITOR FCM)
+   Connects browser PushManager + Service Worker (/sw.js) AND native Android
+   Capacitor PushNotifications (Firebase FCM) with Supabase table
+   `daily_word_push_subscriptions`, plus DailyWordAndroid settings bridge.
    ========================================================================== */
 (function () {
   'use strict';
@@ -12,8 +12,41 @@
   var AUTH_STORAGE_KEY = 'sb-rziqsnbvitjjhxqofvrb-auth-token';
   var VAPID_SETTING_KEY = 'web_push_vapid_public_key';
   var SUB_ENDPOINT_CACHE = 'dw-push-endpoint-v1';
+  var FCM_TOKEN_CACHE = 'dw-fcm-token-v1';
+  var ANDROID_CHANNEL_ID = 'daily_word_updates';
 
   var syncListeners = [];
+  var nativeListenersBound = false;
+  var pendingTokenResolvers = [];
+  var lastRegistrationError = '';
+
+  function getCapacitorPushPlugin() {
+    try {
+      if (
+        typeof window !== 'undefined' &&
+        window.Capacitor &&
+        window.Capacitor.Plugins &&
+        window.Capacitor.Plugins.PushNotifications
+      ) {
+        return window.Capacitor.Plugins.PushNotifications;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function hasCapacitorPush() {
+    var plugin = getCapacitorPushPlugin();
+    if (!plugin || typeof plugin.register !== 'function') return false;
+    try {
+      if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function') {
+        return Boolean(window.Capacitor.isNativePlatform());
+      }
+      if (window.Capacitor && typeof window.Capacitor.getPlatform === 'function') {
+        return window.Capacitor.getPlatform() !== 'web';
+      }
+    } catch (_) {}
+    return true;
+  }
 
   function hasAndroidBridge() {
     return (
@@ -24,7 +57,7 @@
   }
 
   function isAndroidAppRuntime() {
-    if (hasAndroidBridge()) return true;
+    if (hasCapacitorPush() || hasAndroidBridge()) return true;
     try {
       if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) {
         return true;
@@ -138,12 +171,7 @@
     return String((row && row.setting_value) || '').trim();
   }
 
-  async function saveSubscriptionToSupabase(subscription) {
-    var p256dh = arrayBufferToBase64Url(subscription.getKey && subscription.getKey('p256dh'));
-    var auth = arrayBufferToBase64Url(subscription.getKey && subscription.getKey('auth'));
-    if (!p256dh || !auth) {
-      throw new Error('Browser did not return push encryption keys.');
-    }
+  async function upsertSubscriptionRow(rowPayload) {
     var user = readSessionUser();
     var headers = {
       'Content-Type': 'application/json',
@@ -158,9 +186,9 @@
         method: 'POST',
         headers: headers,
         body: JSON.stringify({
-          endpoint: subscription.endpoint,
-          p256dh: p256dh,
-          auth: auth,
+          endpoint: rowPayload.endpoint,
+          p256dh: rowPayload.p256dh,
+          auth: rowPayload.auth,
           user_id: user ? user.id : null,
           user_email: user ? user.email : null,
           user_agent: (navigator.userAgent || '').slice(0, 240),
@@ -174,9 +202,38 @@
       var errText = await res.text().catch(function () { return ''; });
       throw new Error(errText || 'Could not save notification subscription to Supabase.');
     }
+  }
+
+  async function saveSubscriptionToSupabase(subscription) {
+    var p256dh = arrayBufferToBase64Url(subscription.getKey && subscription.getKey('p256dh'));
+    var auth = arrayBufferToBase64Url(subscription.getKey && subscription.getKey('auth'));
+    if (!p256dh || !auth) {
+      throw new Error('Browser did not return push encryption keys.');
+    }
+
+    await upsertSubscriptionRow({
+      endpoint: subscription.endpoint,
+      p256dh: p256dh,
+      auth: auth
+    });
 
     try {
       localStorage.setItem(SUB_ENDPOINT_CACHE, subscription.endpoint);
+    } catch (_) {}
+  }
+
+  async function saveFcmTokenToSupabase(token) {
+    var cleanToken = String(token || '').trim();
+    if (!cleanToken) return;
+    var endpoint = 'fcm:' + cleanToken;
+    await upsertSubscriptionRow({
+      endpoint: endpoint,
+      p256dh: 'fcm-android',
+      auth: 'capacitor-push'
+    });
+    try {
+      localStorage.setItem(FCM_TOKEN_CACHE, cleanToken);
+      localStorage.setItem(SUB_ENDPOINT_CACHE, endpoint);
     } catch (_) {}
   }
 
@@ -199,24 +256,193 @@
     } catch (_) {}
     try {
       localStorage.removeItem(SUB_ENDPOINT_CACHE);
+      if (endpointUrl.indexOf('fcm:') === 0) {
+        localStorage.removeItem(FCM_TOKEN_CACHE);
+      }
     } catch (_) {}
+  }
+
+  function resolveSafeAppUrl(rawUrl) {
+    var fallback = '/index.html';
+    if (!rawUrl || typeof rawUrl !== 'string') return fallback;
+    try {
+      var parsed = new URL(rawUrl, window.location.origin);
+      if (parsed.origin !== window.location.origin) return fallback;
+      return parsed.pathname + parsed.search + parsed.hash;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function resolvePendingFcmWaiters(result) {
+    while (pendingTokenResolvers.length) {
+      var resolve = pendingTokenResolvers.shift();
+      try { resolve(result); } catch (_) {}
+    }
+  }
+
+  async function ensureNativeChannelAndListeners() {
+    if (!hasCapacitorPush()) return;
+    var PushNotifications = getCapacitorPushPlugin();
+    if (!PushNotifications) return;
+
+    if (typeof PushNotifications.createChannel === 'function') {
+      try {
+        await PushNotifications.createChannel({
+          id: ANDROID_CHANNEL_ID,
+          name: 'Daily Word Updates',
+          description: 'Bible Verse of the Day, daily study reminders, and updates',
+          importance: 4,
+          visibility: 1,
+          sound: 'default',
+          vibration: true
+        });
+      } catch (_) {}
+    }
+
+    if (nativeListenersBound) return;
+    nativeListenersBound = true;
+
+    try {
+      PushNotifications.addListener('registration', async function (tokenObj) {
+        lastRegistrationError = '';
+        var tokenValue = tokenObj && tokenObj.value ? String(tokenObj.value).trim() : '';
+        if (!tokenValue) {
+          resolvePendingFcmWaiters({ ok: false, error: 'Empty device token returned.' });
+          return;
+        }
+        try {
+          await saveFcmTokenToSupabase(tokenValue);
+          resolvePendingFcmWaiters({ ok: true, token: tokenValue });
+        } catch (err) {
+          resolvePendingFcmWaiters({
+            ok: false,
+            error: (err && err.message) || 'Could not save device push token.'
+          });
+        } finally {
+          notifyAllSync();
+        }
+      });
+
+      PushNotifications.addListener('registrationError', function (err) {
+        var msg = (err && (err.error || err.message)) || 'Push registration failed.';
+        lastRegistrationError = String(msg);
+        resolvePendingFcmWaiters({ ok: false, error: lastRegistrationError });
+      });
+
+      PushNotifications.addListener('pushNotificationReceived', function (notification) {
+        var title = (notification && notification.title) || 'Daily Word';
+        var body = (notification && notification.body) || '';
+        var message = body ? title + ' — ' + body : title;
+        showPushToast(message);
+      });
+
+      PushNotifications.addListener('pushNotificationActionPerformed', function (action) {
+        var notif = action && action.notification;
+        var data = (notif && notif.data) || {};
+        var target = data.url || (notif && notif.link) || '';
+        if (target) {
+          var safeTarget = resolveSafeAppUrl(String(target));
+          if (safeTarget && window.location.pathname + window.location.search !== safeTarget) {
+            window.location.href = safeTarget;
+          }
+        }
+      });
+    } catch (_) {
+      nativeListenersBound = false;
+    }
+  }
+
+  function registerCapacitorPushAndWait(timeoutMs) {
+    var PushNotifications = getCapacitorPushPlugin();
+    if (!PushNotifications) {
+      return Promise.resolve({ ok: false, error: 'Native push plugin unavailable.' });
+    }
+    return new Promise(function (resolve) {
+      var settled = false;
+      var timer = window.setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        resolve({ ok: false, error: lastRegistrationError || 'Timed out waiting for Firebase push token.' });
+      }, timeoutMs || 6000);
+
+      pendingTokenResolvers.push(function (res) {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        resolve(res);
+      });
+
+      Promise.resolve(PushNotifications.register()).catch(function (err) {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        resolve({ ok: false, error: (err && err.message) || 'Push register failed.' });
+      });
+    });
+  }
+
+  async function syncNativeAndroidTokenIfGranted() {
+    if (!hasCapacitorPush()) return;
+    await ensureNativeChannelAndListeners();
+
+    var enabled = false;
+    if (hasAndroidBridge()) {
+      try {
+        enabled = Boolean(window.DailyWordAndroid.areNotificationsEnabled());
+      } catch (_) {}
+    }
+
+    var PushNotifications = getCapacitorPushPlugin();
+    if (!enabled && PushNotifications && typeof PushNotifications.checkPermissions === 'function') {
+      try {
+        var perm = await PushNotifications.checkPermissions();
+        enabled = Boolean(perm && perm.receive === 'granted');
+      } catch (_) {}
+    }
+
+    if (!enabled) return;
+
+    try {
+      var cached = localStorage.getItem(FCM_TOKEN_CACHE);
+      if (cached) {
+        saveFcmTokenToSupabase(cached).catch(function () {});
+      }
+    } catch (_) {}
+
+    if (PushNotifications) {
+      try {
+        await PushNotifications.register();
+      } catch (_) {}
+    }
   }
 
   async function getStatus() {
     if (isAndroidAppRuntime()) {
       var bridgeAvailable = hasAndroidBridge();
+      var capPushAvailable = hasCapacitorPush();
       var enabled = false;
+
       if (bridgeAvailable) {
         try {
           enabled = Boolean(window.DailyWordAndroid.areNotificationsEnabled());
         } catch (_) {
           enabled = false;
         }
+      } else if (capPushAvailable) {
+        try {
+          var perm = await getCapacitorPushPlugin().checkPermissions();
+          enabled = Boolean(perm && perm.receive === 'granted');
+        } catch (_) {
+          enabled = false;
+        }
       }
+
       return {
         supported: true,
         nativeAndroid: true,
         hasBridge: bridgeAvailable,
+        hasCapacitorPush: capPushAvailable,
         iosNeedsInstall: false,
         permission: enabled ? 'granted' : 'default',
         subscribed: enabled,
@@ -230,6 +456,7 @@
         supported: false,
         nativeAndroid: false,
         hasBridge: false,
+        hasCapacitorPush: false,
         iosNeedsInstall: iosNeedsInstall,
         permission: 'unsupported',
         subscribed: false,
@@ -254,6 +481,7 @@
       supported: true,
       nativeAndroid: false,
       hasBridge: false,
+      hasCapacitorPush: false,
       iosNeedsInstall: iosNeedsInstall,
       permission: Notification.permission,
       subscribed: Boolean(existing && Notification.permission === 'granted'),
@@ -263,6 +491,32 @@
 
   async function subscribe() {
     if (isAndroidAppRuntime()) {
+      if (hasCapacitorPush()) {
+        await ensureNativeChannelAndListeners();
+        var PushNotifications = getCapacitorPushPlugin();
+        var perm = await PushNotifications.checkPermissions();
+        if (!perm || perm.receive !== 'granted') {
+          perm = await PushNotifications.requestPermissions();
+        }
+        if (!perm || perm.receive !== 'granted') {
+          if (hasAndroidBridge() && typeof window.DailyWordAndroid.openNotificationSettings === 'function') {
+            window.DailyWordAndroid.openNotificationSettings();
+            return true;
+          }
+          throw new Error('Allow notifications in Settings → Apps → Daily Word → Notifications.');
+        }
+
+        var regResult = await registerCapacitorPushAndWait(6000);
+        if (!regResult.ok) {
+          var errMsg = regResult.error || '';
+          if (/firebase|default firebaseapp|google-services|sender|fcm/i.test(errMsg)) {
+            throw new Error('Rebuild the APK with google-services.json in android/app/ to enable background Firebase push.');
+          }
+          throw new Error(errMsg || 'Could not register this phone for push notifications.');
+        }
+        return true;
+      }
+
       if (hasAndroidBridge()) {
         try {
           if (typeof window.DailyWordAndroid.requestOrOpenNotifications === 'function') {
@@ -399,6 +653,7 @@
           await unsubscribe();
         } else {
           await subscribe();
+          showPushToast('Daily notifications enabled! Watch your notification bar for updates.');
         }
       } catch (err) {
         showPushToast((err && err.message) || 'Open Settings → Apps → Daily Word → Notifications.');
@@ -447,7 +702,7 @@
             btn.className = 'primary-btn';
             btn.textContent = 'Allow Notifications';
             if (msgEl) {
-              msgEl.textContent = st.hasBridge
+              msgEl.textContent = (st.hasCapacitorPush || st.hasBridge)
                 ? 'Tap Allow Notifications to enable alerts or open App Notification Settings.'
                 : 'Enable alerts in your device Settings → Apps → Daily Word → Notifications.';
             }
@@ -619,13 +874,18 @@
   function init() {
     renderProfileCards();
     wireBellButtons();
+    syncNativeAndroidTokenIfGranted();
 
     window.addEventListener('dw:android-notification-sync', function () {
+      syncNativeAndroidTokenIfGranted();
       notifyAllSync();
     });
 
     window.addEventListener('focus', function () {
-      if (isAndroidAppRuntime()) notifyAllSync();
+      if (isAndroidAppRuntime()) {
+        syncNativeAndroidTokenIfGranted();
+        notifyAllSync();
+      }
     });
   }
 
