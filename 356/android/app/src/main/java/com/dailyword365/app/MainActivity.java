@@ -10,6 +10,19 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
+import android.content.SharedPreferences;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.util.Base64;
+import androidx.biometric.BiometricManager;
+import androidx.biometric.BiometricPrompt;
+import org.json.JSONObject;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyStore;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -26,6 +39,8 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     private static final int REQ_POST_NOTIFICATIONS = 9001;
+    private static final String BIOMETRIC_PREFS = "dw_biometric_login";
+    private static final String BIOMETRIC_KEY_ALIAS = "daily_word_biometric_refresh_v1";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -164,7 +179,205 @@ public class MainActivity extends BridgeActivity {
         startActivity(intent);
     }
 
+
+    private boolean isBiometricLoginPage() {
+        WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+        if (webView == null || webView.getUrl() == null) return false;
+        String url = webView.getUrl();
+        return url.startsWith("https://365biblereading.pages.dev/auth/login.html");
+    }
+
+    private boolean isStrongBiometricAvailable() {
+        return new BiometricManagerCompat(this).isAvailable();
+    }
+
+    private static class BiometricManagerCompat {
+        private final MainActivity activity;
+        BiometricManagerCompat(MainActivity activity) { this.activity = activity; }
+        boolean isAvailable() {
+            return BiometricManager.from(activity).canAuthenticate(
+                BiometricManager.Authenticators.BIOMETRIC_STRONG
+            ) == BiometricManager.BIOMETRIC_SUCCESS;
+        }
+    }
+
+    private SharedPreferences biometricPreferences() {
+        return getSharedPreferences(BIOMETRIC_PREFS, MODE_PRIVATE);
+    }
+
+    private SecretKey getOrCreateBiometricKey() throws Exception {
+        KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+        keyStore.load(null);
+        if (keyStore.containsAlias(BIOMETRIC_KEY_ALIAS)) {
+            return (SecretKey) keyStore.getKey(BIOMETRIC_KEY_ALIAS, null);
+        }
+        KeyGenerator generator = KeyGenerator.getInstance(
+            KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore"
+        );
+        KeyGenParameterSpec spec = new KeyGenParameterSpec.Builder(
+            BIOMETRIC_KEY_ALIAS,
+            KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT
+        )
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setUserAuthenticationRequired(true)
+            .setUserAuthenticationValidityDurationSeconds(30)
+            .setInvalidatedByBiometricEnrollment(true)
+            .build();
+        generator.init(spec);
+        return generator.generateKey();
+    }
+
+    private Cipher createBiometricCipher(boolean encrypt) throws Exception {
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        SecretKey key = getOrCreateBiometricKey();
+        if (encrypt) {
+            cipher.init(Cipher.ENCRYPT_MODE, key);
+        } else {
+            byte[] iv = Base64.decode(
+                biometricPreferences().getString("iv", ""),
+                Base64.NO_WRAP
+            );
+            cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, iv));
+        }
+        return cipher;
+    }
+
+    private void dispatchBiometricEvent(String eventName, String detailJson) {
+        WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+        if (webView == null) return;
+        String script = "window.dispatchEvent(new CustomEvent(" +
+            JSONObject.quote(eventName) + ",{detail:" + detailJson + "}));";
+        webView.post(() -> webView.evaluateJavascript(script, null));
+    }
+
+    private void showBiometricPrompt(boolean encrypt, String refreshToken) {
+        if (!isBiometricLoginPage() || !isStrongBiometricAvailable()) {
+            dispatchBiometricEvent("dw:android-biometric-error",
+                "{message:" + JSONObject.quote("A supported fingerprint or face biometric is not available on this device.") + "}");
+            return;
+        }
+        try {
+            Cipher cipher = createBiometricCipher(encrypt);
+            BiometricPrompt prompt = new BiometricPrompt(
+                this,
+                androidx.core.content.ContextCompat.getMainExecutor(this),
+                new BiometricPrompt.AuthenticationCallback() {
+                    @Override
+                    public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                        super.onAuthenticationSucceeded(result);
+                        try {
+                            Cipher authenticatedCipher = result.getCryptoObject().getCipher();
+                            if (encrypt) {
+                                byte[] encrypted = authenticatedCipher.doFinal(
+                                    refreshToken.getBytes(StandardCharsets.UTF_8)
+                                );
+                                biometricPreferences().edit()
+                                    .putString("iv", Base64.encodeToString(authenticatedCipher.getIV(), Base64.NO_WRAP))
+                                    .putString("token", Base64.encodeToString(encrypted, Base64.NO_WRAP))
+                                    .apply();
+                                dispatchBiometricEvent("dw:android-biometric-enabled", "{success:true}");
+                            } else {
+                                byte[] encrypted = Base64.decode(
+                                    biometricPreferences().getString("token", ""),
+                                    Base64.NO_WRAP
+                                );
+                                String token = new String(
+                                    authenticatedCipher.doFinal(encrypted),
+                                    StandardCharsets.UTF_8
+                                );
+                                dispatchBiometricEvent("dw:android-biometric-token",
+                                    "{refreshToken:" + JSONObject.quote(token) + "}");
+                            }
+                        } catch (Exception error) {
+                            biometricPreferences().edit().clear().apply();
+                            dispatchBiometricEvent("dw:android-biometric-error",
+                                "{message:" + JSONObject.quote("Fingerprint login needs to be set up again. Please sign in with your password.") + "}");
+                        }
+                    }
+
+                    @Override
+                    public void onAuthenticationError(int errorCode, CharSequence errString) {
+                        super.onAuthenticationError(errorCode, errString);
+                        dispatchBiometricEvent("dw:android-biometric-error",
+                            "{message:" + JSONObject.quote(String.valueOf(errString)) + "}");
+                    }
+                }
+            );
+            BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
+                .setTitle(encrypt ? "Enable 365 Daily Word fingerprint login" : "Sign in to 365 Daily Word")
+                .setSubtitle(encrypt ? "Confirm your fingerprint to enable quick login" : "Verify your fingerprint to continue")
+                .setNegativeButtonText("Cancel")
+                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                .build();
+            prompt.authenticate(info, new BiometricPrompt.CryptoObject(cipher));
+        } catch (Exception error) {
+            dispatchBiometricEvent("dw:android-biometric-error",
+                "{message:" + JSONObject.quote("Unable to start biometric authentication on this device.") + "}");
+        }
+    }
+
+    private void updateBiometricRefreshToken(String refreshToken) {
+        if (!isBiometricLoginPage() || refreshToken == null || refreshToken.isEmpty()) return;
+        try {
+            Cipher cipher = createBiometricCipher(true);
+            byte[] encrypted = cipher.doFinal(refreshToken.getBytes(StandardCharsets.UTF_8));
+            biometricPreferences().edit()
+                .putString("iv", Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP))
+                .putString("token", Base64.encodeToString(encrypted, Base64.NO_WRAP))
+                .apply();
+        } catch (Exception ignored) {
+            // The short biometric authorization window may have expired.
+            // Keep the previous encrypted token; the next login can re-enrol if needed.
+        }
+    }
+
+    private void clearBiometricCredentials() {
+        biometricPreferences().edit().clear().apply();
+        try {
+            KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+            keyStore.load(null);
+            if (keyStore.containsAlias(BIOMETRIC_KEY_ALIAS)) keyStore.deleteEntry(BIOMETRIC_KEY_ALIAS);
+        } catch (Exception ignored) {}
+    }
+
     public class DailyWordAndroidBridge {
+        @JavascriptInterface
+        public boolean isBiometricAvailable() {
+            return isBiometricLoginPage() && isStrongBiometricAvailable();
+        }
+
+        @JavascriptInterface
+        public boolean hasBiometricLogin() {
+            return isBiometricLoginPage() &&
+                !biometricPreferences().getString("token", "").isEmpty() &&
+                !biometricPreferences().getString("iv", "").isEmpty();
+        }
+
+        @JavascriptInterface
+        public boolean enableBiometricLogin(String refreshToken) {
+            if (!isBiometricLoginPage() || refreshToken == null || refreshToken.isEmpty() || refreshToken.length() > 4096) return false;
+            runOnUiThread(() -> showBiometricPrompt(true, refreshToken));
+            return true;
+        }
+
+        @JavascriptInterface
+        public boolean authenticateBiometricLogin() {
+            if (!isBiometricLoginPage() || !hasBiometricLogin() || !isStrongBiometricAvailable()) return false;
+            runOnUiThread(() -> showBiometricPrompt(false, null));
+            return true;
+        }
+
+        @JavascriptInterface
+        public void updateBiometricRefreshToken(String refreshToken) {
+            runOnUiThread(() -> updateBiometricRefreshToken(refreshToken));
+        }
+
+        @JavascriptInterface
+        public void clearBiometricLogin() {
+            runOnUiThread(MainActivity.this::clearBiometricCredentials);
+        }
+
         @JavascriptInterface
         public boolean areNotificationsEnabled() {
             return NotificationManagerCompat.from(MainActivity.this).areNotificationsEnabled();
