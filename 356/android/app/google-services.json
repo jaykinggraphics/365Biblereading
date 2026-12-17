@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "534958461347",
+    "project_id": "biblereading-22b1e",
+    "storage_bucket": "biblereading-22b1e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:534958461347:android:4085a598bb375a80b74a16",
+        "android_client_info": {
+          "package_name": "com.dailyword365.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBbKznGeJkPyZarjRcs7O_wxZfus6a2lHA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
