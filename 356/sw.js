@@ -199,24 +199,27 @@ self.addEventListener('push', (event) => {
 
   const title = String(payload.title || 'Daily Word — 365 Bible Reading').trim();
   const body = String(payload.body || 'A new Scripture update is available for you today.').trim();
-  const targetUrl = String(payload.url || '/').trim() || '/';
+  const displayOnly = payload.displayOnly === true || payload.clickAction === 'none';
+  const targetUrl = displayOnly ? '' : (String(payload.url || '/').trim() || '/');
   const tag = String(payload.tag || 'daily-word-update').trim();
+  const options = {
+    body: body,
+    icon: payload.icon || '/pwa-192x192.png',
+    badge: payload.badge || '/pwa-192x192.png',
+    tag: tag,
+    renotify: true,
+    data: { displayOnly: displayOnly, url: targetUrl }
+  };
+  if (payload.image) options.image = String(payload.image);
 
-  event.waitUntil(
-    self.registration.showNotification(title, {
-      body: body,
-      icon: payload.icon || '/pwa-192x192.png',
-      badge: payload.badge || '/pwa-192x192.png',
-      tag: tag,
-      renotify: true,
-      data: { url: targetUrl }
-    })
-  );
+  event.waitUntil(self.registration.showNotification(title, options));
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const rawUrl = (event.notification && event.notification.data && event.notification.data.url) || '/';
+  const notificationData = (event.notification && event.notification.data) || {};
+  if (notificationData.displayOnly === true) return;
+  const rawUrl = notificationData.url || '/';
   const targetUrl = new URL(rawUrl, self.location.origin).href;
 
   event.waitUntil(
