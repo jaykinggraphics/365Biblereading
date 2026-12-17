@@ -292,7 +292,64 @@ create policy "Admins can manage push subscriptions"
         if (!alive) return;
         const busy = sending || savingVapid;
 
-        const setupSectionHtml = ``;
+        const setupSectionHtml = `            <section class="rounded-2xl border border-[#EAE0D8] bg-white p-5 dark:border-[#262932] dark:bg-[#16181D] sm:p-6">
+              <div class="border-b border-[#F1E7DF] pb-4 dark:border-[#23262F]">
+                <h3 class="font-display text-base font-bold text-[#542407] dark:text-[#F4F5F7]">
+                  Supabase Web Push Setup
+                </h3>
+                <p class="mt-1 text-xs text-[#756358] dark:text-[#9CA3AF]">
+                  Powered by your Supabase project (Postgres + Edge Function <code class="font-mono">send-push</code> + optional <code class="font-mono">pg_cron</code> daily schedule).
+                </p>
+              </div>
+
+              <div class="mt-4 space-y-4">
+                <div>
+                  <label class="mb-1 block text-xs font-semibold text-[#23150E] dark:text-[#E5E7EB]">
+                    VAPID Public Key (stored in Supabase site settings)
+                  </label>
+                  <div class="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      type="text"
+                      id="dw-push-vapid"
+                      value="${DW.escapeHtml(vapidPublicKey)}"
+                      placeholder="Paste your Web Push VAPID Public Key (starts with B...)"
+                      ${busy ? 'disabled' : ''}
+                      class="h-10 flex-1 rounded-xl border border-[#E7DCD4] bg-white px-3.5 font-mono text-xs text-[#23150E] focus:border-[#8B3A0E] focus:outline-none dark:border-[#2F333E] dark:bg-[#101115] dark:text-[#F4F5F7] dark:focus:border-[#FB923C]"
+                    />
+                    <button
+                      type="button"
+                      id="dw-push-save-vapid"
+                      ${busy ? 'disabled' : ''}
+                      class="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#E7DCD4] bg-[#FAF6F3] px-4 text-xs font-semibold text-[#542407] hover:bg-[#F3ECE6] disabled:opacity-50 dark:border-[#2F333E] dark:bg-[#101115] dark:text-[#F4F5F7]"
+                    >
+                      ${DW.icon('key', 'h-3.5 w-3.5')}
+                      <span>${savingVapid ? 'Saving…' : 'Save key'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="rounded-xl border border-[#EFE5DD] bg-[#FAF6F3] p-4 text-xs leading-relaxed text-[#5D4B41] dark:border-[#262932] dark:bg-[#101115] dark:text-[#C5B3A7]">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <strong class="text-[#23150E] dark:text-[#F4F5F7]">
+                      One-time Supabase deployment steps${tableMissing ? ' (Action required)' : ''}:
+                    </strong>
+                    <button
+                      type="button"
+                      id="dw-push-copy-sql"
+                      class="inline-flex items-center gap-1 rounded-lg border border-[#E7DCD4] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#542407] hover:bg-[#F3ECE6] dark:border-[#2F333E] dark:bg-[#16181D] dark:text-[#F4F5F7]"
+                    >
+                      ${DW.icon('copy', 'h-3 w-3')}
+                      <span>Copy SQL setup</span>
+                    </button>
+                  </div>
+                  <ol class="mt-2 list-decimal space-y-1 pl-4">
+                    <li>Run <code class="font-mono">supabase/push_notifications_setup.sql</code> in your Supabase SQL Editor to create <code class="font-mono">daily_word_push_subscriptions</code>.</li>
+                    <li>Generate a VAPID keypair (<code class="font-mono">npx web-push generate-vapid-keys</code>), paste the Public Key above, and set <code class="font-mono">VAPID_PUBLIC_KEY</code>, <code class="font-mono">VAPID_PRIVATE_KEY</code>, and <code class="font-mono">VAPID_SUBJECT</code> in Supabase Edge Function Secrets.</li>
+                    <li>Deploy <code class="font-mono">supabase/functions/send-push/index.ts</code> via Supabase CLI (<code class="font-mono">supabase functions deploy send-push</code>).</li>
+                  </ol>
+                </div>
+              </div>
+            </section>`;
         const setupHtml = `<div class="max-w-4xl space-y-5">${setupSectionHtml}</div>`;
         container.innerHTML = broadcastMode ? '' : setupMode ? setupHtml : `
           <div class="max-w-4xl space-y-5">
@@ -397,64 +454,7 @@ create policy "Admins can manage push subscriptions"
               </div>
             </section>
 
-            <section class="rounded-2xl border border-[#EAE0D8] bg-white p-5 dark:border-[#262932] dark:bg-[#16181D] sm:p-6">
-              <div class="border-b border-[#F1E7DF] pb-4 dark:border-[#23262F]">
-                <h3 class="font-display text-base font-bold text-[#542407] dark:text-[#F4F5F7]">
-                  Supabase Web Push Setup
-                </h3>
-                <p class="mt-1 text-xs text-[#756358] dark:text-[#9CA3AF]">
-                  Powered by your Supabase project (Postgres + Edge Function <code class="font-mono">send-push</code> + optional <code class="font-mono">pg_cron</code> daily schedule).
-                </p>
-              </div>
 
-              <div class="mt-4 space-y-4">
-                <div>
-                  <label class="mb-1 block text-xs font-semibold text-[#23150E] dark:text-[#E5E7EB]">
-                    VAPID Public Key (stored in Supabase site settings)
-                  </label>
-                  <div class="flex flex-col gap-2 sm:flex-row">
-                    <input
-                      type="text"
-                      id="dw-push-vapid"
-                      value="${DW.escapeHtml(vapidPublicKey)}"
-                      placeholder="Paste your Web Push VAPID Public Key (starts with B...)"
-                      ${busy ? 'disabled' : ''}
-                      class="h-10 flex-1 rounded-xl border border-[#E7DCD4] bg-white px-3.5 font-mono text-xs text-[#23150E] focus:border-[#8B3A0E] focus:outline-none dark:border-[#2F333E] dark:bg-[#101115] dark:text-[#F4F5F7] dark:focus:border-[#FB923C]"
-                    />
-                    <button
-                      type="button"
-                      id="dw-push-save-vapid"
-                      ${busy ? 'disabled' : ''}
-                      class="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#E7DCD4] bg-[#FAF6F3] px-4 text-xs font-semibold text-[#542407] hover:bg-[#F3ECE6] disabled:opacity-50 dark:border-[#2F333E] dark:bg-[#101115] dark:text-[#F4F5F7]"
-                    >
-                      ${DW.icon('key', 'h-3.5 w-3.5')}
-                      <span>${savingVapid ? 'Saving…' : 'Save key'}</span>
-                    </button>
-                  </div>
-                </div>
-
-                <div class="rounded-xl border border-[#EFE5DD] bg-[#FAF6F3] p-4 text-xs leading-relaxed text-[#5D4B41] dark:border-[#262932] dark:bg-[#101115] dark:text-[#C5B3A7]">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <strong class="text-[#23150E] dark:text-[#F4F5F7]">
-                      One-time Supabase deployment steps${tableMissing ? ' (Action required)' : ''}:
-                    </strong>
-                    <button
-                      type="button"
-                      id="dw-push-copy-sql"
-                      class="inline-flex items-center gap-1 rounded-lg border border-[#E7DCD4] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#542407] hover:bg-[#F3ECE6] dark:border-[#2F333E] dark:bg-[#16181D] dark:text-[#F4F5F7]"
-                    >
-                      ${DW.icon('copy', 'h-3 w-3')}
-                      <span>Copy SQL setup</span>
-                    </button>
-                  </div>
-                  <ol class="mt-2 list-decimal space-y-1 pl-4">
-                    <li>Run <code class="font-mono">supabase/push_notifications_setup.sql</code> in your Supabase SQL Editor to create <code class="font-mono">daily_word_push_subscriptions</code>.</li>
-                    <li>Generate a VAPID keypair (<code class="font-mono">npx web-push generate-vapid-keys</code>), paste the Public Key above, and set <code class="font-mono">VAPID_PUBLIC_KEY</code>, <code class="font-mono">VAPID_PRIVATE_KEY</code>, and <code class="font-mono">VAPID_SUBJECT</code> in Supabase Edge Function Secrets.</li>
-                    <li>Deploy <code class="font-mono">supabase/functions/send-push/index.ts</code> via Supabase CLI (<code class="font-mono">supabase functions deploy send-push</code>).</li>
-                  </ol>
-                </div>
-              </div>
-            </section>
           </div>
         `;
 
