@@ -28,7 +28,28 @@
     sessionStorage.removeItem(LEGACY_DISMISS_KEY);
   } catch (_) {}
 
+  function isNativeAppRuntime() {
+    try {
+      if (window.Capacitor) {
+        if (typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) {
+          return true;
+        }
+        if (window.Capacitor.isNative === true) return true;
+        if (typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() !== 'web') {
+          return true;
+        }
+      }
+      if (window.androidBridge || window.ReactNativeWebView) return true;
+    } catch (_) {}
+    try {
+      var ua = window.navigator.userAgent || '';
+      if (/;\s*wv\)/i.test(ua) || /\bCapacitor\b/i.test(ua)) return true;
+    } catch (_) {}
+    return false;
+  }
+
   function isStandaloneMode() {
+    if (isNativeAppRuntime()) return true;
     try {
       if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
         return true;
