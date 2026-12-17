@@ -33,10 +33,12 @@ public class MainActivity extends BridgeActivity {
         View rootView = findViewById(android.R.id.content);
         if (rootView != null) {
             ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, windowInsets) -> {
-                Insets insets = windowInsets.getInsets(
+                Insets bars = windowInsets.getInsets(
                     WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
                 );
-                v.setPadding(insets.left, insets.top, insets.right, insets.bottom);
+                Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
+                int bottomInset = Math.max(bars.bottom, ime.bottom);
+                v.setPadding(bars.left, bars.top, bars.right, bottomInset);
                 return WindowInsetsCompat.CONSUMED;
             });
         }
@@ -50,21 +52,61 @@ public class MainActivity extends BridgeActivity {
             webView.addJavascriptInterface(new DailyWordAndroidBridge(), "DailyWordAndroid");
         }
 
-        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+        final OnBackPressedCallback backCallback = new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 WebView activeWebView = getBridge() != null ? getBridge().getWebView() : null;
-                if (activeWebView != null && activeWebView.canGoBack()) {
-                    activeWebView.goBack();
+                if (activeWebView == null) {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                    if (!isFinishing()) {
+                        setEnabled(true);
+                    }
                     return;
                 }
-                setEnabled(false);
-                getOnBackPressedDispatcher().onBackPressed();
-                if (!isFinishing()) {
-                    setEnabled(true);
-                }
+
+                String closeModalScript =
+                    "(function(){" +
+                    "var selectors=[" +
+                    "'#dwPushPromptModal [data-dw-push-close]'," +
+                    "'#dwGuideChoiceModal:not([hidden]) #dwGuideChoiceClose'," +
+                    "'#exploreCommunityAuthModal:not([hidden]) .explore-community-auth-close'," +
+                    "'.community-dialog.show [data-dialog-close]'," +
+                    "'.community-modal.show .community-modal-close'," +
+                    "'.daily-feature-modal.show .daily-feature-close'," +
+                    "'.daily-poster-modal.show .daily-poster-close'," +
+                    "'#bibleCompareVerseModal:not([hidden]) #bibleCompareClose'," +
+                    "'#loginErrorModal:not([hidden]) #loginErrorClose'," +
+                    "'#phoneCountryModal:not([hidden]) #closePhoneCountryModal'," +
+                    "'#registerPhotoModal:not([hidden]) .photo-modal-close'," +
+                    "'#photoModal:not([hidden]) .photo-modal-close'," +
+                    "'#profileNotice:not([hidden]) #profileNoticeClose'," +
+                    "'#quickActionsMenu.show #quickActionsClose'" +
+                    "];" +
+                    "for(var i=0;i<selectors.length;i++){" +
+                    "var el=document.querySelector(selectors[i]);" +
+                    "if(el){el.click();return 'closed';}" +
+                    "}" +
+                    "return 'none';" +
+                    "})()";
+
+                activeWebView.evaluateJavascript(closeModalScript, value -> {
+                    if ("\"closed\"".equals(value)) {
+                        return;
+                    }
+                    if (activeWebView.canGoBack()) {
+                        activeWebView.goBack();
+                        return;
+                    }
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                    if (!isFinishing()) {
+                        setEnabled(true);
+                    }
+                });
             }
-        });
+        };
+        getOnBackPressedDispatcher().addCallback(this, backCallback);
     }
 
     @Override
