@@ -37,7 +37,7 @@ async function sendToAll(payload: Record<string, unknown>) {
       await webpush.sendNotification({
         endpoint: sub.endpoint,
         keys: { p256dh: sub.p256dh, auth: sub.auth },
-      }, JSON.stringify(payload), { TTL: 60 * 60 * 24 });
+      }, JSON.stringify(payload), { TTL: 60 * 60 * 24, urgency: 'high' });
       sent++;
     } catch (err: any) {
       failed++;
