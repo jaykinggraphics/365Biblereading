@@ -26,6 +26,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
+import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -41,6 +42,9 @@ public class MainActivity extends BridgeActivity {
     private static final String ADMIN_ORIGIN = "https://365biblereading.pages.dev/admin/";
     private static final String BIOMETRIC_PREFS = "dw_admin_biometric_login";
     private static final String BIOMETRIC_KEY_ALIAS = "daily_word_admin_biometric_v1";
+    private static final String AUTOFILL_PREFS = "dw_admin_autofill_logins_v1";
+    private static final String AUTOFILL_KEY_ALIAS = "daily_word_admin_autofill_v1";
+    private final Object autofillLock = new Object();
     private static final int MAX_DOWNLOAD_BYTES = 16 * 1024 * 1024;
 
     @Override
@@ -139,7 +143,9 @@ public class MainActivity extends BridgeActivity {
 
     private boolean isAdminLoginContext() {
         String url = getCurrentWebUrlSafe();
-        return url.startsWith(ADMIN_ORIGIN) || url.startsWith("https://localhost/admin/");
+        return url.startsWith("https://365biblereading.pages.dev/admin")
+            || url.startsWith("https://localhost/admin")
+            || url.startsWith("capacitor://localhost/admin");
     }
 
     private boolean isStrongBiometricAvailable() {
@@ -168,8 +174,6 @@ public class MainActivity extends BridgeActivity {
         )
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-            .setUserAuthenticationRequired(true)
-            .setInvalidatedByBiometricEnrollment(true)
             .build();
         keyGenerator.init(spec);
         return keyGenerator.generateKey();
@@ -277,8 +281,22 @@ public class MainActivity extends BridgeActivity {
                 .putString("iv", Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP))
                 .putString("token", Base64.encodeToString(encrypted, Base64.NO_WRAP))
                 .apply();
-        } catch (Exception ignored) {
-            // Keep existing token when key requires fresh biometric auth.
+        } catch (Exception err) {
+            try {
+                KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+                keyStore.load(null);
+                if (keyStore.containsAlias(BIOMETRIC_KEY_ALIAS)) {
+                    keyStore.deleteEntry(BIOMETRIC_KEY_ALIAS);
+                }
+                Cipher cipher = createBiometricCipher(true);
+                byte[] encrypted = cipher.doFinal(refreshToken.getBytes(StandardCharsets.UTF_8));
+                biometricPreferences().edit()
+                    .putString("iv", Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP))
+                    .putString("token", Base64.encodeToString(encrypted, Base64.NO_WRAP))
+                    .apply();
+            } catch (Exception ignored) {
+                // Keep existing token if regeneration fails.
+            }
         }
     }
 
@@ -344,6 +362,121 @@ public class MainActivity extends BridgeActivity {
             }
         } catch (Exception err) {
             return false;
+        }
+    }
+
+    private SharedPreferences autofillPreferences() {
+        return getSharedPreferences(AUTOFILL_PREFS, MODE_PRIVATE);
+    }
+
+    private SecretKey getOrCreateAutofillKey() throws Exception {
+        KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+        keyStore.load(null);
+        if (keyStore.containsAlias(AUTOFILL_KEY_ALIAS)) {
+            KeyStore.Entry entry = keyStore.getEntry(AUTOFILL_KEY_ALIAS, null);
+            if (entry instanceof KeyStore.SecretKeyEntry) {
+                return ((KeyStore.SecretKeyEntry) entry).getSecretKey();
+            }
+        }
+        KeyGenerator generator = KeyGenerator.getInstance(
+            KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore"
+        );
+        KeyGenParameterSpec spec = new KeyGenParameterSpec.Builder(
+            AUTOFILL_KEY_ALIAS,
+            KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT
+        )
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .build();
+        generator.init(spec);
+        return generator.generateKey();
+    }
+
+    private JSONArray readAutofillArrayLocked() {
+        String enc = autofillPreferences().getString("accounts", "");
+        String ivB64 = autofillPreferences().getString("iv", "");
+        if (enc.isEmpty() || ivB64.isEmpty()) return new JSONArray();
+        try {
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.DECRYPT_MODE, getOrCreateAutofillKey(), new GCMParameterSpec(128, Base64.decode(ivB64, Base64.NO_WRAP)));
+            String json = new String(cipher.doFinal(Base64.decode(enc, Base64.NO_WRAP)), StandardCharsets.UTF_8);
+            return new JSONArray(json);
+        } catch (Exception ignored) {
+            return new JSONArray();
+        }
+    }
+
+    private boolean writeAutofillArrayLocked(JSONArray list) {
+        try {
+            if (list.length() == 0) {
+                autofillPreferences().edit().clear().apply();
+                return true;
+            }
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateAutofillKey());
+            byte[] encrypted = cipher.doFinal(list.toString().getBytes(StandardCharsets.UTF_8));
+            autofillPreferences().edit()
+                .putString("iv", Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP))
+                .putString("accounts", Base64.encodeToString(encrypted, Base64.NO_WRAP))
+                .apply();
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private boolean saveAutofillCredentialInternal(String identifier, String password, String label) {
+        if (!isAdminLoginContext() || identifier == null || password == null) return false;
+        String cleanId = identifier.trim();
+        if (cleanId.isEmpty() || password.isEmpty() || cleanId.length() > 320 || password.length() > 1024) return false;
+        String cleanLabel = (label == null || label.trim().isEmpty()) ? cleanId : label.trim();
+        synchronized (autofillLock) {
+            try {
+                JSONArray existing = readAutofillArrayLocked();
+                JSONArray next = new JSONArray();
+                JSONObject entry = new JSONObject();
+                entry.put("identifier", cleanId);
+                entry.put("password", password);
+                entry.put("label", cleanLabel);
+                entry.put("updatedAt", System.currentTimeMillis());
+                next.put(entry);
+                for (int i = 0; i < existing.length() && next.length() < 5; i++) {
+                    JSONObject item = existing.optJSONObject(i);
+                    if (item == null) continue;
+                    String existingId = item.optString("identifier", "").trim();
+                    if (!existingId.isEmpty() && !existingId.equalsIgnoreCase(cleanId)) {
+                        next.put(item);
+                    }
+                }
+                return writeAutofillArrayLocked(next);
+            } catch (Exception ignored) {
+                return false;
+            }
+        }
+    }
+
+    private String getAutofillCredentialsJson() {
+        if (!isAdminLoginContext()) return "[]";
+        synchronized (autofillLock) {
+            return readAutofillArrayLocked().toString();
+        }
+    }
+
+    private boolean removeAutofillCredentialInternal(String identifier) {
+        if (!isAdminLoginContext() || identifier == null) return false;
+        String cleanId = identifier.trim();
+        if (cleanId.isEmpty()) return false;
+        synchronized (autofillLock) {
+            JSONArray existing = readAutofillArrayLocked();
+            JSONArray next = new JSONArray();
+            for (int i = 0; i < existing.length(); i++) {
+                JSONObject item = existing.optJSONObject(i);
+                if (item == null) continue;
+                if (!item.optString("identifier", "").trim().equalsIgnoreCase(cleanId)) {
+                    next.put(item);
+                }
+            }
+            return writeAutofillArrayLocked(next);
         }
     }
 
@@ -415,6 +548,21 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public void clearBiometricLogin() {
             runOnUiThread(MainActivity.this::clearBiometricCredentials);
+        }
+
+        @JavascriptInterface
+        public boolean saveAutofillLogin(String identifier, String password, String label) {
+            return saveAutofillCredentialInternal(identifier, password, label);
+        }
+
+        @JavascriptInterface
+        public String getAutofillLogins() {
+            return getAutofillCredentialsJson();
+        }
+
+        @JavascriptInterface
+        public boolean removeAutofillLogin(String identifier) {
+            return removeAutofillCredentialInternal(identifier);
         }
     }
 }
