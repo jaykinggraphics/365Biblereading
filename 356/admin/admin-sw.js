@@ -5,9 +5,10 @@
    NEVER caches Supabase/API responses or administrator data.
    ========================================================= */
 
-const CACHE_NAME = 'daily-word-admin-pwa-v1';
+const CACHE_NAME = 'daily-word-admin-pwa-v3';
 const ADMIN_SHELL = [
   '/admin/index.html',
+  '/admin/offline.html',
   '/admin/css/styles.css',
   '/admin/js/utils.js',
   '/admin/js/supabase.js',
@@ -26,13 +27,16 @@ const ADMIN_SHELL = [
   '/admin/js/pages/quizPerformance.js',
   '/admin/js/pages/homepageImage.js',
   '/admin/js/pages/dashboardImage.js',
+  '/admin/js/pages/guideImages.js',
   '/admin/js/pages/members.js',
   '/admin/js/pages/attendance.js',
   '/admin/js/pages/comments.js',
   '/admin/js/pages/community.js',
   '/admin/js/pages/activity.js',
   '/admin/js/pages/engagement.js',
+  '/admin/js/pages/notifications.js',
   '/admin/js/pages/adminSettings.js',
+  '/admin/js/admin-android.js',
   '/admin/js/app.js',
   '/admin/js/admin-pwa.js',
   '/admin/assets/Logo%20Extension.png',
