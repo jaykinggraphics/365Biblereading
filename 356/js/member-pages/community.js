@@ -6,7 +6,8 @@
 
 import {
   getSupabase,
-  readCachedAuthSession
+  readCachedAuthSession,
+  signOutMember
 } from '../supabase.js';
 
 import {
@@ -1836,9 +1837,7 @@ async function setupPageShell() {
     logout.textContent = 'Logging out...';
     try {
       const sb = await getSupabase();
-      const { error } = await sb.auth.signOut(
-        window.DailyWordAndroid ? { scope: 'local' } : undefined
-      );
+      const { error } = await signOutMember(sb);
       if (error) throw error;
       window.location.replace('../index.html');
     } catch (error) {
