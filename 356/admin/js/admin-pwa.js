@@ -8,12 +8,6 @@
   let observer = null;
 
   function isStandalone() {
-    if (window.DW && window.DW.Android && typeof window.DW.Android.isAndroidApp === 'function' && window.DW.Android.isAndroidApp()) {
-      return true;
-    }
-    if (window.DailyWordAdminAndroid || window.DailyWordAndroid) {
-      return true;
-    }
     return window.matchMedia('(display-mode: standalone)').matches ||
       window.navigator.standalone === true;
   }
@@ -59,11 +53,9 @@
       }
 
       if (!deferredInstallPrompt) {
-        if (window.DW && window.DW.App && typeof window.DW.App.showNotice === 'function') {
-          window.DW.App.showNotice(
-            'To install Daily Word Admin, open your browser menu and choose "Install app" or "Add to Home screen".'
-          );
-        }
+        window.alert(
+          'To install Daily Word Admin, open your browser menu and choose "Install app" or "Add to Home screen".'
+        );
         return;
       }
 

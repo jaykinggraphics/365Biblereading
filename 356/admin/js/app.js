@@ -123,11 +123,9 @@
     let loadingTimer = null;
     let currentAdmin = null;
     let currentRole = 'admin';
-    let currentAdminProfile = { fullName: '', username: '', avatarUrl: '' };
     let loginError = '';
 
     let activePage = initialPage;
-    let pageHistory = [initialPage];
     let mobileMenuOpen = false;
     let studyMenuOpen = STUDY_GROUP_PAGES.has(initialPage);
     let quizMenuOpen = QUIZ_GROUP_PAGES.has(initialPage);
@@ -201,44 +199,6 @@
       renderToast();
     }
 
-    async function loadCurrentAdminProfile(user) {
-      if (!user || !user.id) return;
-      const meta = (user && user.user_metadata) || {};
-      const fallbackFullName = String(
-        meta.full_name ||
-          meta.fullName ||
-          [meta.first_name, meta.last_name].filter(Boolean).join(' ') ||
-          meta.name ||
-          ''
-      ).trim();
-      const fallbackUsername = String(meta.username || meta.user_name || '').trim();
-      const fallbackAvatar = String(meta.avatar_url || '').trim();
-      currentAdminProfile = {
-        fullName: fallbackFullName,
-        username: fallbackUsername,
-        avatarUrl: fallbackAvatar,
-      };
-      try {
-        const { data } = await DW.sb
-          .from('profiles')
-          .select('full_name,first_name,last_name,username,avatar_url')
-          .eq('id', user.id)
-          .maybeSingle();
-        if (data && currentAdmin && currentAdmin.id === user.id) {
-          const fullName = String(
-            data.full_name || [data.first_name, data.last_name].filter(Boolean).join(' ') || fallbackFullName
-          ).trim();
-          currentAdminProfile = {
-            fullName: fullName,
-            username: String(data.username || fallbackUsername).trim(),
-            avatarUrl: String(data.avatar_url || fallbackAvatar).trim(),
-          };
-        }
-      } catch {
-        // fallback metadata remains intact
-      }
-    }
-
     async function verifyAdminRole(user) {
       const { data, error } = await DW.sb
         .from('daily_word_admins')
@@ -251,7 +211,6 @@
       }
       currentAdmin = user;
       currentRole = data.role === 'super_admin' ? 'super_admin' : 'admin';
-      await loadCurrentAdminProfile(user);
       try {
         localStorage.setItem(ADMIN_IDLE_KEY, String(Date.now()));
       } catch {
@@ -309,7 +268,7 @@
         };
       } catch (err) {
         showNotice(
-          DW.friendlyError(err, 'Some overview totals could not load right now.'),
+          `Some overview totals could not load: ${err instanceof Error ? err.message : 'Error'}`,
           true
         );
       } finally {
@@ -380,38 +339,6 @@
       }
     }
 
-    async function handleSignInWithRefreshToken(refreshToken) {
-      loginError = '';
-      const { data, error } = await DW.sb.auth.setSession({
-        access_token: '',
-        refresh_token: String(refreshToken || ''),
-      });
-      if (error || !data || !data.user) {
-        const refreshed = await DW.sb.auth.refreshSession({ refresh_token: String(refreshToken || '') });
-        if (refreshed.error || !refreshed.data || !refreshed.data.user) {
-          throw refreshed.error || error || new Error('Saved fingerprint login expired. Please sign in with your password.');
-        }
-        await verifyAdminRole(refreshed.data.user);
-        if (refreshed.data.session && refreshed.data.session.refresh_token && DW.Android && DW.Android.biometric) {
-          DW.Android.biometric.updateToken(refreshed.data.session.refresh_token);
-        }
-      } else {
-        await verifyAdminRole(data.user);
-        if (data.session && data.session.refresh_token && DW.Android && DW.Android.biometric) {
-          DW.Android.biometric.updateToken(data.session.refresh_token);
-        }
-      }
-      activePage = readPersistedPage();
-      pageHistory = [activePage];
-      if (STUDY_GROUP_PAGES.has(activePage)) studyMenuOpen = true;
-      if (QUIZ_GROUP_PAGES.has(activePage)) quizMenuOpen = true;
-      if (MEMBERS_GROUP_PAGES.has(activePage)) membersMenuOpen = true;
-      if (IMAGE_GROUP_PAGES.has(activePage)) heroImageMenuOpen = true;
-      if (['notifications', 'broadcast-notifications', 'supabase-setup'].includes(activePage)) notificationMenuOpen = true;
-      persistActivePage(activePage);
-      renderRoot();
-    }
-
     async function handleSignIn(email, password) {
       loginError = '';
       const { data, error } = await DW.sb.auth.signInWithPassword({ email: email, password: password });
@@ -420,26 +347,12 @@
       try {
         await verifyAdminRole(data.user);
         activePage = readPersistedPage();
-        pageHistory = [activePage];
         if (STUDY_GROUP_PAGES.has(activePage)) studyMenuOpen = true;
         if (QUIZ_GROUP_PAGES.has(activePage)) quizMenuOpen = true;
         if (MEMBERS_GROUP_PAGES.has(activePage)) membersMenuOpen = true;
         if (IMAGE_GROUP_PAGES.has(activePage)) heroImageMenuOpen = true;
         if (['notifications', 'broadcast-notifications', 'supabase-setup'].includes(activePage)) notificationMenuOpen = true;
         persistActivePage(activePage);
-        if (
-          data.session &&
-          data.session.refresh_token &&
-          DW.Android &&
-          DW.Android.biometric &&
-          DW.Android.biometric.isAvailable()
-        ) {
-          if (DW.Android.biometric.hasSavedLogin()) {
-            DW.Android.biometric.updateToken(data.session.refresh_token);
-          } else {
-            DW.Android.biometric.enable(data.session.refresh_token);
-          }
-        }
         renderRoot();
       } catch (err) {
         await DW.sb.auth.signOut();
@@ -450,39 +363,8 @@
     async function handleSignOut() {
       await DW.sb.auth.signOut();
       currentAdmin = null;
-      currentAdminProfile = { fullName: '', username: '', avatarUrl: '' };
       stopIdleTimer();
       activePage = 'overview';
-      pageHistory = ['overview'];
-      studyMenuOpen = false;
-      quizMenuOpen = false;
-      membersMenuOpen = false;
-      try {
-        sessionStorage.removeItem(ADMIN_PAGE_KEY);
-        localStorage.removeItem(ADMIN_PAGE_KEY);
-        if (window.location.hash) {
-          window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
-        }
-      } catch {
-        // ignore
-      }
-      renderRoot();
-    }
-
-    async function handleSignOutAll() {
-      try {
-        await DW.sb.auth.signOut({ scope: 'global' });
-      } catch {
-        await DW.sb.auth.signOut({ scope: 'local' });
-      }
-      if (DW.Android && DW.Android.biometric) {
-        DW.Android.biometric.clear();
-      }
-      currentAdmin = null;
-      currentAdminProfile = { fullName: '', username: '', avatarUrl: '' };
-      stopIdleTimer();
-      activePage = 'overview';
-      pageHistory = ['overview'];
       studyMenuOpen = false;
       quizMenuOpen = false;
       membersMenuOpen = false;
@@ -525,15 +407,6 @@
           return;
         }
       }
-      if (!(opts && opts.fromBack)) {
-        const lastIdx = pageHistory.lastIndexOf(targetPage);
-        if (lastIdx >= 0 && lastIdx === pageHistory.length - 1) {
-          // already top of stack
-        } else {
-          pageHistory.push(targetPage);
-          if (pageHistory.length > 25) pageHistory = pageHistory.slice(-25);
-        }
-      }
       activePage = targetPage;
       if (STUDY_GROUP_PAGES.has(activePage)) studyMenuOpen = true;
       if (QUIZ_GROUP_PAGES.has(activePage)) quizMenuOpen = true;
@@ -546,27 +419,6 @@
       renderTopBar();
       mountActivePage();
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function canGoBack() {
-      if (authChecking || !currentAdmin) return false;
-      return pageHistory.length > 1 || activePage !== 'overview';
-    }
-
-    function goBack() {
-      if (!canGoBack()) return false;
-      if (pageHistory.length > 1) {
-        pageHistory.pop();
-        const prevPage = pageHistory[pageHistory.length - 1] || 'overview';
-        navigate(prevPage, { fromBack: true, force: true });
-        return true;
-      }
-      if (activePage !== 'overview') {
-        pageHistory = ['overview'];
-        navigate('overview', { fromBack: true, force: true });
-        return true;
-      }
-      return false;
     }
 
     function renderSidebar() {
@@ -635,8 +487,6 @@
         });
       });
 
-      DW.Layout.bindDrawerSearch(navigate);
-
       if (mobileOpenEscapeNeeded() && !mobileEscapeBound) {
         mobileEscapeBound = true;
         window.addEventListener('keydown', handleMobileEscape);
@@ -664,8 +514,6 @@
         activePage: activePage,
         theme: theme,
         adminEmail: currentAdmin.email || '',
-        adminFullName: currentAdminProfile.fullName || '',
-        adminAvatarUrl: currentAdminProfile.avatarUrl || '',
         adminRole: currentRole,
       });
       DW.renderIcons();
@@ -881,18 +729,9 @@
             adminUserId: currentAdmin.id,
             adminEmail: currentAdmin.email || '',
             adminRole: currentRole,
-            getAdminProfile: function () { return Object.assign({}, currentAdminProfile); },
-            onProfileUpdated: function (next) {
-              if (!next) return;
-              currentAdminProfile = {
-                fullName: String(next.fullName || '').trim(),
-                username: String(next.username || currentAdminProfile.username || '').trim(),
-                avatarUrl: String(next.avatarUrl || '').trim(),
-              };
-              renderTopBar();
-            },
+            getTheme: function () { return theme; },
+            onSetTheme: setTheme,
             onSignOut: handleSignOut,
-            onSignOutAll: handleSignOutAll,
             onNotice: showNotice,
             onAskConfirm: DW.Modals.openConfirm,
           });
@@ -944,7 +783,6 @@
           theme: theme,
           onToggleTheme: toggleTheme,
           onSignIn: handleSignIn,
-          onBiometricSignIn: handleSignInWithRefreshToken,
           externalError: loginError,
         });
         return;
@@ -1050,19 +888,11 @@
           }
           DW.Modals.closeAll();
           renderRoot();
-        } else if (event === 'TOKEN_REFRESHED' && session && session.refresh_token) {
-          if (DW.Android && DW.Android.biometric && DW.Android.biometric.hasSavedLogin()) {
-            DW.Android.biometric.updateToken(session.refresh_token);
-          }
         } else if (event === 'SIGNED_IN' && session && session.user && !currentAdmin) {
           try {
             await verifyAdminRole(session.user);
             activePage = readPersistedPage();
-            pageHistory = [activePage];
             persistActivePage(activePage);
-            if (session.refresh_token && DW.Android && DW.Android.biometric && DW.Android.biometric.hasSavedLogin()) {
-              DW.Android.biometric.updateToken(session.refresh_token);
-            }
             renderRoot();
           } catch (err) {
             loginError = err instanceof Error ? err.message : 'Sign-in rejected.';
@@ -1077,8 +907,6 @@
       init: init,
       showNotice: showNotice,
       navigate: navigate,
-      canGoBack: canGoBack,
-      goBack: goBack,
     };
   })();
 
