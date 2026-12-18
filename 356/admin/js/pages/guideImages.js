@@ -6,6 +6,32 @@
   const MAX_VIDEO_BYTES = 50 * 1024 * 1024; // 50 MB per clip
   const MAX_IMAGE_BYTES = 8 * 1024 * 1024; // 8 MB per slide
 
+  const VIDEO_STORAGE_SQL = `insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'daily-word-site-assets',
+  'daily-word-site-assets',
+  true,
+  52428800,
+  array['image/jpeg','image/png','image/webp','video/mp4','video/webm','video/quicktime']
+)
+on conflict (id) do update set
+  public = true,
+  file_size_limit = greatest(coalesce(storage.buckets.file_size_limit, 0), 52428800),
+  allowed_mime_types = array['image/jpeg','image/png','image/webp','video/mp4','video/webm','video/quicktime'];
+
+drop policy if exists "Active admins upload site assets" on storage.objects;
+create policy "Active admins upload site assets"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id = 'daily-word-site-assets'
+  and exists (select 1 from public.daily_word_admins a where a.user_id = auth.uid() and a.active = true)
+);
+
+drop policy if exists "Public can view site assets" on storage.objects;
+create policy "Public can view site assets"
+on storage.objects for select to public
+using (bucket_id = 'daily-word-site-assets');`;
+
   DW.Pages.GuideImagesPage = {
     mount: function (container, ctx) {
       let alive = true;
@@ -14,6 +40,7 @@
       let slides = [];
       let videoStatus = 'Loading tutorial videos…';
       let slideStatus = 'Loading current guide slides…';
+      let videoUploadHelp = '';
       let loading = true;
       let publishing = false;
       let clearing = false;
@@ -37,23 +64,42 @@
       }
 
       function inferVideoMime(file) {
-        if (file && file.type) return file.type;
+        const rawType = String((file && file.type) || '').toLowerCase().split(';')[0].trim();
         const name = String((file && file.name) || '').toLowerCase();
-        if (name.endsWith('.webm')) return 'video/webm';
-        if (name.endsWith('.mov')) return 'video/quicktime';
+        if (rawType === 'video/webm' || name.endsWith('.webm')) return 'video/webm';
+        if (rawType === 'video/quicktime' || name.endsWith('.mov')) return 'video/quicktime';
+        if (
+          rawType === 'video/mp4' ||
+          rawType === 'video/x-m4v' ||
+          rawType === 'application/mp4' ||
+          /\.(mp4|m4v)$/i.test(name)
+        ) {
+          return 'video/mp4';
+        }
+        if (rawType && rawType.startsWith('video/')) {
+          return 'video/mp4';
+        }
         return 'video/mp4';
       }
 
-      function isSupportedVideo(file) {
-        if (!file) return false;
-        const type = String(file.type || '').toLowerCase();
+      function validateVideoFile(file) {
+        if (!file) return 'No video file was provided.';
+        const rawType = String(file.type || '').toLowerCase().split(';')[0].trim();
         const name = String(file.name || '').toLowerCase();
         const validType =
-          type === 'video/mp4' ||
-          type === 'video/webm' ||
-          type === 'video/quicktime' ||
-          /\.(mp4|webm|mov)$/i.test(name);
-        return validType && file.size > 0 && file.size <= MAX_VIDEO_BYTES;
+          rawType.startsWith('video/') ||
+          rawType === 'application/mp4' ||
+          /\.(mp4|webm|mov|m4v|3gp|mkv)$/i.test(name);
+        if (!validType) {
+          return `"${file.name}" is not a recognized video file (use MP4, WEBM, or MOV).`;
+        }
+        if (file.size <= 0) {
+          return `"${file.name}" appears to be empty.`;
+        }
+        if (file.size > MAX_VIDEO_BYTES) {
+          return `"${file.name}" is ${formatMb(file.size)} (maximum per clip is 50.0 MB).`;
+        }
+        return '';
       }
 
       function parseList(rawValue, prefix) {
@@ -165,8 +211,9 @@
       function handleVideoFilesSelected(fileList) {
         const files = Array.from(fileList || []);
         if (!files.length) return;
+        videoUploadHelp = '';
         let addedCount = 0;
-        let rejectedCount = 0;
+        const rejectionReasons = [];
         let capReached = false;
 
         files.forEach(function (file, idx) {
@@ -174,8 +221,9 @@
             capReached = true;
             return;
           }
-          if (!isSupportedVideo(file)) {
-            rejectedCount += 1;
+          const validationError = validateVideoFile(file);
+          if (validationError) {
+            rejectionReasons.push(validationError);
             return;
           }
           const blobUrl = URL.createObjectURL(file);
@@ -195,11 +243,10 @@
         if (addedCount > 0) {
           videoStatus = `${addedCount} video clip${addedCount === 1 ? '' : 's'} added. Reorder or name each part, then click Publish tutorial videos.`;
         }
-        if (rejectedCount > 0) {
-          ctx.onNotice(
-            `${rejectedCount} video${rejectedCount === 1 ? ' was' : 's were'} skipped (use MP4, WEBM or MOV up to 50 MB each).`,
-            true
-          );
+        if (rejectionReasons.length > 0) {
+          const reasonMsg = rejectionReasons[0] + (rejectionReasons.length > 1 ? ` (+${rejectionReasons.length - 1} more skipped)` : '');
+          videoStatus = reasonMsg;
+          ctx.onNotice(reasonMsg, true);
         }
         if (capReached) {
           ctx.onNotice(`You can add up to ${MAX_VIDEO_CLIPS} tutorial video parts.`, true);
@@ -248,6 +295,7 @@
 
       async function publishVideos() {
         publishing = true;
+        videoUploadHelp = '';
         render();
         const statusEl = document.getElementById('dw-guide-status');
         try {
@@ -263,18 +311,22 @@
 
             if (clip.file) {
               uploadedSoFar += 1;
-              const progressMsg = `Uploading video ${uploadedSoFar} of ${pendingTotal} (${clip.file.name})…`;
+              const progressMsg = `Uploading video ${uploadedSoFar} of ${pendingTotal} (${clip.file.name}, ${formatMb(clip.file.size)})…`;
               videoStatus = progressMsg;
               if (statusEl) statusEl.textContent = progressMsg;
 
-              const safeName = clip.file.name.toLowerCase().replace(/[^a-z0-9.-]+/g, '-');
+              const baseName = String(clip.file.name || 'tutorial.mp4')
+                .toLowerCase()
+                .replace(/[^a-z0-9.-]+/g, '-')
+                .replace(/\.(m4v|3gp|mkv)$/i, '.mp4');
+              const safeName = /\.(mp4|webm|mov)$/i.test(baseName) ? baseName : `${baseName}.mp4`;
               const path = `guide-videos/${Date.now()}-${i}-${safeName}`;
               const { error: uploadError } = await DW.sb.storage
                 .from('daily-word-site-assets')
                 .upload(path, clip.file, {
                   cacheControl: '3600',
                   contentType: inferVideoMime(clip.file),
-                  upsert: false,
+                  upsert: true,
                 });
               if (uploadError) throw uploadError;
 
@@ -306,6 +358,7 @@
 
           revokeAllBlobs(videos);
           videos = parseList(preparedVideos, 'video');
+          videoUploadHelp = '';
           videoStatus =
             videos.length > 0
               ? `Published ${videos.length} tutorial video clip${videos.length === 1 ? '' : 's'} successfully.`
@@ -319,7 +372,14 @@
             onConfirm: async function () {},
           });
         } catch (err) {
-          const msg = err instanceof Error ? err.message : 'Upload failed.';
+          const msg = err instanceof Error ? err.message : String(err || 'Upload failed.');
+          const lower = msg.toLowerCase();
+          if (/mime|type|not supported|exceeded|maximum allowed size|413|payload|row-level security|policy|bucket/i.test(lower)) {
+            videoUploadHelp =
+              'Supabase Storage rejected the video upload (' + msg + '). Run the one-time Video Storage SQL in Supabase SQL Editor so the daily-word-site-assets bucket allows MP4/WEBM/MOV videos up to 50 MB.';
+          } else {
+            videoUploadHelp = 'Video upload failed: ' + msg;
+          }
           ctx.onNotice(`Could not publish tutorial videos: ${msg}`, true);
           videoStatus = msg;
         } finally {
@@ -504,13 +564,27 @@
                         <input
                           type="file"
                           id="dw-guide-video-files"
-                          accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+                          accept="video/*,.mp4,.webm,.mov,.m4v"
                           multiple
                           ${busy ? 'disabled' : ''}
                           class="block w-full cursor-pointer rounded-xl border border-[#E7DCD4] bg-white px-3 py-2 text-xs text-[#23150E] file:mr-3 file:rounded-lg file:border-0 file:bg-[#8B3A0E] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-[#702D09] dark:border-[#2F333E] dark:bg-[#16181D] dark:text-[#F4F5F7] dark:file:bg-[#EA6A2C]"
                         />
                       </label>
-                    </div>`
+                    </div>
+                    ${
+                      videoUploadHelp
+                        ? `<div class="rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-4 text-xs text-[#991B1B] dark:border-[#EF4444]/30 dark:bg-[#EF4444]/10 dark:text-[#FCA5A5]">
+                            <p class="font-semibold">${DW.escapeHtml(videoUploadHelp)}</p>
+                            <div class="mt-2.5 flex flex-wrap items-center gap-2">
+                              <button type="button" id="dw-guide-copy-video-sql" class="inline-flex items-center gap-1.5 rounded-lg border border-[#FECACA] bg-white px-3 py-1.5 text-[11px] font-semibold text-[#991B1B] hover:bg-[#FEE2E2] dark:border-[#EF4444]/40 dark:bg-[#16181D] dark:text-[#FCA5A5]">
+                                ${DW.icon('copy', 'h-3.5 w-3.5')}
+                                <span>Copy Video Storage SQL</span>
+                              </button>
+                              <span class="text-[11px] opacity-85">Paste &amp; run in Supabase SQL Editor, then publish again.</span>
+                            </div>
+                          </div>`
+                        : ''
+                    }`
                   : `<div class="rounded-xl border border-dashed border-[#D8C5B6] bg-[#FAF6F3] p-4 dark:border-[#343947] dark:bg-[#101115]">
                       <label class="block space-y-2">
                         <span class="flex items-center gap-1.5 text-xs font-semibold text-[#23150E] dark:text-[#E5E7EB]">
@@ -679,6 +753,17 @@
             }
           });
         });
+
+        const copyVideoSqlBtn = document.getElementById('dw-guide-copy-video-sql');
+        if (copyVideoSqlBtn) {
+          copyVideoSqlBtn.addEventListener('click', function () {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(VIDEO_STORAGE_SQL).then(function () {
+                ctx.onNotice('Video Storage SQL copied! Run it once in Supabase SQL Editor.');
+              });
+            }
+          });
+        }
 
         const videoInput = document.getElementById('dw-guide-video-files');
         if (videoInput) {

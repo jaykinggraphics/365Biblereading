@@ -4,7 +4,7 @@
    pages only. Strictly excludes /admin/* and live APIs.
    ========================================================= */
 
-const CACHE_VERSION = 'daily-word-pwa-v9';
+const CACHE_VERSION = 'daily-word-pwa-v10';
 const CORE_SHELL_URLS = [
   '/',
   '/bible',
@@ -208,7 +208,9 @@ self.addEventListener('push', (event) => {
   const title = String(payload.title || 'Daily Word — 365 Bible Reading').trim();
   const body = String(payload.body || 'A new Scripture update is available for you today.').trim();
   const targetUrl = String(payload.url || '/').trim() || '/';
-  const tag = String(payload.tag || 'daily-word-update').trim();
+  const tag = String(
+    payload.tag || ('daily-word-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7))
+  ).trim();
 
   event.waitUntil(
     self.registration.showNotification(title, {

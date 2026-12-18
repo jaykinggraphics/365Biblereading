@@ -225,15 +225,34 @@
   async function saveFcmTokenToSupabase(token) {
     var cleanToken = String(token || '').trim();
     if (!cleanToken) return;
-    var endpoint = 'fcm:' + cleanToken;
-    await upsertSubscriptionRow({
-      endpoint: endpoint,
-      p256dh: 'fcm-android',
-      auth: 'capacitor-push'
-    });
+    var user = readSessionUser();
+    var res = await fetch(
+      SUPABASE_URL + '/rest/v1/daily_word_fcm_tokens?on_conflict=fcm_token',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_KEY,
+          Authorization: 'Bearer ' + ((user && user.token) || SUPABASE_KEY),
+          Prefer: 'resolution=merge-duplicates,return=minimal'
+        },
+        body: JSON.stringify({
+          fcm_token: cleanToken,
+          user_id: user ? user.id : null,
+          user_email: user ? user.email : null,
+          user_agent: (navigator.userAgent || '').slice(0, 240),
+          enabled: true,
+          updated_at: new Date().toISOString()
+        })
+      }
+    );
+    if (!res.ok) {
+      var errText = await res.text().catch(function () { return ''; });
+      throw new Error(errText || 'Could not save Android notification token.');
+    }
     try {
       localStorage.setItem(FCM_TOKEN_CACHE, cleanToken);
-      localStorage.setItem(SUB_ENDPOINT_CACHE, endpoint);
+      localStorage.setItem(SUB_ENDPOINT_CACHE, 'fcm:' + cleanToken);
     } catch (_) {}
   }
 
@@ -331,10 +350,30 @@
       });
 
       PushNotifications.addListener('pushNotificationReceived', function (notification) {
-        var title = (notification && notification.title) || 'Daily Word';
-        var body = (notification && notification.body) || '';
-        var message = body ? title + ' — ' + body : title;
-        showPushToast(message);
+        var received = notification || {};
+        var data = received.data || {};
+        var title = String(received.title || data.title || '365 Daily Word').trim();
+        var body = String(received.body || data.body || '').trim();
+        var tag = String(received.id || data.tag || (title + '|' + body)).trim();
+        var now = Date.now();
+        var last = window.__dwLastForegroundPush || null;
+        if (last && last.key === tag && now - last.at < 3000) {
+          return;
+        }
+        window.__dwLastForegroundPush = { key: tag, at: now };
+
+        // Do NOT call showPushToast here: incoming pushes should appear only as
+        // system heads-up / notification bar alerts and stay until tapped or swiped.
+        try {
+          var bridge = window.DailyWordAndroid;
+          if (
+            bridge &&
+            !(typeof bridge.usesNativePushService === 'function' && bridge.usesNativePushService()) &&
+            typeof bridge.showForegroundPushNotification === 'function'
+          ) {
+            bridge.showForegroundPushNotification(title, body);
+          }
+        } catch (_) {}
       });
 
       PushNotifications.addListener('pushNotificationActionPerformed', function (action) {

@@ -17,40 +17,237 @@ const publicKey = Deno.env.get("VAPID_PUBLIC_KEY")!;
 const privateKey = Deno.env.get("VAPID_PRIVATE_KEY")!;
 const subject = Deno.env.get("VAPID_SUBJECT") || "mailto:admin@example.com";
 const cronSecret = Deno.env.get("PUSH_CRON_SECRET") || "";
+const firebaseServiceAccountJson = Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON") || "";
 
 webpush.setVapidDetails(subject, publicKey, privateKey);
 
+let cachedFcmAccessToken = "";
+let cachedFcmAccessTokenExpiry = 0;
+
+function base64Url(input: Uint8Array | string): string {
+  const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+async function getFcmAccessToken(): Promise<{ token: string; projectId: string }> {
+  if (!firebaseServiceAccountJson) {
+    throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON is not configured in Supabase Edge Function secrets.");
+  }
+  const account = JSON.parse(firebaseServiceAccountJson);
+  if (!account.project_id || !account.client_email || !account.private_key) {
+    throw new Error("Firebase service-account JSON is missing project_id, client_email, or private_key.");
+  }
+  if (cachedFcmAccessToken && cachedFcmAccessTokenExpiry > Date.now() + 60_000) {
+    return { token: cachedFcmAccessToken, projectId: account.project_id };
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  const unsigned = [
+    base64Url(JSON.stringify({ alg: "RS256", typ: "JWT" })),
+    base64Url(JSON.stringify({
+      iss: account.client_email,
+      scope: "https://www.googleapis.com/auth/firebase.messaging",
+      aud: "https://oauth2.googleapis.com/token",
+      iat: now,
+      exp: now + 3600,
+    })),
+  ].join(".");
+  const pem = String(account.private_key).replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
+  const keyBytes = Uint8Array.from(atob(pem), (char) => char.charCodeAt(0));
+  const signingKey = await crypto.subtle.importKey(
+    "pkcs8",
+    keyBytes,
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = new Uint8Array(await crypto.subtle.sign(
+    "RSASSA-PKCS1-v1_5",
+    signingKey,
+    new TextEncoder().encode(unsigned),
+  ));
+  const assertion = unsigned + "." + base64Url(signature);
+  const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion,
+    }),
+  });
+  const tokenData = await tokenResponse.json();
+  if (!tokenResponse.ok || !tokenData.access_token) {
+    throw new Error("Firebase OAuth token request failed: " + JSON.stringify(tokenData).slice(0, 700));
+  }
+  cachedFcmAccessToken = String(tokenData.access_token);
+  cachedFcmAccessTokenExpiry = Date.now() + Number(tokenData.expires_in || 3600) * 1000;
+  return { token: cachedFcmAccessToken, projectId: account.project_id };
+}
+
+async function sendFcmMessage(token: string, payload: Record<string, unknown>, accessToken: string, projectId: string) {
+  const title = String(payload.title || "Daily Word — 365 Bible Reading");
+  const body = String(payload.body || "");
+  const displayOnly = payload.displayOnly === true || payload.clickAction === "none";
+  const pushTag = String(payload.tag || ("daily-word-" + crypto.randomUUID()));
+  const data = {
+    url: displayOnly ? "" : String(payload.url || "/"),
+    clickAction: displayOnly ? "none" : "open",
+    displayOnly: displayOnly ? "true" : "false",
+    tag: pushTag,
+  };
+  const androidNotification: Record<string, unknown> = {
+    channel_id: "daily_word_updates",
+    tag: pushTag,
+    notification_priority: "PRIORITY_HIGH",
+    default_sound: true,
+    default_vibrate_timings: true,
+  };
+  const fcmNotification: Record<string, unknown> = {
+    title,
+    body,
+    ...(payload.image ? { image: String(payload.image) } : {}),
+  };
+  const response = await fetch(
+    "https://fcm.googleapis.com/v1/projects/" + encodeURIComponent(projectId) + "/messages:send",
+    {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + accessToken,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        message: {
+          token,
+          notification: fcmNotification,
+          data: {
+            title,
+            body,
+            url: data.url,
+            clickAction: data.clickAction,
+            displayOnly: data.displayOnly,
+            tag: data.tag,
+            ...(payload.image ? { image: String(payload.image) } : {}),
+          },
+          android: {
+            priority: "HIGH",
+            notification: androidNotification,
+          },
+        },
+      }),
+    },
+  );
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = (result && result.error) || {};
+    const details = Array.isArray(error.details) ? error.details : [];
+    const unregistered = error.status === "UNREGISTERED" ||
+      details.some((item: any) => item && item.errorCode === "UNREGISTERED");
+    const err = new Error(String(error.message || "Firebase message send failed"));
+    (err as any).unregistered = unregistered;
+    throw err;
+  }
+}
+
 async function sendToAll(payload: Record<string, unknown>) {
   const admin = createClient(supabaseUrl, serviceKey);
-  const { data: subscriptions, error } = await admin
-    .from("daily_word_push_subscriptions")
-    .select("id, endpoint, p256dh, auth")
-    .eq("enabled", true);
-  if (error) throw error;
+  const [webResult, fcmResult] = await Promise.all([
+    admin.from("daily_word_push_subscriptions")
+      .select("id, endpoint, p256dh, auth")
+      .eq("enabled", true),
+    admin.from("daily_word_fcm_tokens")
+      .select("id, fcm_token")
+      .eq("enabled", true),
+  ]);
+  if (webResult.error) throw webResult.error;
+  const missingFcmTable = fcmResult.error &&
+    (fcmResult.error.code === "42P01" || fcmResult.error.code === "PGRST205");
+  if (fcmResult.error && !missingFcmTable) throw fcmResult.error;
 
   let sent = 0;
   let failed = 0;
-  const expired: string[] = [];
+  let webSent = 0;
+  let webFailed = 0;
+  let fcmSent = 0;
+  let fcmFailed = 0;
+  const expiredWeb: string[] = [];
+  const expiredFcm: string[] = [];
+  const fcmTargets: Array<{ token: string; table: "fcm" | "web"; rowId: string }> = [];
+  const seenFcmTokens = new Set<string>();
 
-  await Promise.all((subscriptions || []).map(async (sub: any) => {
+  for (const device of fcmResult.data || []) {
+    const tok = String(device.fcm_token || "").trim();
+    if (tok && !seenFcmTokens.has(tok)) {
+      seenFcmTokens.add(tok);
+      fcmTargets.push({ token: tok, table: "fcm", rowId: device.id });
+    }
+  }
+
+  const webSubs: any[] = [];
+  for (const sub of webResult.data || []) {
+    const ep = String(sub.endpoint || "");
+    if (ep.startsWith("fcm:")) {
+      const tok = ep.slice(4).trim();
+      if (tok && !seenFcmTokens.has(tok)) {
+        seenFcmTokens.add(tok);
+        fcmTargets.push({ token: tok, table: "web", rowId: sub.id });
+      }
+    } else {
+      webSubs.push(sub);
+    }
+  }
+
+  await Promise.all(webSubs.map(async (sub: any) => {
     try {
       await webpush.sendNotification({
         endpoint: sub.endpoint,
         keys: { p256dh: sub.p256dh, auth: sub.auth },
-      }, JSON.stringify(payload), { TTL: 60 * 60 * 24, urgency: 'high' });
+      }, JSON.stringify(payload), { TTL: 60 * 60 * 24, urgency: "high" });
       sent++;
+      webSent++;
     } catch (err: any) {
       failed++;
-      if (err?.statusCode === 404 || err?.statusCode === 410) expired.push(sub.id);
+      webFailed++;
+      if (err?.statusCode === 404 || err?.statusCode === 410) expiredWeb.push(sub.id);
     }
   }));
 
-  if (expired.length) {
+  if (fcmTargets.length) {
+    try {
+      const credentials = await getFcmAccessToken();
+      await Promise.all(fcmTargets.map(async (target) => {
+        try {
+          await sendFcmMessage(target.token, payload, credentials.token, credentials.projectId);
+          sent++;
+          fcmSent++;
+        } catch (err: any) {
+          failed++;
+          fcmFailed++;
+          if (err?.unregistered) {
+            if (target.table === "fcm") expiredFcm.push(target.rowId);
+            else expiredWeb.push(target.rowId);
+          }
+        }
+      }));
+    } catch (err) {
+      failed += fcmTargets.length;
+      fcmFailed += fcmTargets.length;
+      console.error("[broadcast-push] Firebase delivery unavailable:", err);
+    }
+  }
+
+  if (expiredWeb.length) {
     await admin.from("daily_word_push_subscriptions")
       .update({ enabled: false, updated_at: new Date().toISOString() })
-      .in("id", expired);
+      .in("id", expiredWeb);
   }
-  return { sent, failed };
+  if (expiredFcm.length) {
+    await admin.from("daily_word_fcm_tokens")
+      .update({ enabled: false, updated_at: new Date().toISOString() })
+      .in("id", expiredFcm);
+  }
+  return { sent, failed, webSent, webFailed, fcmSent, fcmFailed };
 }
 
 Deno.serve(async (req) => {
@@ -104,7 +301,7 @@ Deno.serve(async (req) => {
           results.push({ id: item.id, ...counts });
         } catch (err) {
           await admin.from("daily_word_push_broadcasts").update({
-            status: "failed", error_message: String(err?.message || err).slice(0, 1000),
+            status: "failed", error_message: String((err as Error)?.message || err).slice(0, 1000),
             updated_at: new Date().toISOString(),
           }).eq("id", item.id);
         }

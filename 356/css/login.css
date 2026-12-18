@@ -569,7 +569,20 @@ a:active {
   transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
-.dw-email-suggest-chip:hover {
+.dw-email-suggest-chip:hover,
+.dw-email-suggest-chip.is-active,
+.dw-email-suggest-chip:focus-visible {
   border-color: var(--burnt, #873b13);
+  background: var(--blue-pale, #f2e6d6);
+  color: var(--blue-dark, #4b210b);
+  outline: none;
+}
+
+:root[data-theme="dark"] .dw-email-suggest-chip:hover,
+:root[data-theme="dark"] .dw-email-suggest-chip.is-active,
+:root[data-theme="dark"] .dw-email-suggest-chip:focus-visible {
+  border-color: var(--blue, #d6a66d);
+  background: var(--blue-pale, #4a2a18);
+  color: var(--ink, #fbf2e6);
 }
 

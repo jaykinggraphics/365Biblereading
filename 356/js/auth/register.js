@@ -851,6 +851,24 @@ export async function handleRegisterSubmit(event) {
       registration.email
     );
 
+    try {
+      const existingRaw = localStorage.getItem('dw_remembered_accounts_v1');
+      const existing = existingRaw ? JSON.parse(existingRaw) : [];
+      const list = Array.isArray(existing) ? existing : [];
+      const entries = [registration.email, registration.username].filter(Boolean);
+      let updated = list.filter(
+        (item) => item && item.identifier && !entries.some((v) => v.toLowerCase() === item.identifier.toLowerCase())
+      );
+      entries.reverse().forEach((val, idx) => {
+        updated.unshift({
+          identifier: val,
+          email: registration.email,
+          lastUsedAt: Date.now() + idx
+        });
+      });
+      localStorage.setItem('dw_remembered_accounts_v1', JSON.stringify(updated.slice(0, 6)));
+    } catch (_) {}
+
     if (data.session) {
       await saveUserProfile(
         sb,
