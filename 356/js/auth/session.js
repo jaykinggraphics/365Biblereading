@@ -4,7 +4,7 @@
    File: js/auth/session.js
    ========================================================= */
 
-import { getSupabase } from '../supabase.js';
+import { getSupabase, signOutMember } from '../supabase.js';
 import { friendlyAuthError, toast } from '../helpers.js';
 
 
@@ -81,9 +81,7 @@ async function expireSession() {
   try {
 
     if (activeSupabase) {
-      await activeSupabase.auth.signOut(
-        window.DailyWordAndroid ? { scope: 'local' } : undefined
-      );
+      await signOutMember(activeSupabase);
     }
 
   } catch (error) {
@@ -240,9 +238,7 @@ export async function performLogout(url) {
 
     const sb = await getSupabase();
 
-    const { error } = await sb.auth.signOut(
-      window.DailyWordAndroid ? { scope: 'local' } : undefined
-    );
+    const { error } = await signOutMember(sb);
 
     if (error) {
       throw error;

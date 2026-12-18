@@ -632,11 +632,24 @@ async function handleAndroidBiometricToken(event) {
     try { bridge.updateBiometricRefreshToken(session.refresh_token); } catch (_) {}
     showLoginSuccessAndRedirect(biometricButton);
   } catch (error) {
-    try { bridge.clearBiometricLogin(); } catch (_) {}
-    showLoginErrorPopup(error?.message || 'Fingerprint login could not be completed. Please use your password.');
+    const rawMsg = String(error?.message || '');
+    const isNetworkErr = /network|failed to fetch|timeout|offline/i.test(rawMsg);
+    if (!isNetworkErr) {
+      try { bridge.clearBiometricLogin(); } catch (_) {}
+    }
+    showLoginErrorPopup(
+      isNetworkErr
+        ? 'Unable to verify your fingerprint sign-in due to a connection issue. Please try again.'
+        : 'Saved fingerprint login expired or was reset. Please sign in with your password and reactivate fingerprint in Profile Settings.'
+    );
     if (biometricButton) {
       biometricButton.disabled = false;
-      biometricButton.textContent = 'Sign in with fingerprint';
+      const span = biometricButton.querySelector('span');
+      if (span) span.textContent = 'Sign in with fingerprint';
+      else biometricButton.textContent = 'Sign in with fingerprint';
+      if (!isNetworkErr) {
+        biometricButton.hidden = true;
+      }
     }
   }
 }

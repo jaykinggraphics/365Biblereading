@@ -64,6 +64,50 @@ function expireStaleCachedSessionIfIdle() {
   }
 }
 
+function clearSupabaseSessionStorage() {
+  clearUnifiedAuthStorage();
+  try {
+    localStorage.removeItem(`${AUTH_STORAGE_KEY}-user`);
+    localStorage.removeItem(`${AUTH_STORAGE_KEY}-code-verifier`);
+  } catch {}
+}
+
+function hasActiveAndroidBiometricLogin() {
+  try {
+    const bridge = typeof window !== 'undefined' ? window.DailyWordAndroid : null;
+    return Boolean(
+      bridge &&
+      typeof bridge.hasBiometricLogin === 'function' &&
+      bridge.hasBiometricLogin()
+    );
+  } catch {
+    return false;
+  }
+}
+
+export async function signOutMember(client = null) {
+  const activeClient = client || await getSupabase();
+  if (hasActiveAndroidBiometricLogin()) {
+    try {
+      const { data } = await activeClient.auth.getSession();
+      if (
+        data?.session?.refresh_token &&
+        typeof window.DailyWordAndroid?.updateBiometricRefreshToken === 'function'
+      ) {
+        window.DailyWordAndroid.updateBiometricRefreshToken(data.session.refresh_token);
+      }
+    } catch {}
+    try {
+      if (typeof activeClient.auth.stopAutoRefresh === 'function') {
+        await activeClient.auth.stopAutoRefresh();
+      }
+    } catch {}
+    clearSupabaseSessionStorage();
+    return { error: null };
+  }
+  return activeClient.auth.signOut();
+}
+
 function startInactivityGuard(client) {
   if (inactivityGuardPromise) return inactivityGuardPromise;
 
@@ -82,10 +126,19 @@ function startInactivityGuard(client) {
       }
       activeSession = false;
       clearTimeout(timeoutId);
-      clearUnifiedAuthStorage();
-      try {
-        await client.auth.signOut({ scope: 'local' });
-      } catch {}
+      if (hasActiveAndroidBiometricLogin()) {
+        try {
+          if (typeof client.auth.stopAutoRefresh === 'function') {
+            await client.auth.stopAutoRefresh();
+          }
+        } catch {}
+        clearSupabaseSessionStorage();
+      } else {
+        clearSupabaseSessionStorage();
+        try {
+          await client.auth.signOut({ scope: 'local' });
+        } catch {}
+      }
       if (isMemberPage) location.replace('../auth/login.html');
     };
 
@@ -126,11 +179,22 @@ function startInactivityGuard(client) {
       if (event === 'SIGNED_IN' && session?.user) {
         activeSession = true;
         writeUnifiedLastActivity(Date.now());
+        if (session.refresh_token && hasActiveAndroidBiometricLogin()) {
+          try {
+            window.DailyWordAndroid?.updateBiometricRefreshToken?.(session.refresh_token);
+          } catch {}
+        }
         schedule();
+      } else if (event === 'TOKEN_REFRESHED' && session?.refresh_token) {
+        if (hasActiveAndroidBiometricLogin()) {
+          try {
+            window.DailyWordAndroid?.updateBiometricRefreshToken?.(session.refresh_token);
+          } catch {}
+        }
       } else if (event === 'SIGNED_OUT') {
         activeSession = false;
         clearTimeout(timeoutId);
-        clearUnifiedAuthStorage();
+        clearSupabaseSessionStorage();
       }
     });
 
