@@ -150,6 +150,20 @@
             </button>
           </div>
 
+          <div class="px-3 pb-2 md:hidden">
+            <div class="relative">
+              ${DW.icon('search', 'pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9A897E]')}
+              <input
+                type="search"
+                id="dw-drawer-search"
+                placeholder="Quick jump…"
+                aria-label="Quick jump to admin section"
+                class="h-8 w-full rounded-xl border border-[#E7DCD4] bg-[#FAF6F3] pl-8 pr-2.5 text-xs text-[#23150E] placeholder-[#9A897E] focus:border-[#8B3A0E] focus:outline-none dark:border-[#262932] dark:bg-[#191C23] dark:text-[#F4F5F7] dark:placeholder-[#6B7280] dark:focus:border-[#FB923C]"
+              />
+            </div>
+            <div id="dw-drawer-search-results" class="mt-1.5 hidden space-y-1 rounded-xl border border-[#E7DCD4] bg-[#FAF6F3] p-1 dark:border-[#262932] dark:bg-[#191C23]"></div>
+          </div>
+
           <nav class="flex-1 space-y-3.5 overflow-y-auto px-2.5 py-1.5 lg:space-y-5 lg:px-3.5 lg:py-2" aria-label="Admin navigation">
             <div class="space-y-1">
               ${renderNavButton({ id: 'overview', label: 'Overview', icon: 'layout-dashboard' })}
@@ -413,8 +427,16 @@
       const activePage = opts.activePage;
       const theme = opts.theme;
       const adminEmail = opts.adminEmail || '';
+      const adminFullName = opts.adminFullName || '';
+      const adminAvatarUrl = opts.adminAvatarUrl || '';
       const roleLabel = opts.adminRole === 'super_admin' ? 'Super Admin' : 'Admin';
-      const initials = (adminEmail || 'AD').slice(0, 2).toUpperCase();
+      const displayName = adminFullName || roleLabel;
+      const firstName = adminFullName ? adminFullName.split(/\s+/)[0] : 'Admin';
+      const nameParts = (adminFullName || '').trim().split(/\s+/).filter(Boolean);
+      const initials =
+        nameParts.length >= 2
+          ? `${nameParts[0][0]}${nameParts[1][0]}`.toUpperCase()
+          : (adminFullName || adminEmail || 'AD').slice(0, 2).toUpperCase();
 
       return `
         <header class="flex items-center justify-between gap-2 pb-4 sm:gap-4 sm:pb-6">
@@ -429,7 +451,7 @@
             </button>
             <div class="min-w-0 flex-1">
               <p class="truncate text-[11px] font-medium text-[#756358] dark:text-[#9CA3AF] sm:text-xs">
-                ${activePage === 'overview' ? 'Good day, Admin' : 'Daily Word Control Centre'}
+                ${activePage === 'overview' ? `Good day, ${DW.escapeHtml(firstName)}` : 'Daily Word Control Centre'}
               </p>
               <h1 class="truncate font-display text-[15px] font-bold leading-snug tracking-tight text-[#542407] dark:text-[#F4F5F7] sm:text-xl lg:text-2xl">
                 ${DW.escapeHtml(PAGE_TITLES[activePage] || 'Daily Word')}
@@ -443,7 +465,7 @@
               target="_blank"
               rel="noopener noreferrer"
               title="Open live public Daily Word website"
-              class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[#E7DCD4] bg-white px-2.5 text-xs font-semibold text-[#542407] transition-colors hover:bg-[#FAF5F1] dark:border-[#262932] dark:bg-[#16181D] dark:text-[#F4F5F7] dark:hover:bg-[#22252D] sm:h-10 sm:px-3"
+              class="dw-open-public-site inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[#E7DCD4] bg-white px-2.5 text-xs font-semibold text-[#542407] transition-colors hover:bg-[#FAF5F1] dark:border-[#262932] dark:bg-[#16181D] dark:text-[#F4F5F7] dark:hover:bg-[#22252D] sm:h-10 sm:px-3"
             >
               ${DW.icon('external-link', 'h-3.5 w-3.5 text-[#8B3A0E] dark:text-[#FB923C]')}
               <span class="hidden sm:inline">View site</span>
@@ -465,13 +487,18 @@
               aria-label="Open administrator settings"
               class="dw-nav-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E7DCD4] bg-white text-left transition-colors hover:bg-[#FAF5F1] dark:border-[#262932] dark:bg-[#16181D] dark:hover:bg-[#22252D] sm:h-10 sm:w-auto sm:gap-2.5 sm:px-2.5 sm:pr-3"
             >
-              <span class="flex h-6 w-6 items-center justify-center rounded-full bg-[#8B3A0E] text-[11px] font-semibold text-white dark:bg-[#EA6A2C] sm:h-7 sm:w-7 sm:text-xs">
-                ${initials ? DW.escapeHtml(initials) : DW.icon('user', 'h-3.5 w-3.5')}
+              <span class="relative flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#8B3A0E] text-[11px] font-semibold text-white dark:bg-[#EA6A2C] sm:h-7 sm:w-7 sm:text-xs">
+                <span class="pointer-events-none select-none">${initials ? DW.escapeHtml(initials) : DW.icon('user', 'h-3.5 w-3.5')}</span>
+                ${
+                  adminAvatarUrl
+                    ? `<img src="${DW.escapeHtml(adminAvatarUrl)}" alt="${DW.escapeHtml(displayName)}" class="absolute inset-0 h-full w-full object-cover" onerror="this.style.display='none'" />`
+                    : ''
+                }
               </span>
               <span class="hidden text-xs leading-tight sm:block">
-                <span class="block font-semibold text-[#23150E] dark:text-[#F4F5F7]">${DW.escapeHtml(roleLabel)}</span>
-                <span class="block max-w-[110px] truncate text-[11px] text-[#756358] dark:text-[#9CA3AF]">
-                  ${DW.escapeHtml(adminEmail || 'Settings')}
+                <span class="block max-w-[120px] truncate font-semibold text-[#23150E] dark:text-[#F4F5F7]">${DW.escapeHtml(displayName)}</span>
+                <span class="block max-w-[120px] truncate text-[11px] text-[#756358] dark:text-[#9CA3AF]">
+                  ${DW.escapeHtml(adminFullName ? roleLabel : adminEmail || 'Settings')}
                 </span>
               </span>
             </button>
@@ -547,6 +574,56 @@
           dropdown.classList.add('hidden');
         }, 160);
       });
+    },
+
+    bindDrawerSearch: function (onNavigate) {
+      const input = document.getElementById('dw-drawer-search');
+      const results = document.getElementById('dw-drawer-search-results');
+      if (!input || !results) return;
+
+      function updateMatches() {
+        const q = input.value.trim().toLowerCase();
+        if (!q) {
+          results.classList.add('hidden');
+          results.innerHTML = '';
+          return;
+        }
+        const matches = QUICK_JUMP_ITEMS.filter(function (item) {
+          return item.label.toLowerCase().includes(q) || item.keywords.toLowerCase().includes(q);
+        }).slice(0, 6);
+
+        if (matches.length === 0) {
+          results.innerHTML = `<p class="px-2.5 py-1.5 text-[11px] text-[#756358] dark:text-[#9CA3AF]">No matching section</p>`;
+          results.classList.remove('hidden');
+          return;
+        }
+        results.innerHTML = matches
+          .map(function (item) {
+            return `
+              <button
+                type="button"
+                data-jump-page="${item.id}"
+                class="dw-drawer-jump flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-[#23150E] hover:bg-white dark:text-[#F4F5F7] dark:hover:bg-[#16181D]"
+              >
+                <span class="truncate">${DW.escapeHtml(item.label)}</span>
+                <span class="ml-2 shrink-0 text-[10px] font-semibold text-[#8B3A0E] dark:text-[#FB923C]">Go</span>
+              </button>
+            `;
+          })
+          .join('');
+        results.classList.remove('hidden');
+
+        results.querySelectorAll('.dw-drawer-jump').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const page = btn.getAttribute('data-jump-page');
+            input.value = '';
+            results.classList.add('hidden');
+            onNavigate(page);
+          });
+        });
+      }
+
+      input.addEventListener('input', updateMatches);
     },
   };
 })(window);

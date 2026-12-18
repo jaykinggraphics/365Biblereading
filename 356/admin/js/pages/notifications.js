@@ -156,22 +156,27 @@ create policy "Admins can manage push subscriptions"
         document.getElementById('dw-subscribers-close').addEventListener('click', close);
         modal.addEventListener('click', e => { if (e.target === modal) close(); });
         const list = document.getElementById('dw-subscribers-list');
-        const { data, error } = await DW.sb.from('daily_word_push_subscriptions').select('id,user_email,user_id,created_at,user_agent').eq('enabled', true).order('created_at', { ascending: false });
+        const [webRes, fcmRes] = await Promise.all([
+          DW.sb.from('daily_word_push_subscriptions').select('id,user_email,user_id,created_at,user_agent').eq('enabled', true).order('created_at', { ascending: false }),
+          DW.sb.from('daily_word_fcm_tokens').select('id,user_email,user_id,created_at,user_agent').eq('enabled', true).order('created_at', { ascending: false })
+        ]);
         if (!modal.isConnected) return;
-        if (error) { list.innerHTML = '<p class="py-8 text-center text-sm text-red-600">Could not load subscribers. Check admin access and try again.</p>'; return; }
-        if (!data || !data.length) { list.innerHTML = '<p class="py-8 text-center text-sm text-[#756358]">No active subscribers yet.</p>'; return; }
+        if (webRes.error) { list.innerHTML = '<p class="py-8 text-center text-sm text-red-600">Could not load subscribers. Check admin access and try again.</p>'; return; }
+        const data = (webRes.data || []).map(row => Object.assign({ push_type: 'Web Push' }, row))
+          .concat(!fcmRes.error ? (fcmRes.data || []).map(row => Object.assign({ push_type: 'Android app' }, row)) : []);
+        if (!data.length) { list.innerHTML = '<p class="py-8 text-center text-sm text-[#756358]">No active subscribers yet.</p>'; return; }
         list.innerHTML = data.map(row => {
           const email = row.user_email ? DW.escapeHtml(row.user_email) : (row.user_id ? 'Registered account' : 'Guest / visitor');
           const device = row.user_agent ? DW.escapeHtml(row.user_agent.length > 105 ? row.user_agent.slice(0, 102) + '…' : row.user_agent) : 'Device details unavailable';
           const date = row.created_at ? new Date(row.created_at).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Lagos' }) + ' WAT' : 'Date unavailable';
-          return '<article class="rounded-xl border border-[#EAE0D8] bg-[#FFFCF9] p-3 dark:border-[#34343A] dark:bg-[#202127]"><div class="text-sm font-semibold text-[#542407] dark:text-white">' + email + '</div><p class="mt-1 text-xs text-[#756358]">' + date + '</p><p class="mt-1 break-words text-[11px] text-[#8B7A70]">' + device + '</p></article>';
+          return '<article class="rounded-xl border border-[#EAE0D8] bg-[#FFFCF9] p-3 dark:border-[#34343A] dark:bg-[#202127]"><div class="flex items-center justify-between gap-2"><div class="text-sm font-semibold text-[#542407] dark:text-white">' + email + '</div><span class="rounded-full bg-[#F3E8DF] px-2 py-1 text-[10px] font-bold text-[#71340F]">' + row.push_type + '</span></div><p class="mt-1 text-xs text-[#756358]">' + date + '</p><p class="mt-1 break-words text-[11px] text-[#8B7A70]">' + device + '</p></article>';
         }).join('');
       }
       async function loadState() {
         loading = true;
         render();
         try {
-          const [keyRes, countRes] = await Promise.all([
+          const [keyRes, countRes, fcmCountRes] = await Promise.all([
             DW.sb
               .from('daily_word_site_settings')
               .select('setting_value')
@@ -179,6 +184,10 @@ create policy "Admins can manage push subscriptions"
               .maybeSingle(),
             DW.sb
               .from('daily_word_push_subscriptions')
+              .select('*', { count: 'exact', head: true })
+              .eq('enabled', true),
+            DW.sb
+              .from('daily_word_fcm_tokens')
               .select('*', { count: 'exact', head: true })
               .eq('enabled', true),
           ]);
@@ -196,8 +205,8 @@ create policy "Admins can manage push subscriptions"
               'Supabase table `daily_word_push_subscriptions` is not created yet. Run the SQL in `supabase/push_notifications_setup.sql` once.';
           } else {
             tableMissing = false;
-            subscriberCount = countRes.count || 0;
-            statusLine = `${subscriberCount} subscribed device${subscriberCount === 1 ? '' : 's'} ready to receive notifications.`;
+            subscriberCount = (countRes.count || 0) + (!fcmCountRes.error ? (fcmCountRes.count || 0) : 0);
+            statusLine = `${subscriberCount} subscribed device${subscriberCount === 1 ? '' : 's'} ready to receive notifications (web and Android app).`;
           }
         } catch (err) {
           if (!alive) return;
@@ -252,8 +261,8 @@ create policy "Admins can manage push subscriptions"
         sending = true;
         render();
         try {
-          const { data, error } = await DW.sb.functions.invoke('send-push', {
-            body: { title: title, body: body, url: url },
+          const { data, error } = await DW.sb.functions.invoke('broadcast-push', {
+            body: { action: 'send_now', title: title, body: body, click_action: 'open', target_url: url },
           });
           if (error) throw error;
           if (data && data.error) throw new Error(String(data.error));
@@ -272,7 +281,7 @@ create policy "Admins can manage push subscriptions"
         } catch (err) {
           const msg = err instanceof Error ? err.message : 'Unable to send notification.';
           ctx.onNotice(
-            `Could not invoke Supabase Edge Function 'send-push': ${msg}. Deploy supabase/functions/send-push first.`,
+            `Could not invoke Supabase Edge Function 'broadcast-push': ${msg}. Deploy supabase/functions/broadcast-push first.`,
             true
           );
         } finally {
@@ -431,7 +440,7 @@ create policy "Admins can manage push subscriptions"
                   Supabase Web Push Setup
                 </h3>
                 <p class="mt-1 text-xs text-[#756358] dark:text-[#9CA3AF]">
-                  Powered by your Supabase project (Postgres + Edge Function <code class="font-mono">send-push</code> + optional <code class="font-mono">pg_cron</code> daily schedule).
+                  Powered by your Supabase project (Postgres + Edge Function <code class="font-mono">broadcast-push</code> + optional <code class="font-mono">pg_cron</code> daily schedule).
                 </p>
               </div>
 
@@ -476,9 +485,9 @@ create policy "Admins can manage push subscriptions"
                     </button>
                   </div>
                   <ol class="mt-2 list-decimal space-y-1 pl-4">
-                    <li>Run <code class="font-mono">supabase/push_notifications_setup.sql</code> in your Supabase SQL Editor to create <code class="font-mono">daily_word_push_subscriptions</code>.</li>
-                    <li>Generate a VAPID keypair (<code class="font-mono">npx web-push generate-vapid-keys</code>), paste the Public Key above, and set <code class="font-mono">VAPID_PUBLIC_KEY</code>, <code class="font-mono">VAPID_PRIVATE_KEY</code>, and <code class="font-mono">VAPID_SUBJECT</code> in Supabase Edge Function Secrets.</li>
-                    <li>Deploy <code class="font-mono">supabase/functions/send-push/index.ts</code> via Supabase CLI (<code class="font-mono">supabase functions deploy send-push</code>).</li>
+                    <li>Run <code class="font-mono">supabase/push_notifications_setup.sql</code> and <code class="font-mono">supabase/fcm_push_setup.sql</code> in your Supabase SQL Editor. The second script creates the Android Firebase device-token table.</li>
+                    <li>Keep your existing VAPID secrets for browser notifications, and add <code class="font-mono">FIREBASE_SERVICE_ACCOUNT_JSON</code> in Supabase Edge Function Secrets using the complete Firebase service-account JSON file.</li>
+                    <li>Deploy <code class="font-mono">supabase/functions/broadcast-push/index.ts</code> as <code class="font-mono">broadcast-push</code>. It will send to browser subscribers and registered Android devices.</li>
                   </ol>
                 </div>
               </div>
