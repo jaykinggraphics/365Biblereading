@@ -31,23 +31,31 @@ if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
     });
     await PushNotifications.addListener('pushNotificationReceived', (notification) => {
       const received = notification || {};
-      // Capacitor does not automatically post foreground pushes to Android's
-      // notification shade. Explicitly ask the native bridge to post each one.
-      // MainActivity assigns a fresh notification ID for every received push.
-      try {
-        const bridge = window.DailyWordAndroid;
-        if (bridge && typeof bridge.showForegroundPushNotification === 'function') {
-          const title = String(received.title || received.data?.title || '365 Daily Word');
-          const body = String(received.body || received.data?.body || '');
-          bridge.showForegroundPushNotification(title, body);
+      const data = received.data || {};
+      const title = String(received.title || data.title || '365 Daily Word').trim();
+      const body = String(received.body || data.body || '').trim();
+      const pushKey = String(received.id || data.tag || (title + '|' + body)).trim();
+      const now = Date.now();
+      const last = window.__dwLastForegroundPush || null;
+      const alreadyHandled = Boolean(last && last.key === pushKey && now - last.at < 3000);
+      if (!alreadyHandled) {
+        window.__dwLastForegroundPush = { key: pushKey, at: now };
+        try {
+          const bridge = window.DailyWordAndroid;
+          if (
+            bridge &&
+            !(typeof bridge.usesNativePushService === 'function' && bridge.usesNativePushService()) &&
+            typeof bridge.showForegroundPushNotification === 'function'
+          ) {
+            bridge.showForegroundPushNotification(title, body);
+          }
+        } catch (error) {
+          window.dispatchEvent(new CustomEvent('dw:android-fcm-error', {
+            detail: { message: String(error && error.message || error) }
+          }));
         }
-      } catch (error) {
-        window.dispatchEvent(new CustomEvent('dw:android-fcm-error', {
-          detail: { message: String(error && error.message || error) }
-        }));
       }
-      // Keep the event for existing non-visual app integrations; do not render
-      // an in-app notification card or popup here.
+      // Keep the event for non-visual app integrations; never render an in-app popup.
       window.dispatchEvent(new CustomEvent('dw:android-push-received', { detail: received }));
     });
     await PushNotifications.addListener('pushNotificationActionPerformed', (action) => {

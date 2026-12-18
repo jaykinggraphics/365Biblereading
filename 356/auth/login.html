@@ -19,9 +19,8 @@
 <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
 <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=ranade@100,300,400,500,700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=ranade@100,300,400,500,700&display=swap"></noscript>
-<link rel="stylesheet" href="../css/login.css">
+<link rel="stylesheet" href="../css/login.css?v=20261218-login-2">
 <link rel="stylesheet" href="../css/christmas.css?v=20261215-xmas-3">
-  <link rel="stylesheet" href="/css/push-notifications.css?v=20261217-push-invite-1">
 </head>
 
 <body data-page="login">
@@ -58,8 +57,8 @@
     type="button"
     aria-label="Switch colour theme"
   >
-    <span class="sun">☼</span>
-    <span class="moon">☾</span>
+    <span class="sun" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg></span>
+    <span class="moon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"/></svg></span>
   </button>
 
 
@@ -69,7 +68,7 @@
 
     <h2>Log in to your account</h2>
 
-    <form id="authForm">
+    <form id="authForm" method="post" action="#" autocomplete="on">
 
       <!-- USERNAME OR EMAIL -->
 
@@ -77,15 +76,28 @@
         Username or email address
       </label>
 
-      <input
-        class="field"
-        id="authIdentifier"
-        name="identifier"
-        type="text"
-        required
-        autocomplete="username"
-        placeholder="Enter your username or email"
-      >
+      <div class="dw-email-suggest-wrap">
+        <input
+          class="field"
+          id="authIdentifier"
+          name="username"
+          type="text"
+          inputmode="email"
+          autocapitalize="none"
+          autocorrect="on"
+          spellcheck="true"
+          enterkeyhint="next"
+          list="dwSavedAccountsList"
+          required
+          autocomplete="username"
+          placeholder="Enter your username or email"
+        >
+        <datalist id="dwSavedAccountsList"></datalist>
+        <div class="dw-email-suggest-box" id="dwEmailSuggestBox" hidden>
+          <span class="dw-email-suggest-label">Saved accounts — tap or press Tab/Enter to fill:</span>
+          <div class="dw-email-suggest-list" id="dwEmailSuggestList" role="listbox" aria-label="Saved accounts"></div>
+        </div>
+      </div>
 
 
       <!-- PASSWORD -->
@@ -103,6 +115,7 @@
           type="password"
           required
           minlength="6"
+          enterkeyhint="done"
           autocomplete="current-password"
           placeholder="Enter your password"
           style="padding-right:55px;"
@@ -135,7 +148,7 @@
 
       <!-- CAPTCHA -->
 
-      <div style="margin-top:20px;">
+      <div id="captchaSection" style="margin-top:20px;">
 
         <label class="form-label" for="captchaInput">
           Security verification
@@ -251,7 +264,7 @@
   <section role="status" aria-live="polite" style="width:min(400px,100%); padding:30px 24px; border-radius:20px; text-align:center; background:var(--surface,#fffdfa); color:var(--ink,#26170f); border:1px solid var(--line,#e8ddd0); box-shadow:0 18px 55px rgba(0,0,0,.2);">
     <div aria-hidden="true" style="width:58px; height:58px; margin:0 auto 16px; display:grid; place-items:center; border-radius:50%; background:#e5f5eb; color:#187647;"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4.5 4.5L19 7"/></svg></div>
     <h2 style="margin:0 0 9px; font-size:21px;">Login successful!</h2>
-    <p style="margin:0 0 16px; color:var(--muted,#74675b);">Welcome back. You can continue to your dashboard.</p>
+    <p style="margin:0; color:var(--muted,#74675b);">Welcome back. Taking you to your dashboard...</p>
   </section>
 </div>
 
@@ -267,10 +280,9 @@
   </section>
 </div>
 
-<script type="module" src="../js/auth/login.js?v=20261217-biometric-1"></script>
+<script type="module" src="../js/auth/login.js?v=20261218-login-3"></script>
 
 <script defer src="../js/christmas.js?v=20261215-xmas-4"></script>
 <script defer src="/js/bible/floating-widget.js?v=20261215-floating-3"></script>
-<script defer src="/js/features/push-notifications.js?v=20261217-push-invite-1"></script>
 </body>
 </html>
