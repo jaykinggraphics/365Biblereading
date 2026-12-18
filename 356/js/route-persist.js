@@ -141,7 +141,7 @@
           saved !== '/' &&
           saved !== '/index' &&
           saved !== '/index.html' &&
-          /^\/(?:pages\/|auth\/|admin\/|bible(?:\.html)?$|guide(?:\.html)?(?:\?|#|$))/.test(saved)
+          /^\/(?:pages\/|auth\/|admin(?:\/|$)|bible(?:\.html)?$|guide(?:\.html)?(?:\?|#|$))/.test(saved)
         );
         var canRestoreRoute = isAllowedSubroute && (!/^\/pages\//.test(saved) || hasCachedAuthSession());
 
