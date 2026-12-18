@@ -27,6 +27,32 @@
     return 'Unable to sign in with those credentials. Please check your details and try again.';
   }
 
+  const ADMIN_REMEMBERED_EMAILS_KEY = 'dw_admin_remembered_emails_v1';
+
+  function readRememberedAdminEmails() {
+    try {
+      const raw = window.localStorage.getItem(ADMIN_REMEMBERED_EMAILS_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed)
+        ? parsed.filter((v) => typeof v === 'string' && v.trim()).slice(0, 5)
+        : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveRememberedAdminEmail(value) {
+    const clean = String(value || '').trim().toLowerCase();
+    if (!clean || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) return;
+    const next = [clean, ...readRememberedAdminEmails().filter((v) => v.toLowerCase() !== clean)].slice(0, 5);
+    try {
+      window.localStorage.setItem(ADMIN_REMEMBERED_EMAILS_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  }
+
   DW.Pages.LoginView = {
     render: function (container, ctx) {
       let email = '';
@@ -125,28 +151,42 @@
                 Sign in with an authorised administrator account.
               </p>
 
-              <form id="dw-login-form" class="mt-6 space-y-4">
-                <label class="block space-y-1.5">
-                  <span class="text-xs font-semibold text-[#23150E] dark:text-[#E5E7EB]">Email address</span>
+              <form id="dw-login-form" autocomplete="on" class="mt-6 space-y-4">
+                <div class="block space-y-1.5">
+                  <label for="dw-login-email" class="block text-xs font-semibold text-[#23150E] dark:text-[#E5E7EB]">Email address</label>
                   <input
                     type="email"
+                    name="email"
                     id="dw-login-email"
                     required
                     maxlength="254"
+                    inputmode="email"
+                    autocapitalize="none"
+                    autocorrect="on"
+                    spellcheck="true"
+                    enterkeyhint="next"
+                    list="dw-admin-saved-emails"
                     autocomplete="username"
                     placeholder="admin@dailyword.org"
                     class="h-11 w-full rounded-xl border border-[#E7DCD4] bg-[#FAF6F3] px-3.5 text-sm text-[#23150E] placeholder-[#9A897E] focus:border-[#8B3A0E] focus:bg-white focus:outline-none dark:border-[#2F333E] dark:bg-[#101115] dark:text-[#F4F5F7] dark:placeholder-[#6B7280] dark:focus:border-[#FB923C]"
                   />
-                </label>
+                  <datalist id="dw-admin-saved-emails"></datalist>
+                  <div id="dw-admin-email-suggest-box" class="hidden rounded-xl border border-[#E7DCD4] bg-[#FAF6F3] p-2.5 dark:border-[#2F333E] dark:bg-[#101115]">
+                    <p class="mb-1.5 text-[11px] font-semibold text-[#756358] dark:text-[#9CA3AF]">Saved emails — tap or press Tab/Enter to fill:</p>
+                    <div id="dw-admin-email-suggest-list" class="flex flex-wrap gap-1.5" role="listbox" aria-label="Saved administrator emails"></div>
+                  </div>
+                </div>
 
                 <label class="block space-y-1.5">
                   <span class="text-xs font-semibold text-[#23150E] dark:text-[#E5E7EB]">Password</span>
                   <div class="relative">
                     <input
                       type="${showPassword ? 'text' : 'password'}"
+                      name="password"
                       id="dw-login-password"
                       required
                       maxlength="1024"
+                      enterkeyhint="done"
                       autocomplete="current-password"
                       placeholder="Enter password"
                       class="h-11 w-full rounded-xl border border-[#E7DCD4] bg-[#FAF6F3] pl-3.5 pr-11 text-sm text-[#23150E] placeholder-[#9A897E] focus:border-[#8B3A0E] focus:bg-white focus:outline-none dark:border-[#2F333E] dark:bg-[#101115] dark:text-[#F4F5F7] dark:placeholder-[#6B7280] dark:focus:border-[#FB923C]"
@@ -209,10 +249,143 @@
         const passToggleBtn = document.getElementById('dw-login-toggle-password');
         const form = document.getElementById('dw-login-form');
 
+        const emailDatalist = document.getElementById('dw-admin-saved-emails');
+        const suggestBox = document.getElementById('dw-admin-email-suggest-box');
+        const suggestList = document.getElementById('dw-admin-email-suggest-list');
+
+        let suggestMatches = [];
+        let suggestActiveIdx = -1;
+
+        function syncAdminEmailDatalist() {
+          if (!emailDatalist) return;
+          emailDatalist.innerHTML = '';
+          readRememberedAdminEmails().forEach((addr) => {
+            const opt = document.createElement('option');
+            opt.value = addr;
+            emailDatalist.appendChild(opt);
+          });
+        }
+
+        function highlightAdminSuggestChip() {
+          if (!suggestList) return;
+          const chips = suggestList.querySelectorAll('button');
+          chips.forEach((chip, idx) => {
+            const active = idx === suggestActiveIdx;
+            chip.classList.toggle('border-[#8B3A0E]', active);
+            chip.classList.toggle('bg-[#F2E6D6]', active);
+            chip.classList.toggle('dark:border-[#FB923C]', active);
+            chip.classList.toggle('dark:bg-[#22252D]', active);
+            chip.setAttribute('aria-selected', String(active));
+          });
+        }
+
+        function applyAdminSuggestion(addr) {
+          if (!emailInput) return;
+          email = addr;
+          emailInput.value = addr;
+          if (suggestBox) suggestBox.classList.add('hidden');
+          suggestActiveIdx = -1;
+          suggestMatches = [];
+          if (passInput && !passInput.value) passInput.focus();
+        }
+
+        function renderAdminEmailSuggestions() {
+          if (!emailInput || !suggestBox || !suggestList) return;
+          syncAdminEmailDatalist();
+          const q = emailInput.value.trim().toLowerCase();
+          suggestMatches = readRememberedAdminEmails().filter((addr) => {
+            if (!q) return true;
+            if (addr.toLowerCase() === q) return false;
+            return addr.toLowerCase().includes(q);
+          });
+          suggestActiveIdx = q && suggestMatches.length === 1 ? 0 : -1;
+          suggestList.innerHTML = '';
+          if (!suggestMatches.length) {
+            suggestBox.classList.add('hidden');
+            return;
+          }
+          suggestMatches.forEach((addr) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.setAttribute('role', 'option');
+            btn.className = 'rounded-lg border border-[#E7DCD4] bg-white px-2.5 py-1 text-xs font-semibold text-[#23150E] transition-colors hover:border-[#8B3A0E] dark:border-[#2F333E] dark:bg-[#16181D] dark:text-[#F4F5F7] dark:hover:border-[#FB923C]';
+            btn.textContent = addr;
+            btn.addEventListener('mousedown', function (ev) {
+              ev.preventDefault();
+            });
+            btn.addEventListener('click', function () {
+              applyAdminSuggestion(addr);
+            });
+            suggestList.appendChild(btn);
+          });
+          suggestBox.classList.remove('hidden');
+          highlightAdminSuggestChip();
+        }
+
+        syncAdminEmailDatalist();
+
         if (emailInput) {
           emailInput.value = email;
+          emailInput.addEventListener('focus', renderAdminEmailSuggestions);
+          emailInput.addEventListener('click', renderAdminEmailSuggestions);
           emailInput.addEventListener('input', function (e) {
             email = e.target.value;
+            if (document.activeElement === emailInput) renderAdminEmailSuggestions();
+          });
+          emailInput.addEventListener('blur', function () {
+            saveRememberedAdminEmail(emailInput.value);
+            syncAdminEmailDatalist();
+            window.setTimeout(function () {
+              if (suggestBox && document.activeElement !== emailInput && !suggestBox.contains(document.activeElement)) {
+                suggestBox.classList.add('hidden');
+                suggestActiveIdx = -1;
+              }
+            }, 120);
+          });
+          emailInput.addEventListener('keydown', function (ev) {
+            const open = suggestBox && !suggestBox.classList.contains('hidden');
+            if (ev.key === 'ArrowDown') {
+              if (!open) renderAdminEmailSuggestions();
+              if (suggestMatches.length) {
+                ev.preventDefault();
+                suggestActiveIdx = (suggestActiveIdx + 1) % suggestMatches.length;
+                highlightAdminSuggestChip();
+              }
+              return;
+            }
+            if (ev.key === 'ArrowUp' && open && suggestMatches.length) {
+              ev.preventDefault();
+              suggestActiveIdx = suggestActiveIdx <= 0 ? suggestMatches.length - 1 : suggestActiveIdx - 1;
+              highlightAdminSuggestChip();
+              return;
+            }
+            if (ev.key === 'Escape' && open) {
+              ev.preventDefault();
+              suggestBox.classList.add('hidden');
+              suggestActiveIdx = -1;
+              return;
+            }
+            if (ev.key === 'Tab' && !ev.shiftKey && open && suggestMatches.length) {
+              const hasTyped = emailInput.value.trim().length > 0;
+              const picked = suggestActiveIdx >= 0 ? suggestMatches[suggestActiveIdx] : (hasTyped ? suggestMatches[0] : null);
+              if (picked) {
+                ev.preventDefault();
+                applyAdminSuggestion(picked);
+              }
+              return;
+            }
+            if (ev.key === 'Enter') {
+              if (open && suggestActiveIdx >= 0 && suggestMatches[suggestActiveIdx]) {
+                ev.preventDefault();
+                applyAdminSuggestion(suggestMatches[suggestActiveIdx]);
+                return;
+              }
+              if (emailInput.value.trim() && passInput && !passInput.value) {
+                ev.preventDefault();
+                if (suggestBox) suggestBox.classList.add('hidden');
+                passInput.focus();
+              }
+            }
           });
         }
         if (passInput) {
@@ -244,6 +417,8 @@
               draw();
               return;
             }
+            saveRememberedAdminEmail(cleanEmail);
+            syncAdminEmailDatalist();
             if (!password) {
               localError = 'Please enter your password.';
               draw();
