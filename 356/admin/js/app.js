@@ -320,6 +320,34 @@
       }
     }
 
+    async function clearAdminLocalSessionForBiometric() {
+      const bio = DW.Android && DW.Android.biometric;
+      if (bio && typeof bio.hasSavedLogin === 'function' && bio.hasSavedLogin()) {
+        try {
+          const { data } = await DW.sb.auth.getSession();
+          if (data && data.session && data.session.refresh_token) {
+            bio.updateToken(data.session.refresh_token);
+          }
+        } catch {
+          // keep previously encrypted token
+        }
+      }
+      try {
+        if (typeof DW.sb.auth.stopAutoRefresh === 'function') {
+          await DW.sb.auth.stopAutoRefresh();
+        }
+      } catch {
+        // ignore
+      }
+      try {
+        localStorage.removeItem('dailyword_admin_auth_token_v1');
+        localStorage.removeItem('dailyword_admin_auth_token_v1-user');
+        localStorage.removeItem('dailyword_admin_auth_token_v1-code-verifier');
+      } catch {
+        // ignore
+      }
+    }
+
     function scheduleIdleCheck() {
       if (idleTimer) window.clearTimeout(idleTimer);
       if (!currentAdmin) return;
@@ -329,7 +357,11 @@
           scheduleIdleCheck();
           return;
         }
-        await DW.sb.auth.signOut({ scope: 'local' });
+        if (DW.Android && DW.Android.biometric && DW.Android.biometric.hasSavedLogin()) {
+          await clearAdminLocalSessionForBiometric();
+        } else {
+          await DW.sb.auth.signOut({ scope: 'local' });
+        }
         currentAdmin = null;
         stopIdleTimer();
         loginError = 'You were signed out after three hours of inactivity. Please sign in again.';
@@ -389,6 +421,10 @@
       }
       const refreshed = await DW.sb.auth.refreshSession({ refresh_token: cleanToken });
       if (refreshed.error || !refreshed.data || !refreshed.data.user || !refreshed.data.session) {
+        const errMsg = String((refreshed.error && refreshed.error.message) || '');
+        if (/network|failed to fetch|timeout/i.test(errMsg)) {
+          throw refreshed.error;
+        }
         if (DW.Android && DW.Android.biometric) {
           DW.Android.biometric.clear();
         }
@@ -405,6 +441,13 @@
       }
       if (refreshed.data.session.refresh_token && DW.Android && DW.Android.biometric) {
         DW.Android.biometric.updateToken(refreshed.data.session.refresh_token);
+      }
+      try {
+        if (typeof DW.sb.auth.startAutoRefresh === 'function') {
+          await DW.sb.auth.startAutoRefresh();
+        }
+      } catch {
+        // ignore
       }
       activePage = readPersistedPage();
       pageHistory = [activePage];
@@ -424,6 +467,13 @@
       if (!data.user) throw new Error('Sign in did not return an account.');
       try {
         await verifyAdminRole(data.user);
+        try {
+          if (typeof DW.sb.auth.startAutoRefresh === 'function') {
+            await DW.sb.auth.startAutoRefresh();
+          }
+        } catch {
+          // ignore
+        }
         activePage = readPersistedPage();
         pageHistory = [activePage];
         if (STUDY_GROUP_PAGES.has(activePage)) studyMenuOpen = true;
@@ -456,7 +506,11 @@
     }
 
     async function handleSignOut() {
-      await DW.sb.auth.signOut({ scope: 'local' });
+      if (DW.Android && DW.Android.biometric && DW.Android.biometric.hasSavedLogin()) {
+        await clearAdminLocalSessionForBiometric();
+      } else {
+        await DW.sb.auth.signOut({ scope: 'local' });
+      }
       currentAdmin = null;
       currentAdminProfile = { fullName: '', username: '', avatarUrl: '' };
       stopIdleTimer();
