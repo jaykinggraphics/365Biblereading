@@ -649,12 +649,13 @@ function setupAndroidBiometricSettings() {
     return;
   }
 
-  const bridge = window.DailyWordAndroid;
   card.hidden = false;
 
   let busy = false;
+  const getBridge = () => (typeof window !== 'undefined' ? window.DailyWordAndroid : null);
 
   function syncUi() {
+    const bridge = getBridge();
     const canCheck = Boolean(bridge && typeof bridge.isBiometricAvailable === 'function');
     let available = false;
     let enabled = false;
@@ -690,6 +691,7 @@ function setupAndroidBiometricSettings() {
 
   toggleBtn.addEventListener('click', async () => {
     if (busy) return;
+    const bridge = getBridge();
     if (!bridge || typeof bridge.isBiometricAvailable !== 'function') {
       showProfileNotice('Please update the Daily Word Android app to manage fingerprint login from Settings.');
       return;
