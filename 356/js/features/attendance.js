@@ -1,5 +1,5 @@
 
-import { getSupabase } from '../supabase.js';
+import { getSupabase, signOutMember } from '../supabase.js';
 import {
   toast,
   friendlyAuthError,
@@ -617,9 +617,7 @@ function setupLogout() {
     try {
       const sb = await getSupabase();
 
-      const { error } = await sb.auth.signOut(
-        window.DailyWordAndroid ? { scope: 'local' } : undefined
-      );
+      const { error } = await signOutMember(sb);
 
       if (error) throw error;
 

@@ -301,14 +301,36 @@ function startHomepageInactivityGuard(sb) {
         const path = location.pathname;
         const privatePage = path.includes('/pages/') || path.includes('/auth/');
 
+        const hasAndroidBiometric = () => {
+            try {
+                const bridge = window.DailyWordAndroid;
+                return Boolean(bridge && typeof bridge.hasBiometricLogin === 'function' && bridge.hasBiometricLogin());
+            } catch {
+                return false;
+            }
+        };
+
         const logoutIfIdle = async () => {
             const last = readUnifiedHomepageActivity();
             if (last && Date.now() - last < HOMEPAGE_IDLE_LIMIT_MS) return false;
             activeSession = false;
             clearTimeout(timer);
-            clearHomepageAuthStorage();
+            if (hasAndroidBiometric()) {
+                try {
+                    if (typeof sb.auth.stopAutoRefresh === 'function') {
+                        await sb.auth.stopAutoRefresh();
+                    }
+                } catch {}
+                clearHomepageAuthStorage();
+                try {
+                    localStorage.removeItem('sb-rziqsnbvitjjhxqofvrb-auth-token-user');
+                    localStorage.removeItem('sb-rziqsnbvitjjhxqofvrb-auth-token-code-verifier');
+                } catch {}
+            } else {
+                clearHomepageAuthStorage();
+                try { await sb.auth.signOut({ scope: 'local' }); } catch {}
+            }
             currentUser = null;
-            try { await sb.auth.signOut({ scope: 'local' }); } catch {}
             if (privatePage) location.replace(path.includes('/pages/') ? '../auth/login.html' : 'login.html');
             else location.reload();
             return true;
@@ -348,7 +370,14 @@ function startHomepageInactivityGuard(sb) {
             if (event === 'SIGNED_IN' && session?.user) {
                 activeSession = true;
                 writeUnifiedHomepageActivity(Date.now());
+                if (session.refresh_token && hasAndroidBiometric()) {
+                    try { window.DailyWordAndroid?.updateBiometricRefreshToken?.(session.refresh_token); } catch {}
+                }
                 arm();
+            } else if (event === 'TOKEN_REFRESHED' && session?.refresh_token) {
+                if (hasAndroidBiometric()) {
+                    try { window.DailyWordAndroid?.updateBiometricRefreshToken?.(session.refresh_token); } catch {}
+                }
             } else if (event === 'SIGNED_OUT') {
                 activeSession = false;
                 clearTimeout(timer);
@@ -1069,13 +1098,34 @@ async function loadHomepageVerse() {
 async function performLogout() {
     try {
         const sb = await getSupabase();
-        const { error } = await sb.auth.signOut(
-            window.DailyWordAndroid ? { scope: 'local' } : undefined
+        const bridge = window.DailyWordAndroid;
+        const keepBiometric = Boolean(
+            bridge &&
+            typeof bridge.hasBiometricLogin === 'function' &&
+            bridge.hasBiometricLogin()
         );
-
-        if (error) throw error;
-
-        clearHomepageAuthStorage();
+        if (keepBiometric) {
+            try {
+                const { data } = await sb.auth.getSession();
+                if (data?.session?.refresh_token && typeof bridge.updateBiometricRefreshToken === 'function') {
+                    bridge.updateBiometricRefreshToken(data.session.refresh_token);
+                }
+            } catch {}
+            try {
+                if (typeof sb.auth.stopAutoRefresh === 'function') {
+                    await sb.auth.stopAutoRefresh();
+                }
+            } catch {}
+            clearHomepageAuthStorage();
+            try {
+                localStorage.removeItem('sb-rziqsnbvitjjhxqofvrb-auth-token-user');
+                localStorage.removeItem('sb-rziqsnbvitjjhxqofvrb-auth-token-code-verifier');
+            } catch {}
+        } else {
+            const { error } = await sb.auth.signOut();
+            if (error) throw error;
+            clearHomepageAuthStorage();
+        }
         currentUser = null;
         try {
             localStorage.setItem('dw-xmas-greeting-force', '1');
