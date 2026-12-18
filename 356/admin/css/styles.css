@@ -191,3 +191,21 @@ select#dw-eng-chapter:disabled {
     scroll-behavior: auto !important;
   }
 }
+
+html,
+body {
+  overscroll-behavior-y: contain;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+.dw-android-webview main {
+  padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+}
