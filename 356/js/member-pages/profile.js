@@ -624,8 +624,160 @@ async function changePassword() {
   finally { button.disabled = false; button.textContent = 'Change password'; }
 }
 
+function isAndroidAppRuntime() {
+  if (window.DailyWordAndroid) return true;
+  try {
+    if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) {
+      return true;
+    }
+    if (window.Capacitor && typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() !== 'web') {
+      return true;
+    }
+  } catch (_) {}
+  const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+  return /;\s*wv\)/i.test(ua);
+}
+
+function setupAndroidBiometricSettings() {
+  const card = $('androidBiometricCard');
+  const toggleBtn = $('androidBiometricToggleButton');
+  const statusEl = $('androidBiometricStatus');
+  if (!card || !toggleBtn || !statusEl) return;
+
+  if (!isAndroidAppRuntime()) {
+    card.hidden = true;
+    return;
+  }
+
+  card.hidden = false;
+
+  let busy = false;
+  const getBridge = () => (typeof window !== 'undefined' ? window.DailyWordAndroid : null);
+
+  function syncUi() {
+    const bridge = getBridge();
+    const canCheck = Boolean(bridge && typeof bridge.isBiometricAvailable === 'function');
+    let available = false;
+    let enabled = false;
+    if (canCheck) {
+      try { available = Boolean(bridge.isBiometricAvailable()); } catch (_) { available = false; }
+      try { enabled = Boolean(bridge.hasBiometricLogin && bridge.hasBiometricLogin()); } catch (_) { enabled = false; }
+    }
+
+    if (!canCheck || !available) {
+      toggleBtn.disabled = false;
+      toggleBtn.className = 'primary-btn';
+      toggleBtn.textContent = 'Activate fingerprint login';
+      statusEl.className = 'profile-message';
+      statusEl.textContent = canCheck
+        ? 'Enroll a fingerprint in your phone Security settings or install the latest app update.'
+        : 'Install the latest Daily Word Android app update to enable fingerprint login here.';
+      return;
+    }
+
+    toggleBtn.disabled = busy;
+    if (enabled) {
+      toggleBtn.className = 'secondary-btn';
+      toggleBtn.textContent = busy ? 'Updating...' : 'Deactivate fingerprint login';
+      statusEl.className = 'profile-message success';
+      statusEl.textContent = 'Active on this device. You can use your fingerprint on the login screen.';
+    } else {
+      toggleBtn.className = 'primary-btn';
+      toggleBtn.textContent = busy ? 'Confirm fingerprint...' : 'Activate fingerprint login';
+      statusEl.className = 'profile-message';
+      statusEl.textContent = 'Not active yet. Tap Activate to scan your fingerprint.';
+    }
+  }
+
+  toggleBtn.addEventListener('click', async () => {
+    if (busy) return;
+    const bridge = getBridge();
+    if (!bridge || typeof bridge.isBiometricAvailable !== 'function') {
+      showProfileNotice('Please update the Daily Word Android app to manage fingerprint login from Settings.');
+      return;
+    }
+    let available = false;
+    try { available = Boolean(bridge.isBiometricAvailable()); } catch (_) { available = false; }
+    if (!available) {
+      showProfileNotice('Fingerprint hardware or app bridge is unavailable on this screen. Ensure a fingerprint is enrolled in your phone Settings and that you are running the latest Android APK.');
+      return;
+    }
+
+    const currentlyEnabled = Boolean(bridge.hasBiometricLogin && bridge.hasBiometricLogin());
+    if (currentlyEnabled) {
+      try {
+        bridge.clearBiometricLogin();
+        syncUi();
+        showProfileNotice('Fingerprint login has been turned off on this device.', 'success');
+      } catch (err) {
+        statusEl.className = 'profile-message error';
+        statusEl.textContent = err?.message || 'Could not turn off fingerprint login.';
+      }
+      return;
+    }
+
+    busy = true;
+    syncUi();
+    try {
+      const sb = await getSupabase();
+      const { data, error } = await sb.auth.getSession();
+      if (error) throw error;
+      const refreshToken = data?.session?.refresh_token;
+      if (!refreshToken) {
+        throw new Error('Your session needs to be refreshed. Please log out and sign in once, then try again.');
+      }
+
+      await new Promise((resolve, reject) => {
+        let settled = false;
+        const finish = fn => {
+          if (settled) return;
+          settled = true;
+          window.removeEventListener('dw:android-biometric-enabled', onEnabled);
+          window.removeEventListener('dw:android-biometric-error', onError);
+          window.clearTimeout(timer);
+          fn();
+        };
+        const onEnabled = () => finish(resolve);
+        const onError = event => {
+          const msg = String(event?.detail?.message || 'Fingerprint verification was cancelled.');
+          finish(() => reject(new Error(msg)));
+        };
+        const timer = window.setTimeout(() => {
+          finish(() => reject(new Error('Fingerprint confirmation timed out. Please try again.')));
+        }, 30000);
+
+        window.addEventListener('dw:android-biometric-enabled', onEnabled, { once: true });
+        window.addEventListener('dw:android-biometric-error', onError, { once: true });
+
+        if (!bridge.enableBiometricLogin(refreshToken)) {
+          finish(() => reject(new Error('Could not start fingerprint scanner on this device.')));
+        }
+      });
+
+      busy = false;
+      syncUi();
+      showProfileNotice('Fingerprint login is now active! You can use your fingerprint on the login screen.', 'success');
+    } catch (err) {
+      busy = false;
+      syncUi();
+      const msg = String(err?.message || 'Could not activate fingerprint login.');
+      if (/cancel/i.test(msg)) {
+        statusEl.className = 'profile-message';
+        statusEl.textContent = 'Fingerprint setup cancelled.';
+      } else {
+        statusEl.className = 'profile-message error';
+        statusEl.textContent = msg;
+      }
+    }
+  });
+
+  syncUi();
+  window.addEventListener('focus', syncUi);
+}
+
 setupShell();
 setupPhotoPicker();
+setupAndroidBiometricSettings();
 $('savePhoneButton')?.addEventListener('click', savePhoneNumber);
 $('changePasswordButton')?.addEventListener('click', changePassword);
 $('profileForm')?.addEventListener('submit', saveProfile);

@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
 <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=ranade@100,300,400,500,700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=ranade@100,300,400,500,700&display=swap"></noscript>
-<link rel="stylesheet" href="../css/login.css?v=20261217-ui-1">
+<link rel="stylesheet" href="../css/login.css?v=20261218-login-2">
 <link rel="stylesheet" href="../css/christmas.css?v=20261215-xmas-3">
 </head>
 
@@ -68,7 +68,7 @@
 
     <h2>Log in to your account</h2>
 
-    <form id="authForm" method="post" action="javascript:void(0)" autocomplete="on">
+    <form id="authForm" method="post" action="#" autocomplete="on">
 
       <!-- USERNAME OR EMAIL -->
 
@@ -84,15 +84,13 @@
           type="text"
           inputmode="email"
           autocapitalize="none"
+          autocorrect="off"
           spellcheck="false"
+          enterkeyhint="next"
           required
           autocomplete="username"
           placeholder="Enter your username or email"
         >
-        <div class="dw-email-suggest-box" id="dwEmailSuggestBox" hidden>
-          <span class="dw-email-suggest-label">Saved accounts — tap to fill:</span>
-          <div class="dw-email-suggest-list" id="dwEmailSuggestList" role="listbox" aria-label="Saved accounts"></div>
-        </div>
       </div>
 
 
@@ -111,6 +109,7 @@
           type="password"
           required
           minlength="6"
+          enterkeyhint="done"
           autocomplete="current-password"
           placeholder="Enter your password"
           style="padding-right:55px;"
@@ -143,7 +142,7 @@
 
       <!-- CAPTCHA -->
 
-      <div style="margin-top:20px;">
+      <div id="captchaSection" style="margin-top:20px;">
 
         <label class="form-label" for="captchaInput">
           Security verification
@@ -275,7 +274,7 @@
   </section>
 </div>
 
-<script type="module" src="../js/auth/login.js?v=20261217-autofill-1"></script>
+<script type="module" src="../js/auth/login.js?v=20261218-login-4"></script>
 
 <script defer src="../js/christmas.js?v=20261215-xmas-4"></script>
 <script defer src="/js/bible/floating-widget.js?v=20261215-floating-3"></script>

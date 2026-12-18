@@ -68,6 +68,9 @@ public class MainActivity extends BridgeActivity {
             settings.setDatabaseEnabled(true);
             settings.setCacheMode(WebSettings.LOAD_DEFAULT);
             settings.setAllowFileAccess(true);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                webView.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_YES);
+            }
             webView.addJavascriptInterface(new DailyWordAdminAndroidBridge(), "DailyWordAdminAndroid");
         }
 
@@ -109,10 +112,33 @@ public class MainActivity extends BridgeActivity {
         getOnBackPressedDispatcher().addCallback(this, backCallback);
     }
 
-    private boolean isAdminLoginContext() {
+    private String getCurrentWebUrlSafe() {
         WebView webView = getBridge() != null ? getBridge().getWebView() : null;
-        if (webView == null || webView.getUrl() == null) return false;
-        String url = webView.getUrl();
+        if (webView == null) return "";
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            String u = webView.getUrl();
+            return u != null ? u : "";
+        }
+        final String[] holder = new String[] { "" };
+        final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+        runOnUiThread(() -> {
+            try {
+                String u = webView.getUrl();
+                if (u != null) holder[0] = u;
+            } finally {
+                latch.countDown();
+            }
+        });
+        try {
+            latch.await(400, java.util.concurrent.TimeUnit.MILLISECONDS);
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        }
+        return holder[0];
+    }
+
+    private boolean isAdminLoginContext() {
+        String url = getCurrentWebUrlSafe();
         return url.startsWith(ADMIN_ORIGIN) || url.startsWith("https://localhost/admin/");
     }
 
