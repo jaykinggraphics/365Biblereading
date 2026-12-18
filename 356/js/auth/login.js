@@ -301,15 +301,16 @@ async function handleLoginSubmit(event) {
       throw new Error('Your login session could not be saved. Please try logging in again.');
     }
 
-    // Ask browser/OS password manager to save credentials for one-tap autofill of both fields.
+    // Save credentials for one-tap autofill of both fields (browser PasswordCredential + Android APK Keystore bridge).
     const displayName =
       session.user.user_metadata?.first_name ||
       session.user.email ||
       identifier;
     await storeCredentialForAutofill(
-      isEmail(identifier) ? identifier : (session.user.email || identifier),
+      identifier,
       password,
-      displayName
+      displayName,
+      isEmail(identifier) ? identifier : (session.user.email || identifier)
     );
 
     // Reset idle timeout after successful login.
@@ -365,8 +366,23 @@ function applyLoginTheme() {
   });
 }
 
-async function storeCredentialForAutofill(idValue, password, displayName) {
+async function storeCredentialForAutofill(typedIdentifier, password, displayName, emailFallback) {
+  const cleanTyped = String(typedIdentifier || '').trim();
+  const rawPassword = String(password || '');
+  const bridge = typeof window !== 'undefined' ? window.DailyWordAndroid : null;
+  if (bridge && typeof bridge.saveAutofillLogin === 'function' && cleanTyped && rawPassword) {
+    try {
+      const label = emailFallback && emailFallback !== cleanTyped
+        ? String(emailFallback)
+        : String(displayName || cleanTyped);
+      bridge.saveAutofillLogin(cleanTyped, rawPassword, label);
+    } catch (_) {}
+  }
+
+  const credId = String(emailFallback || cleanTyped || '').trim();
   if (
+    !credId ||
+    !rawPassword ||
     typeof window === 'undefined' ||
     typeof navigator === 'undefined' ||
     !navigator.credentials ||
@@ -378,24 +394,121 @@ async function storeCredentialForAutofill(idValue, password, displayName) {
 
   try {
     const credential = new window.PasswordCredential({
-      id: String(idValue || '').trim(),
-      password: String(password || ''),
-      name: String(displayName || idValue || '').trim()
+      id: credId,
+      password: rawPassword,
+      name: String(displayName || credId).trim()
     });
     await navigator.credentials.store(credential);
   } catch (_) {}
 }
 
+function getAndroidAutofillAccounts() {
+  const bridge = typeof window !== 'undefined' ? window.DailyWordAndroid : null;
+  if (!bridge || typeof bridge.getAutofillLogins !== 'function') return [];
+  try {
+    const raw = bridge.getAutofillLogins();
+    const parsed = typeof raw === 'string' && raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed)
+      ? parsed.filter(item => item && typeof item.identifier === 'string' && item.identifier && typeof item.password === 'string' && item.password)
+      : [];
+  } catch (_) {
+    return [];
+  }
+}
+
 function initializeEmailSuggestions() {
   const identifierInput = document.getElementById('authIdentifier');
   const passwordInput = document.getElementById('authPassword');
+  const suggestBox = document.getElementById('dwAndroidAutofillBox');
   if (!identifierInput) return;
 
   try { localStorage.removeItem(REMEMBERED_ACCOUNTS_KEY); } catch (_) {}
 
+  function hideSuggestBox() {
+    if (suggestBox) {
+      suggestBox.hidden = true;
+      suggestBox.innerHTML = '';
+    }
+  }
+
+  function renderAndroidAutofillBox() {
+    if (!suggestBox) return false;
+    const accounts = getAndroidAutofillAccounts();
+    if (!accounts.length) {
+      hideSuggestBox();
+      return false;
+    }
+
+    suggestBox.innerHTML = '';
+
+    const labelEl = document.createElement('div');
+    labelEl.className = 'dw-email-suggest-label';
+    labelEl.textContent = 'Saved accounts — tap to autofill';
+    suggestBox.appendChild(labelEl);
+
+    const listEl = document.createElement('div');
+    listEl.className = 'dw-email-suggest-list';
+
+    accounts.forEach(acc => {
+      const row = document.createElement('div');
+      row.className = 'dw-autofill-row';
+
+      const pickBtn = document.createElement('button');
+      pickBtn.type = 'button';
+      pickBtn.className = 'dw-autofill-pick';
+
+      const idSpan = document.createElement('span');
+      idSpan.className = 'dw-autofill-id';
+      idSpan.textContent = acc.identifier;
+
+      const subSpan = document.createElement('span');
+      subSpan.className = 'dw-autofill-sub';
+      subSpan.textContent = acc.label && acc.label !== acc.identifier
+        ? `${acc.label} • Tap to fill login & password`
+        : 'Tap to fill username/email & password';
+
+      pickBtn.appendChild(idSpan);
+      pickBtn.appendChild(subSpan);
+      pickBtn.addEventListener('click', () => {
+        identifierInput.value = acc.identifier;
+        identifierInput.dispatchEvent(new Event('input', { bubbles: true }));
+        identifierInput.dispatchEvent(new Event('change', { bubbles: true }));
+        if (passwordInput) {
+          passwordInput.value = acc.password;
+          passwordInput.dispatchEvent(new Event('input', { bubbles: true }));
+          passwordInput.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        hideSuggestBox();
+      });
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'dw-autofill-remove';
+      removeBtn.setAttribute('aria-label', `Remove saved account ${acc.identifier}`);
+      removeBtn.textContent = '×';
+      removeBtn.addEventListener('click', event => {
+        event.stopPropagation();
+        const bridge = window.DailyWordAndroid;
+        if (bridge && typeof bridge.removeAutofillLogin === 'function') {
+          try { bridge.removeAutofillLogin(acc.identifier); } catch (_) {}
+        }
+        renderAndroidAutofillBox();
+      });
+
+      row.appendChild(pickBtn);
+      row.appendChild(removeBtn);
+      listEl.appendChild(row);
+    });
+
+    suggestBox.appendChild(listEl);
+    suggestBox.hidden = false;
+    return true;
+  }
+
   let hasRequestedCredentialApi = false;
 
   async function tryBrowserCredentialSuggestion() {
+    if (renderAndroidAutofillBox()) return;
     if (hasRequestedCredentialApi) return;
     hasRequestedCredentialApi = true;
     if (
@@ -432,9 +545,25 @@ function initializeEmailSuggestions() {
     tryBrowserCredentialSuggestion();
   });
 
+  identifierInput.addEventListener('click', () => {
+    renderAndroidAutofillBox();
+  });
+
+  document.addEventListener('pointerdown', event => {
+    if (!suggestBox || suggestBox.hidden) return;
+    const target = event.target;
+    if (target === identifierInput || suggestBox.contains(target)) return;
+    hideSuggestBox();
+  });
+
   identifierInput.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      hideSuggestBox();
+      return;
+    }
     if (event.key === 'Enter' && identifierInput.value.trim() && passwordInput && !passwordInput.value) {
       event.preventDefault();
+      hideSuggestBox();
       passwordInput.focus();
     }
   });

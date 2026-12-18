@@ -1069,7 +1069,9 @@ async function loadHomepageVerse() {
 async function performLogout() {
     try {
         const sb = await getSupabase();
-        const { error } = await sb.auth.signOut();
+        const { error } = await sb.auth.signOut(
+            window.DailyWordAndroid ? { scope: 'local' } : undefined
+        );
 
         if (error) throw error;
 
@@ -1100,24 +1102,17 @@ async function checkHomepageSession() {
     const signedInEmail = String(currentUser?.email || '').trim().toLowerCase();
     isPrivatePreviewMode = getLagosDate().year < 2027 && PRIVATE_PREVIEW_EMAILS.has(signedInEmail);
 
+    const hasSession = Boolean(session);
+    document.documentElement.classList.toggle('dw-has-session', hasSession);
+
     const actions = document.getElementById('publicAuthActions');
-
-    if (actions && session) {
-        actions.innerHTML = `
-            <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch colour theme">
-                <span class="sun">☼</span>
-                <span class="moon">☾</span>
-            </button>
-
-            <a class="primary-btn" href="pages/dashboard.html">Dashboard</a>
-
-            <button class="secondary-btn" id="publicLogoutButton" type="button">Log out</button>
-        `;
-
+    if (actions && hasSession) {
         document.getElementById('publicHeroAuthActions')?.remove();
-
-        document.getElementById('publicLogoutButton')
-            ?.addEventListener('click', performLogout);
+        const logoutBtn = document.getElementById('publicLogoutButton');
+        if (logoutBtn && logoutBtn.dataset.dwBound !== '1') {
+            logoutBtn.dataset.dwBound = '1';
+            logoutBtn.addEventListener('click', performLogout);
+        }
     }
 
     setupTheme();
