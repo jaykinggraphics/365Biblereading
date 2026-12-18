@@ -55,7 +55,7 @@ jobs:
       - name: Install Capacitor Android tooling
         working-directory: ${{ steps.paths.outputs.workdir }}
         run: |
-          npm install --no-save --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android
+          npm install --no-save --no-audit --no-fund --legacy-peer-deps @capacitor/core@^7.4.0 @capacitor/cli@^7.4.0 @capacitor/android@^7.4.0
 
       - name: Prepare Admin Android web bundle
         working-directory: ${{ steps.paths.outputs.workdir }}
