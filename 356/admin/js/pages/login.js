@@ -21,7 +21,12 @@
     if (lower.includes('network') || lower.includes('failed to fetch')) {
       return 'Unable to reach the authentication service. Check your connection and try again.';
     }
-    if (lower.includes('three hours of inactivity') || lower.includes('session has expired')) {
+    if (
+      lower.includes('three hours of inactivity') ||
+      lower.includes('session has expired') ||
+      lower.includes('fingerprint') ||
+      lower.includes('reactivate')
+    ) {
       return raw;
     }
     return 'Unable to sign in with those credentials. Please check your details and try again.';
@@ -126,7 +131,7 @@
               </p>
 
               <form id="dw-login-form" method="post" action="#" autocomplete="on" class="mt-6 space-y-4">
-                <div class="block space-y-1.5">
+                <div class="relative block space-y-1.5">
                   <label for="dw-login-email" class="block text-xs font-semibold text-[#23150E] dark:text-[#E5E7EB]">Email address</label>
                   <input
                     type="email"
@@ -143,6 +148,13 @@
                     placeholder="admin@dailyword.org"
                     class="h-11 w-full rounded-xl border border-[#E7DCD4] bg-[#FAF6F3] px-3.5 text-sm text-[#23150E] placeholder-[#9A897E] focus:border-[#8B3A0E] focus:bg-white focus:outline-none dark:border-[#2F333E] dark:bg-[#101115] dark:text-[#F4F5F7] dark:placeholder-[#6B7280] dark:focus:border-[#FB923C]"
                   />
+                  <div
+                    id="dw-login-autofill-menu"
+                    hidden
+                    role="listbox"
+                    aria-label="Saved administrator accounts"
+                    class="mt-1.5 overflow-hidden rounded-xl border border-[#E7DCD4] bg-white shadow-lg dark:border-[#2F333E] dark:bg-[#16181D]"
+                  ></div>
                 </div>
 
                 <label class="block space-y-1.5">
@@ -213,12 +225,113 @@
 
         const themeBtn = document.getElementById('dw-login-theme-toggle');
         const emailInput = document.getElementById('dw-login-email');
+        const autofillMenu = document.getElementById('dw-login-autofill-menu');
         const passInput = document.getElementById('dw-login-password');
         const passToggleBtn = document.getElementById('dw-login-toggle-password');
         const form = document.getElementById('dw-login-form');
 
+        function getAndroidAutofillAccounts() {
+          if (
+            DW.Android &&
+            DW.Android.autofill &&
+            typeof DW.Android.autofill.isSupported === 'function' &&
+            DW.Android.autofill.isSupported()
+          ) {
+            return DW.Android.autofill.getSavedAccounts();
+          }
+          return [];
+        }
+
+        function hideAutofillMenu() {
+          if (autofillMenu) {
+            autofillMenu.hidden = true;
+            autofillMenu.innerHTML = '';
+          }
+        }
+
+        function renderAutofillMenu() {
+          if (!autofillMenu || !emailInput) return;
+          const accounts = getAndroidAutofillAccounts();
+          if (!accounts.length) {
+            hideAutofillMenu();
+            return;
+          }
+          autofillMenu.innerHTML = `
+            <div class="border-b border-[#EFE5DD] bg-[#FAF6F3] px-3 py-1.5 text-[11px] font-semibold tracking-wide text-[#756358] uppercase dark:border-[#262932] dark:bg-[#101115] dark:text-[#9CA3AF]">
+              Saved accounts — tap to autofill
+            </div>
+            <div class="divide-y divide-[#EFE5DD] dark:divide-[#262932]">
+              ${accounts
+                .map(function (acc, idx) {
+                  const idSafe = DW.escapeHtml(acc.identifier);
+                  const labelText = acc.label && acc.label !== acc.identifier ? acc.label : '';
+                  return `
+                    <div class="flex items-center justify-between gap-2 px-3 py-2.5 hover:bg-[#FAF6F3] dark:hover:bg-[#1F2229]">
+                      <button
+                        type="button"
+                        data-autofill-pick="${idx}"
+                        class="flex min-w-0 flex-1 flex-col text-left"
+                      >
+                        <span class="truncate text-sm font-semibold text-[#23150E] dark:text-[#F4F5F7]">${idSafe}</span>
+                        ${
+                          labelText
+                            ? `<span class="truncate text-xs text-[#756358] dark:text-[#9CA3AF]">${DW.escapeHtml(labelText)}</span>`
+                            : `<span class="text-xs text-[#756358] dark:text-[#9CA3AF]">Tap to fill email &amp; password</span>`
+                        }
+                      </button>
+                      <button
+                        type="button"
+                        data-autofill-remove="${idx}"
+                        aria-label="Remove saved account ${idSafe}"
+                        class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs text-[#756358] hover:bg-[#EFE5DD] hover:text-[#23150E] dark:text-[#9CA3AF] dark:hover:bg-[#2A2D36] dark:hover:text-[#F4F5F7]"
+                      >&times;</button>
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>
+          `;
+          autofillMenu.hidden = false;
+
+          autofillMenu.querySelectorAll('[data-autofill-pick]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              const chosen = accounts[Number(btn.getAttribute('data-autofill-pick'))];
+              if (!chosen) return;
+              email = chosen.identifier;
+              password = chosen.password;
+              if (emailInput) {
+                emailInput.value = chosen.identifier;
+                emailInput.dispatchEvent(new Event('input', { bubbles: true }));
+                emailInput.dispatchEvent(new Event('change', { bubbles: true }));
+              }
+              if (passInput) {
+                passInput.value = chosen.password;
+                passInput.dispatchEvent(new Event('input', { bubbles: true }));
+                passInput.dispatchEvent(new Event('change', { bubbles: true }));
+              }
+              localError = '';
+              hideAutofillMenu();
+            });
+          });
+
+          autofillMenu.querySelectorAll('[data-autofill-remove]').forEach(function (btn) {
+            btn.addEventListener('click', function (ev) {
+              ev.stopPropagation();
+              const target = accounts[Number(btn.getAttribute('data-autofill-remove'))];
+              if (target && DW.Android && DW.Android.autofill) {
+                DW.Android.autofill.removeAccount(target.identifier);
+              }
+              renderAutofillMenu();
+            });
+          });
+        }
+
         let requestedAdminCreds = false;
         async function tryAdminCredentialAutofill() {
+          if (getAndroidAutofillAccounts().length > 0) {
+            renderAutofillMenu();
+            return;
+          }
           if (requestedAdminCreds) return;
           requestedAdminCreds = true;
           if (
@@ -251,14 +364,32 @@
         if (emailInput) {
           emailInput.value = email;
           emailInput.addEventListener('focus', tryAdminCredentialAutofill);
+          emailInput.addEventListener('click', function () {
+            if (getAndroidAutofillAccounts().length > 0) {
+              renderAutofillMenu();
+            }
+          });
           emailInput.addEventListener('input', function (e) {
             email = e.target.value;
           });
           emailInput.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Escape') {
+              hideAutofillMenu();
+              return;
+            }
             if (ev.key === 'Enter' && emailInput.value.trim() && passInput && !passInput.value) {
               ev.preventDefault();
+              hideAutofillMenu();
               passInput.focus();
             }
+          });
+        }
+        if (container) {
+          container.addEventListener('pointerdown', function (ev) {
+            const t = ev.target;
+            if (!t || !autofillMenu || autofillMenu.hidden) return;
+            if (t === emailInput || autofillMenu.contains(t)) return;
+            hideAutofillMenu();
           });
         }
         if (passInput) {

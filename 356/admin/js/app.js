@@ -382,24 +382,29 @@
 
     async function handleSignInWithRefreshToken(refreshToken) {
       loginError = '';
-      const { data, error } = await DW.sb.auth.setSession({
-        access_token: '',
-        refresh_token: String(refreshToken || ''),
-      });
-      if (error || !data || !data.user) {
-        const refreshed = await DW.sb.auth.refreshSession({ refresh_token: String(refreshToken || '') });
-        if (refreshed.error || !refreshed.data || !refreshed.data.user) {
-          throw refreshed.error || error || new Error('Saved fingerprint login expired. Please sign in with your password.');
+      const cleanToken = String(refreshToken || '').trim();
+      if (!cleanToken) {
+        if (DW.Android && DW.Android.biometric) DW.Android.biometric.clear();
+        throw new Error('Saved fingerprint login expired. Please sign in with your password to reactivate it.');
+      }
+      const refreshed = await DW.sb.auth.refreshSession({ refresh_token: cleanToken });
+      if (refreshed.error || !refreshed.data || !refreshed.data.user || !refreshed.data.session) {
+        if (DW.Android && DW.Android.biometric) {
+          DW.Android.biometric.clear();
         }
+        throw new Error('Saved fingerprint login expired or was signed out. Please sign in with your password to reactivate it.');
+      }
+      try {
         await verifyAdminRole(refreshed.data.user);
-        if (refreshed.data.session && refreshed.data.session.refresh_token && DW.Android && DW.Android.biometric) {
-          DW.Android.biometric.updateToken(refreshed.data.session.refresh_token);
+      } catch (roleErr) {
+        await DW.sb.auth.signOut({ scope: 'local' });
+        if (DW.Android && DW.Android.biometric) {
+          DW.Android.biometric.clear();
         }
-      } else {
-        await verifyAdminRole(data.user);
-        if (data.session && data.session.refresh_token && DW.Android && DW.Android.biometric) {
-          DW.Android.biometric.updateToken(data.session.refresh_token);
-        }
+        throw roleErr;
+      }
+      if (refreshed.data.session.refresh_token && DW.Android && DW.Android.biometric) {
+        DW.Android.biometric.updateToken(refreshed.data.session.refresh_token);
       }
       activePage = readPersistedPage();
       pageHistory = [activePage];
@@ -427,6 +432,9 @@
         if (IMAGE_GROUP_PAGES.has(activePage)) heroImageMenuOpen = true;
         if (['notifications', 'broadcast-notifications', 'supabase-setup'].includes(activePage)) notificationMenuOpen = true;
         persistActivePage(activePage);
+        if (DW.Android && DW.Android.autofill && typeof DW.Android.autofill.saveAccount === 'function') {
+          DW.Android.autofill.saveAccount(email, password, currentAdminProfile.fullName || email);
+        }
         if (
           data.session &&
           data.session.refresh_token &&
@@ -442,13 +450,13 @@
         }
         renderRoot();
       } catch (err) {
-        await DW.sb.auth.signOut();
+        await DW.sb.auth.signOut({ scope: 'local' });
         throw err;
       }
     }
 
     async function handleSignOut() {
-      await DW.sb.auth.signOut();
+      await DW.sb.auth.signOut({ scope: 'local' });
       currentAdmin = null;
       currentAdminProfile = { fullName: '', username: '', avatarUrl: '' };
       stopIdleTimer();
@@ -1066,7 +1074,7 @@
             renderRoot();
           } catch (err) {
             loginError = err instanceof Error ? err.message : 'Sign-in rejected.';
-            await DW.sb.auth.signOut();
+            await DW.sb.auth.signOut({ scope: 'local' });
             renderRoot();
           }
         }
