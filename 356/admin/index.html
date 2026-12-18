@@ -1,9 +1,10 @@
 <!doctype html>
 <html lang="en">
   <head>
-  <script src="/js/route-persist.js?v=20261216-rp-1"></script>
+  <script src="/js/route-persist.js?v=20261216-rp-3"></script>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/admin/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#542407" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -54,8 +55,8 @@
     <script defer src="../js/verse-background.js"></script>
     <script defer src="../js/features/daily-verse-poster.js?v=20261215-poster-4"></script>
     <script defer src="js/components/modals.js"></script>
-    <script defer src="js/components/layout.js?v=20261217-notification-hover-1"></script>
-    <script defer src="js/pages/login.js"></script>
+    <script defer src="js/components/layout.js?v=20261216-push-1"></script>
+    <script defer src="js/pages/login.js?v=20261218-login-2"></script>
     <script defer src="js/pages/overview.js"></script>
     <script defer src="js/pages/studyEditor.js"></script>
     <script defer src="js/pages/preparedStudies.js"></script>
@@ -64,22 +65,46 @@
     <script defer src="js/pages/quizPerformance.js"></script>
     <script defer src="js/pages/homepageImage.js?v=20261215-image-confirm-2"></script>
     <script defer src="js/pages/dashboardImage.js?v=20261215-image-confirm-2"></script>
-    <script defer src="js/pages/guideImages.js?v=20261216-guide-2"></script>
+    <script defer src="js/pages/guideImages.js?v=20261218-guide-3"></script>
     <script defer src="js/pages/members.js"></script>
     <script defer src="js/pages/attendance.js"></script>
     <script defer src="js/pages/comments.js"></script>
     <script defer src="js/pages/community.js"></script>
     <script defer src="js/pages/activity.js"></script>
     <script defer src="js/pages/engagement.js"></script>
-    <script defer src="js/pages/notifications.js?v=20261217-title-emoji-1"></script>
+    <script defer src="js/pages/notifications.js?v=20261217-notification-restore-1"></script>
     <script defer src="js/pages/adminSettings.js"></script>
-    <script defer src="js/app.js?v=20261217-notification-menu-3"></script>
+    <script defer src="js/admin-android.js"></script>
+    <script defer src="js/app.js?v=20261217-notification-restore-1"></script>
     <script defer src="js/admin-pwa.js?v=20261216-admin-pwa-1"></script>
   <link rel="stylesheet" href="../css/christmas.css?v=20261215-xmas-3">
 </head>
-  <body>
-    <div id="app-root"></div>
+  <body style="margin:0;background:#F3ECE7;color:#23150E;font-family:system-ui,-apple-system,sans-serif;">
+    <div id="app-root">
+      <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;">
+        <div style="width:100%;max-width:320px;background:#fff;border:1px solid #E7DCD4;border-radius:20px;padding:28px 24px;text-align:center;box-shadow:0 4px 20px rgba(35,21,14,0.06);">
+          <img src="/admin/assets/logo2.png" alt="Daily Word" style="height:36px;width:auto;margin:0 auto 16px;display:block;" />
+          <p id="dw-boot-status" style="margin:0;font-size:14px;font-weight:600;color:#542407;">Loading Daily Word Admin…</p>
+        </div>
+      </div>
+    </div>
     <div id="modal-root"></div>
+    <script>
+      window.addEventListener('DOMContentLoaded', function () {
+        window.setTimeout(function () {
+          if (window.DW && window.DW.App) return;
+          var root = document.getElementById('app-root');
+          if (!root) return;
+          root.innerHTML =
+            '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;">' +
+            '<div style="width:100%;max-width:380px;background:#fff;border:1px solid #FECACA;border-radius:20px;padding:28px 24px;text-align:center;">' +
+            '<h1 style="margin:0 0 8px;font-size:18px;color:#991B1B;">Unable to start Admin workspace</h1>' +
+            '<p style="margin:0 0 18px;font-size:13px;line-height:1.5;color:#756358;">A required script or network resource failed to load. Check your connection and reload.</p>' +
+            '<button type="button" onclick="window.location.reload()" style="height:40px;padding:0 18px;border:0;border-radius:10px;background:#8B3A0E;color:#fff;font-weight:600;cursor:pointer;">Reload page</button>' +
+            '</div></div>';
+        }, 4000);
+      });
+    </script>
   <script defer src="../js/christmas.js?v=20261215-xmas-4"></script>
   <script defer src="/js/bible/floating-widget.js?v=20261215-floating-3"></script>
 </body>

@@ -237,11 +237,7 @@ async function handleLoginSubmit(event) {
     return;
   }
 
-  // Remember valid email or username typed on the login page right away so users don't retype every time.
-  if (isEmail(identifier) || identifier.length >= 3) {
-    saveRememberedAccount(identifier);
-    syncSavedAccountsDatalist();
-  }
+  // Proceed cleanly to authentication; browser password manager handles credential saving.
 
   // CAPTCHA VALIDATION (website browsers only; bypassed inside Android app)
   if (!androidApp && enteredCaptcha !== captchaCode) {
@@ -305,12 +301,7 @@ async function handleLoginSubmit(event) {
       throw new Error('Your login session could not be saved. Please try logging in again.');
     }
 
-    // Save remembered email/username for quick suggestion next visit and ask OS/browser to save password.
-    saveRememberedAccount(identifier, session.user.email);
-    if (!isEmail(identifier) && session.user.email) {
-      saveRememberedAccount(session.user.email, session.user.email);
-    }
-    syncSavedAccountsDatalist();
+    // Ask browser/OS password manager to save credentials for one-tap autofill of both fields.
     const displayName =
       session.user.user_metadata?.first_name ||
       session.user.email ||
@@ -374,100 +365,6 @@ function applyLoginTheme() {
   });
 }
 
-function seedRememberedAccountsFromStorage() {
-  const existing = readRememberedAccounts();
-  if (existing.length > 0) return existing;
-
-  const seeded = [];
-  try {
-    for (let i = 0; i < localStorage.length; i += 1) {
-      const key = localStorage.key(i);
-      if (!key || !/^sb-[a-z0-9-]+-auth-token$/i.test(key)) continue;
-      const raw = localStorage.getItem(key);
-      if (!raw) continue;
-      const parsed = JSON.parse(raw);
-      const user = parsed?.user || parsed?.currentSession?.user;
-      const email = String(user?.email || '').trim().toLowerCase();
-      const username = String(user?.user_metadata?.username || '').trim();
-      if (email) {
-        seeded.push({ identifier: email, email, lastUsedAt: Date.now() });
-      }
-      if (username && username.toLowerCase() !== email) {
-        seeded.push({ identifier: username, email: email || username, lastUsedAt: Date.now() - 1 });
-      }
-    }
-  } catch (_) {}
-
-  if (seeded.length) {
-    try {
-      localStorage.setItem(REMEMBERED_ACCOUNTS_KEY, JSON.stringify(seeded.slice(0, 6)));
-    } catch (_) {}
-  }
-  return seeded.slice(0, 6);
-}
-
-function readRememberedAccounts() {
-  try {
-    const raw = localStorage.getItem(REMEMBERED_ACCOUNTS_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .filter(item => item && typeof item.identifier === 'string' && item.identifier.trim())
-      .slice(0, 6);
-  } catch (_) {
-    return [];
-  }
-}
-
-function saveRememberedAccount(identifier, email) {
-  const cleanId = String(identifier || '').trim();
-  const cleanEmail = String(email || '').trim().toLowerCase();
-  const preferred = isEmail(cleanId) ? cleanId.toLowerCase() : (cleanId || cleanEmail);
-  if (!preferred) return;
-
-  const existing = readRememberedAccounts().filter(
-    item => item.identifier.toLowerCase() !== preferred.toLowerCase()
-  );
-  const updated = [
-    {
-      identifier: preferred,
-      email: cleanEmail || (isEmail(preferred) ? preferred : ''),
-      lastUsedAt: Date.now()
-    },
-    ...existing
-  ].slice(0, 6);
-
-  try {
-    localStorage.setItem(REMEMBERED_ACCOUNTS_KEY, JSON.stringify(updated));
-  } catch (_) {}
-}
-
-function syncSavedAccountsDatalist() {
-  const datalist = document.getElementById('dwSavedAccountsList');
-  if (!datalist) return;
-  const accounts = readRememberedAccounts();
-  const values = [];
-  const seen = new Set();
-  accounts.forEach(acc => {
-    [acc.identifier, acc.email].forEach(val => {
-      const clean = String(val || '').trim();
-      if (!clean) return;
-      const lower = clean.toLowerCase();
-      if (seen.has(lower)) return;
-      seen.add(lower);
-      values.push(clean);
-    });
-  });
-
-  datalist.innerHTML = '';
-  values.forEach(val => {
-    const option = document.createElement('option');
-    option.value = val;
-    datalist.appendChild(option);
-  });
-}
-
 async function storeCredentialForAutofill(idValue, password, displayName) {
   if (
     typeof window === 'undefined' ||
@@ -492,87 +389,11 @@ async function storeCredentialForAutofill(idValue, password, displayName) {
 function initializeEmailSuggestions() {
   const identifierInput = document.getElementById('authIdentifier');
   const passwordInput = document.getElementById('authPassword');
-  const box = document.getElementById('dwEmailSuggestBox');
-  const list = document.getElementById('dwEmailSuggestList');
-  if (!identifierInput || !box || !list) return;
+  if (!identifierInput) return;
 
-  seedRememberedAccountsFromStorage();
-  syncSavedAccountsDatalist();
+  try { localStorage.removeItem(REMEMBERED_ACCOUNTS_KEY); } catch (_) {}
 
   let hasRequestedCredentialApi = false;
-  let currentMatches = [];
-  let activeIndex = -1;
-
-  function updateChipHighlight() {
-    const chips = list.querySelectorAll('.dw-email-suggest-chip');
-    chips.forEach((chip, index) => {
-      const isActive = index === activeIndex;
-      chip.classList.toggle('is-active', isActive);
-      chip.setAttribute('aria-selected', String(isActive));
-    });
-    if (activeIndex >= 0 && chips[activeIndex]?.id) {
-      identifierInput.setAttribute('aria-activedescendant', chips[activeIndex].id);
-    } else {
-      identifierInput.removeAttribute('aria-activedescendant');
-    }
-  }
-
-  function applySuggestion(value) {
-    identifierInput.value = value;
-    identifierInput.dispatchEvent(new Event('input', { bubbles: true }));
-    identifierInput.dispatchEvent(new Event('change', { bubbles: true }));
-    box.hidden = true;
-    activeIndex = -1;
-    currentMatches = [];
-    identifierInput.removeAttribute('aria-activedescendant');
-    if (passwordInput && !passwordInput.value) {
-      passwordInput.focus();
-    }
-  }
-
-  function renderChips() {
-    const accounts = readRememberedAccounts();
-    syncSavedAccountsDatalist();
-    const query = identifierInput.value.trim().toLowerCase();
-    const matching = accounts.filter(acc => {
-      if (!query) return true;
-      if (acc.identifier.toLowerCase() === query) return false;
-      return (
-        acc.identifier.toLowerCase().includes(query) ||
-        (acc.email && acc.email.toLowerCase().includes(query))
-      );
-    });
-
-    currentMatches = matching;
-    activeIndex = query && matching.length === 1 ? 0 : -1;
-    list.innerHTML = '';
-
-    if (!matching.length) {
-      box.hidden = true;
-      identifierInput.removeAttribute('aria-activedescendant');
-      return;
-    }
-
-    matching.forEach((acc, index) => {
-      const chip = document.createElement('button');
-      chip.type = 'button';
-      chip.id = `dw-email-suggest-opt-${index}`;
-      chip.className = 'dw-email-suggest-chip';
-      chip.setAttribute('role', 'option');
-      chip.setAttribute('aria-selected', String(index === activeIndex));
-      chip.textContent = acc.identifier;
-      chip.addEventListener('mousedown', event => {
-        event.preventDefault();
-      });
-      chip.addEventListener('click', () => {
-        applySuggestion(acc.identifier);
-      });
-      list.appendChild(chip);
-    });
-
-    box.hidden = false;
-    updateChipHighlight();
-  }
 
   async function tryBrowserCredentialSuggestion() {
     if (hasRequestedCredentialApi) return;
@@ -593,110 +414,28 @@ function initializeEmailSuggestions() {
         mediation: 'optional'
       });
       if (cred && cred.id) {
-        saveRememberedAccount(cred.id, isEmail(cred.id) ? cred.id : '');
-        syncSavedAccountsDatalist();
         if (!identifierInput.value.trim()) {
           identifierInput.value = cred.id;
           identifierInput.dispatchEvent(new Event('input', { bubbles: true }));
+          identifierInput.dispatchEvent(new Event('change', { bubbles: true }));
         }
         if (passwordInput && !passwordInput.value && typeof cred.password === 'string' && cred.password) {
           passwordInput.value = cred.password;
           passwordInput.dispatchEvent(new Event('input', { bubbles: true }));
+          passwordInput.dispatchEvent(new Event('change', { bubbles: true }));
         }
-        box.hidden = true;
       }
     } catch (_) {}
   }
 
   identifierInput.addEventListener('focus', () => {
-    renderChips();
     tryBrowserCredentialSuggestion();
   });
-  identifierInput.addEventListener('click', () => {
-    renderChips();
-  });
-  identifierInput.addEventListener('input', () => {
-    if (document.activeElement === identifierInput) {
-      renderChips();
-    }
-  });
-  identifierInput.addEventListener('change', () => {
-    const val = identifierInput.value.trim();
-    if (isEmail(val)) {
-      saveRememberedAccount(val, val);
-      syncSavedAccountsDatalist();
-    }
-  });
-  identifierInput.addEventListener('blur', () => {
-    const val = identifierInput.value.trim();
-    if (isEmail(val)) {
-      saveRememberedAccount(val, val);
-      syncSavedAccountsDatalist();
-    }
-    window.setTimeout(() => {
-      if (document.activeElement !== identifierInput && !box.contains(document.activeElement)) {
-        box.hidden = true;
-        activeIndex = -1;
-      }
-    }, 120);
-  });
+
   identifierInput.addEventListener('keydown', event => {
-    if (event.key === 'ArrowDown') {
-      if (box.hidden) {
-        renderChips();
-      }
-      if (!box.hidden && currentMatches.length) {
-        event.preventDefault();
-        activeIndex = (activeIndex + 1) % currentMatches.length;
-        updateChipHighlight();
-      }
-      return;
-    }
-
-    if (event.key === 'ArrowUp' && !box.hidden && currentMatches.length) {
+    if (event.key === 'Enter' && identifierInput.value.trim() && passwordInput && !passwordInput.value) {
       event.preventDefault();
-      activeIndex = activeIndex <= 0 ? currentMatches.length - 1 : activeIndex - 1;
-      updateChipHighlight();
-      return;
-    }
-
-    if (event.key === 'Escape' && !box.hidden) {
-      event.preventDefault();
-      box.hidden = true;
-      activeIndex = -1;
-      identifierInput.removeAttribute('aria-activedescendant');
-      return;
-    }
-
-    if (event.key === 'Tab' && !event.shiftKey && !box.hidden && currentMatches.length) {
-      const hasTyped = identifierInput.value.trim().length > 0;
-      const picked = activeIndex >= 0 ? currentMatches[activeIndex] : (hasTyped ? currentMatches[0] : null);
-      if (picked) {
-        event.preventDefault();
-        applySuggestion(picked.identifier);
-      }
-      return;
-    }
-
-    if (event.key === 'Enter') {
-      if (!box.hidden && activeIndex >= 0 && currentMatches[activeIndex]) {
-        event.preventDefault();
-        applySuggestion(currentMatches[activeIndex].identifier);
-        return;
-      }
-      // On mobile/desktop keyboard "Next"/"Enter" while password is still empty, move focus to password cleanly.
-      if (identifierInput.value.trim() && passwordInput && !passwordInput.value) {
-        event.preventDefault();
-        box.hidden = true;
-        passwordInput.focus();
-      }
-    }
-  });
-
-  document.addEventListener('click', event => {
-    if (!box.hidden && !box.contains(event.target) && event.target !== identifierInput) {
-      box.hidden = true;
-      activeIndex = -1;
+      passwordInput.focus();
     }
   });
 }

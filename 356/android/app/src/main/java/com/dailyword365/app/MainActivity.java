@@ -71,6 +71,9 @@ public class MainActivity extends BridgeActivity {
             settings.setDomStorageEnabled(true);
             settings.setDatabaseEnabled(true);
             settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                webView.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_YES);
+            }
             webView.addJavascriptInterface(new DailyWordAndroidBridge(), "DailyWordAndroid");
         }
 
@@ -184,11 +187,37 @@ public class MainActivity extends BridgeActivity {
     }
 
 
-    private boolean isBiometricLoginPage() {
+    private String getCurrentWebUrlSafe() {
         WebView webView = getBridge() != null ? getBridge().getWebView() : null;
-        if (webView == null || webView.getUrl() == null) return false;
-        String url = webView.getUrl();
-        return url.startsWith("https://365biblereading.pages.dev/auth/login.html");
+        if (webView == null) return "";
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            String u = webView.getUrl();
+            return u != null ? u : "";
+        }
+        final String[] holder = new String[] { "" };
+        final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+        runOnUiThread(() -> {
+            try {
+                String u = webView.getUrl();
+                if (u != null) holder[0] = u;
+            } finally {
+                latch.countDown();
+            }
+        });
+        try {
+            latch.await(400, java.util.concurrent.TimeUnit.MILLISECONDS);
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        }
+        return holder[0];
+    }
+
+    private boolean isBiometricLoginPage() {
+        String url = getCurrentWebUrlSafe();
+        return url.startsWith("https://365biblereading.pages.dev/auth/login.html")
+            || url.startsWith("https://365biblereading.pages.dev/pages/profile.html")
+            || url.startsWith("https://localhost/auth/login.html")
+            || url.startsWith("https://localhost/pages/profile.html");
     }
 
     private boolean isStrongBiometricAvailable() {
