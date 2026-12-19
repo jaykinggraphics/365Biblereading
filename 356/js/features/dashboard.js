@@ -17,7 +17,7 @@ import {
   PLAN_YEAR
 } from '../bible/reading-plan.js';
 import { BIBLE_TRANSLATIONS } from '../bible/translations.js';
-import { initReadingFellowship } from './reading-fellowship.js?v=20261218-fellowship-1';
+import { initReadingFellowship } from './reading-fellowship.js?v=20261218-fellowship-2';
 
 const TIME_ZONE = 'Africa/Lagos';
 const PLAN_START = `${PLAN_YEAR}-01-01`;

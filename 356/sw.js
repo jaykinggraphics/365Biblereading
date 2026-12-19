@@ -4,7 +4,7 @@
    pages only. Strictly excludes /admin/* and live APIs.
    ========================================================= */
 
-const CACHE_VERSION = 'daily-word-pwa-v14';
+const CACHE_VERSION = 'daily-word-pwa-v15';
 const CORE_SHELL_URLS = [
   '/',
   '/offline.html',
