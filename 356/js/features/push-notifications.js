@@ -719,82 +719,128 @@
       card.innerHTML =
         '<div class="section-heading"><h2>Daily notifications</h2></div>' +
         '<p class="profile-account-note" data-dw-push-desc>Receive alerts in your notification bar when the Bible Verse of the Day, daily study, or updates are available.</p>' +
-        '<div class="profile-form-actions dw-push-actions">' +
-          '<button class="primary-btn" type="button" data-dw-push-btn>Checking status…</button>' +
-          '<span class="profile-message" data-dw-push-msg role="status" aria-live="polite"></span>' +
-        '</div>';
+        '<div class="dw-push-toggle-row">' +
+          '<div class="dw-push-toggle-copy">' +
+            '<b>Enable daily notifications</b>' +
+            '<small data-dw-push-hint>Checking status…</small>' +
+          '</div>' +
+          '<label class="dw-push-switch" aria-label="Toggle daily notifications on or off">' +
+            '<input type="checkbox" data-dw-push-toggle disabled>' +
+            '<span class="dw-push-switch-track"></span>' +
+          '</label>' +
+        '</div>' +
+        '<p class="profile-message" data-dw-push-msg role="status" aria-live="polite"></p>';
 
-      var btn = card.querySelector('[data-dw-push-btn]');
+      var toggle = card.querySelector('[data-dw-push-toggle]');
+      var hintEl = card.querySelector('[data-dw-push-hint]');
       var msgEl = card.querySelector('[data-dw-push-msg]');
       var busy = false;
 
       async function syncCard() {
         var st = await getStatus();
-        if (!btn) return;
-        btn.disabled = false;
+        if (!toggle) return;
+
         if (st.nativeAndroid) {
-          if (st.subscribed) {
-            btn.className = 'secondary-btn';
-            btn.textContent = 'Manage App Notification Settings';
-            if (msgEl) msgEl.textContent = 'Notifications are enabled for the Daily Word app.';
-          } else {
-            btn.className = 'primary-btn';
-            btn.textContent = 'Allow Notifications';
-            if (msgEl) {
-              msgEl.textContent = (st.hasCapacitorPush || st.hasBridge)
-                ? 'Tap Allow Notifications to enable alerts or open App Notification Settings.'
-                : 'Enable alerts in your device Settings → Apps → Daily Word → Notifications.';
-            }
+          toggle.disabled = false;
+          toggle.checked = Boolean(st.subscribed);
+          if (hintEl) {
+            hintEl.textContent = st.subscribed
+              ? 'On — receiving alerts on this device.'
+              : 'Off — toggle on to enable alerts on this device.';
           }
           return;
         }
 
         if (st.iosNeedsInstall) {
-          btn.textContent = 'Add to Home Screen to Enable';
-          if (msgEl) msgEl.textContent = 'On iPhone/iPad, install to your Home Screen first so lock-screen alerts work.';
-        } else if (!st.supported) {
-          btn.disabled = true;
-          btn.textContent = 'Unavailable Here';
-          if (msgEl) msgEl.textContent = 'Open Daily Word in Chrome or install the app to receive notifications.';
-        } else if (st.subscribed) {
-          btn.className = 'secondary-btn';
-          btn.textContent = 'Turn Off Notifications';
-          if (msgEl) msgEl.textContent = 'Enabled on this device.';
-        } else {
-          btn.className = 'primary-btn';
-          btn.textContent = 'Enable Notifications';
-          if (msgEl) {
-            msgEl.textContent = st.permission === 'denied'
-              ? 'Blocked in browser settings. Allow notifications for this site to enable.'
-              : '';
+          toggle.disabled = false;
+          toggle.checked = false;
+          if (hintEl) hintEl.textContent = 'Add to Home Screen on iPhone/iPad first to turn on alerts.';
+          return;
+        }
+
+        if (!st.supported) {
+          toggle.disabled = true;
+          toggle.checked = false;
+          if (hintEl) hintEl.textContent = 'Open Daily Word in Chrome or install the app to enable alerts.';
+          return;
+        }
+
+        toggle.disabled = false;
+        toggle.checked = Boolean(st.subscribed);
+        if (hintEl) {
+          if (st.subscribed) {
+            hintEl.textContent = 'On — receiving Daily Word updates on this device.';
+          } else if (st.permission === 'denied') {
+            hintEl.textContent = 'Blocked in browser settings. Allow notifications for this site to turn on.';
+          } else {
+            hintEl.textContent = 'Off — toggle on to receive Daily Word updates.';
           }
         }
       }
 
       syncListeners.push(syncCard);
 
-      if (btn) {
-        btn.addEventListener('click', async function () {
+      if (toggle) {
+        toggle.addEventListener('change', async function () {
           if (busy) return;
+          var wantOn = Boolean(toggle.checked);
           var st = await getStatus();
+
           if (st.nativeAndroid) {
-            openAndroidNotificationDialog(st, syncCard);
+            busy = true;
+            toggle.disabled = true;
+            if (msgEl) {
+              msgEl.className = 'profile-message';
+              msgEl.textContent = '';
+            }
+            try {
+              if (wantOn && !st.subscribed) {
+                await subscribe();
+                if (msgEl) {
+                  msgEl.className = 'profile-message success';
+                  msgEl.textContent = 'Daily notifications turned on.';
+                }
+              } else {
+                openAndroidNotificationDialog(st, syncCard);
+              }
+            } catch (err) {
+              if (msgEl) {
+                msgEl.className = 'profile-message error';
+                msgEl.textContent = err && err.message ? err.message : 'Unable to update notifications.';
+              }
+            } finally {
+              busy = false;
+              await syncCard();
+              notifyAllSync();
+            }
             return;
           }
 
           busy = true;
-          btn.disabled = true;
-          if (msgEl) msgEl.textContent = '';
+          toggle.disabled = true;
+          if (msgEl) {
+            msgEl.className = 'profile-message';
+            msgEl.textContent = 'Saving...';
+          }
           try {
-            if (st.subscribed) {
+            if (!wantOn) {
               await unsubscribe();
-              if (msgEl) msgEl.textContent = 'Notifications turned off on this device.';
+              if (msgEl) {
+                msgEl.className = 'profile-message success';
+                msgEl.textContent = 'Daily notifications turned off on this device.';
+              }
             } else {
               await subscribe();
-              if (msgEl) msgEl.textContent = 'Notifications enabled! You will receive Daily Word updates.';
+              if (msgEl) {
+                msgEl.className = 'profile-message success';
+                msgEl.textContent = 'Daily notifications turned on for this device.';
+              }
             }
           } catch (err) {
-            if (msgEl) msgEl.textContent = err && err.message ? err.message : 'Unable to update notifications.';
+            if (msgEl) {
+              msgEl.className = 'profile-message error';
+              msgEl.textContent = err && err.message ? err.message : 'Unable to update notifications.';
+            }
           } finally {
             busy = false;
             await syncCard();

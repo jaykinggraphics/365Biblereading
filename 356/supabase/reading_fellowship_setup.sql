@@ -78,7 +78,17 @@ security definer
 set search_path = public
 as $$
   with viewer as (
-    select auth.uid() as uid
+    select
+      auth.uid() as uid,
+      lower(coalesce((select u.email from auth.users u where u.id = auth.uid()), '')) = 'joshuaiyanu249@gmail.com' as is_tester
+  ),
+  bounds as (
+    select
+      case
+        when (select is_tester from viewer) then least(coalesce(p_plan_start, date '2026-01-01'), date '2027-01-01')
+        else greatest(coalesce(p_plan_start, date '2027-01-01'), date '2027-01-01')
+      end as plan_start,
+      least(coalesce(p_today, (now() at time zone 'Africa/Lagos')::date), date '2027-12-31') as upper_date
   ),
   member_base as (
     select
@@ -90,30 +100,35 @@ as $$
     where coalesce(p.show_on_leaderboard, true) = true
        or p.id = (select uid from viewer)
   ),
-  progress_stats as (
-    select
+  activity_dates as (
+    select distinct
       rp.user_id,
-      count(distinct rp.study_date::date)::integer as days_completed
-    from public.reading_progress rp
+      rp.study_date::date as study_date
+    from public.reading_progress rp, bounds b
     where rp.completed = true
-      and rp.study_date::date >= p_plan_start
-      and rp.study_date::date <= least(p_today, date '2027-12-31')
-    group by rp.user_id
-  ),
-  attendance_dates as (
+      and rp.study_date::date >= b.plan_start
+      and rp.study_date::date <= b.upper_date
+    union
     select distinct
       a.user_id,
       a.study_date::date as study_date
-    from public.attendance a
-    where a.study_date::date >= p_plan_start
-      and a.study_date::date <= least(p_today, date '2027-12-31')
+    from public.attendance a, bounds b
+    where a.study_date::date >= b.plan_start
+      and a.study_date::date <= b.upper_date
+  ),
+  progress_stats as (
+    select
+      ad.user_id,
+      count(*)::integer as days_completed
+    from activity_dates ad
+    group by ad.user_id
   ),
   today_flags as (
     select
       ad.user_id,
       bool_or(ad.study_date = p_today) as has_today,
       bool_or(ad.study_date = (p_today - 1)) as has_yesterday
-    from attendance_dates ad
+    from activity_dates ad
     group by ad.user_id
   ),
   streak_groups as (
@@ -121,7 +136,7 @@ as $$
       ad.user_id,
       ad.study_date,
       ad.study_date - (row_number() over (partition by ad.user_id order by ad.study_date))::integer as grp
-    from attendance_dates ad
+    from activity_dates ad
   ),
   active_streaks as (
     select

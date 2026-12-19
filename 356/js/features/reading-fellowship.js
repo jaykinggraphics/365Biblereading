@@ -169,7 +169,6 @@ export async function initReadingFellowship({
   const listEl = document.getElementById('dashboardFellowshipList');
   const cheerBanner = document.getElementById('dashboardFellowshipCheerBanner');
   const viewAllBtn = document.getElementById('dashboardFellowshipViewAll');
-  const footerNote = document.getElementById('dashboardFellowshipFooter');
 
   if (!card || !listEl || !sb || !user) return;
 
@@ -267,13 +266,6 @@ export async function initReadingFellowship({
     if (viewAllBtn) {
       viewAllBtn.hidden = visible.length === 0;
       viewAllBtn.textContent = visible.length > PREVIEW_LIMIT ? `View all (${visible.length})` : 'View all';
-    }
-
-    if (footerNote) {
-      const hiddenMsg = selfRow && !selfRow.is_visible
-        ? 'Your username is hidden from others.'
-        : 'Only usernames and progress are shared.';
-      footerNote.innerHTML = `<span>${escapeHTML(hiddenMsg)}</span><a href="profile.html#fellowshipPrivacyCard">Privacy settings</a>`;
     }
   }
 
@@ -379,19 +371,23 @@ export async function initReadingFellowship({
     });
     if (error) throw error;
 
-    members = (data || []).map(row => ({
-      ...row,
-      username: String(row.username || 'Reader').trim() || 'Reader',
-      days_completed: Number(row.days_completed || 0),
-      current_streak: Number(row.current_streak || 0),
-      cheers_count: Number(row.cheers_count || 0),
-      cheers_received_today: Number(row.cheers_received_today || 0),
-      rank_position: row.rank_position == null ? null : Number(row.rank_position),
-      completed_today: Boolean(row.completed_today),
-      cheered_by_me_today: Boolean(row.cheered_by_me_today),
-      is_self: Boolean(row.is_self),
-      is_visible: row.is_visible !== false
-    }));
+    members = (data || []).map(row => {
+      const currentStreak = Math.max(0, Number(row.current_streak || 0));
+      const daysCompleted = Math.max(0, Number(row.days_completed || 0), currentStreak);
+      return {
+        ...row,
+        username: String(row.username || 'Reader').trim() || 'Reader',
+        days_completed: daysCompleted,
+        current_streak: currentStreak,
+        cheers_count: Number(row.cheers_count || 0),
+        cheers_received_today: Number(row.cheers_received_today || 0),
+        rank_position: row.rank_position == null ? null : Number(row.rank_position),
+        completed_today: Boolean(row.completed_today),
+        cheered_by_me_today: Boolean(row.cheered_by_me_today),
+        is_self: Boolean(row.is_self),
+        is_visible: row.is_visible !== false
+      };
+    });
 
     renderPreview();
   } catch (error) {
