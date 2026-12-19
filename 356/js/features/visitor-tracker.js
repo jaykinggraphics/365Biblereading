@@ -2,11 +2,17 @@
    DAILY WORD — LIGHTWEIGHT WEBSITE VISITOR TRACKER
    File: js/features/visitor-tracker.js
    Tracks unique daily visitors and page views (Africa/Lagos)
-   via Supabase RPC record_site_visit. Strictly skips /admin/*.
+   via Supabase RPC record_site_visit.
+   • Always skips /admin/* pages.
+   • Before 2027-01-01: ONLY tracks the test account
+     (joshuaiyanu249@gmail.com).
+   • From 2027-01-01 onward: tracks all website & app visitors.
    ========================================================= */
 (function () {
   var SUPABASE_URL = 'https://rziqsnbvitjjhxqofvrb.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_dqL3EKKl3zZdfqhpoBHqwA_WjJntbih';
+  var LAUNCH_DATE_ISO = '2027-01-01';
+  var TEST_ACCOUNT_EMAIL = 'joshuaiyanu249@gmail.com';
   var VISITOR_KEY = 'dw-visitor-id';
   var SESSION_PREFIX = 'dw-visited:';
 
@@ -99,7 +105,7 @@
     }
   }
 
-  function getAuthTokenIfPresent() {
+  function getAuthSession() {
     try {
       for (var i = 0; i < localStorage.length; i++) {
         var key = localStorage.key(i);
@@ -107,12 +113,14 @@
         var raw = localStorage.getItem(key);
         if (!raw) continue;
         var parsed = JSON.parse(raw);
-        if (parsed && typeof parsed.access_token === 'string' && parsed.access_token.length > 20) {
-          return parsed.access_token;
+        var session = parsed && parsed.access_token ? parsed : (parsed && parsed.currentSession ? parsed.currentSession : null);
+        if (session && typeof session.access_token === 'string' && session.access_token.length > 20) {
+          var email = session.user && session.user.email ? String(session.user.email).trim().toLowerCase() : '';
+          return { token: session.access_token, email: email };
         }
       }
     } catch (_) {}
-    return '';
+    return { token: '', email: '' };
   }
 
   function sendVisit() {
@@ -120,8 +128,15 @@
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
     var dayISO = getLagosDateISO();
+    var session = getAuthSession();
+
+    // Before launch date, ONLY track the signed-in test account.
+    if (dayISO < LAUNCH_DATE_ISO && session.email !== TEST_ACCOUNT_EMAIL) {
+      return;
+    }
+
     var page = normalizePagePath();
-    var sessionKey = SESSION_PREFIX + dayISO + ':' + page;
+    var sessionKey = SESSION_PREFIX + dayISO + ':' + page + ':' + (session.email === TEST_ACCOUNT_EMAIL ? 'test' : 'all');
 
     try {
       if (sessionStorage.getItem(sessionKey) === '1') return;
@@ -134,11 +149,10 @@
       p_device_type: detectDeviceType()
     };
 
-    var token = getAuthTokenIfPresent();
     var headers = {
       'Content-Type': 'application/json',
       apikey: SUPABASE_KEY,
-      Authorization: 'Bearer ' + (token || SUPABASE_KEY)
+      Authorization: 'Bearer ' + (session.token || SUPABASE_KEY)
     };
 
     fetch(SUPABASE_URL + '/rest/v1/rpc/record_site_visit', {
