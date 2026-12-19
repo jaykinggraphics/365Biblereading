@@ -4,6 +4,10 @@
 
   const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+  // Keep launch/test-account reference aligned with the public visitor tracker.
+  const LAUNCH_DATE_ISO = '2027-01-01';
+  const TEST_ACCOUNT_EMAIL = 'joshuaiyanu249@gmail.com';
+
   const DEVICE_META = {
     mobile: { label: 'Mobile web', icon: 'smartphone', bar: 'bg-[#8B3A0E] dark:bg-[#FB923C]' },
     android_app: { label: 'Android app', icon: 'tablet-smartphone', bar: 'bg-[#E86324] dark:bg-[#EA6A2C]' },
@@ -214,7 +218,7 @@
               <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p class="text-xs font-medium text-[#756358] dark:text-[#9CA3AF]">
-                    Track unique visitors and page views across web &amp; mobile app (Africa/Lagos).
+                    Track unique visitors and page views across web &amp; mobile app (Africa/Lagos). Public tracking begins ${LAUNCH_DATE_ISO}; the pre-launch test account is ${TEST_ACCOUNT_EMAIL}.
                   </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
