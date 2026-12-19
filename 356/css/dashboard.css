@@ -468,6 +468,7 @@ textarea::placeholder {
   display: grid;
   gap: 18px;
   align-content: start;
+  min-width: 0;
 }
 
 /* =========================================
@@ -2759,4 +2760,109 @@ html.dw-hydrating[data-theme="dark"] [data-theme-logo] {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* Mobile & APK topbar safeguards */
+@media (max-width: 767px) {
+  .topbar {
+    height: auto;
+    min-height: 58px;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .top-brand-mobile {
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+
+  .top-brand-mobile img {
+    width: clamp(88px, 25vw, 114px);
+    height: auto;
+    max-height: 42px;
+  }
+
+  .top-actions {
+    gap: 6px;
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+
+  .topbar .theme-toggle,
+  .topbar .top-avatar,
+  .topbar .dw-push-bell {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+  }
+
+  .top-logout {
+    padding: 7px 10px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+}
+
+*,
+*::before,
+*::after {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+a,
+button,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+button:active,
+.primary-btn:active,
+.secondary-btn:active,
+.nav-link:active,
+.bottom-link:active,
+.theme-toggle:active,
+.dw-push-bell:active,
+.top-avatar:active {
+  transform: scale(0.97);
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 0;
+}
+
+.theme-toggle .sun,
+.theme-toggle .moon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.theme-toggle .sun {
+  display: none;
+}
+
+:root[data-theme="dark"] .theme-toggle .sun {
+  display: inline-flex;
+}
+
+:root[data-theme="dark"] .theme-toggle .moon {
+  display: none;
+}
+
+.theme-toggle svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+  margin: 0;
+}
+
 

@@ -4,17 +4,20 @@
    pages only. Strictly excludes /admin/* and live APIs.
    ========================================================= */
 
-const CACHE_VERSION = 'daily-word-pwa-v11';
+const CACHE_VERSION = 'daily-word-pwa-v14';
 const CORE_SHELL_URLS = [
   '/',
+  '/offline.html',
   '/bible',
   '/guide',
   '/manifest.webmanifest',
   '/css/index.css',
   '/css/push-notifications.css',
+  '/css/reading-fellowship.css',
   '/js/route-persist.js',
   '/js/pwa.js',
   '/js/features/push-notifications.js',
+  '/js/features/reading-fellowship.js',
   '/pwa-192x192.png',
   '/pwa-512x512.png',
   '/assets/logo1.png',

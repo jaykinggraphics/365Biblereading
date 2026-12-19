@@ -1014,7 +1014,7 @@
 
       root.innerHTML = `
         <div class="flex min-h-screen bg-[#F3ECE7] text-[#23150E] transition-colors dark:bg-[#0B0C0F] dark:text-[#F4F5F7]">
-          <div id="dw-sidebar-slot"></div>
+          <div id="dw-sidebar-slot" class="lg:shrink-0"></div>
           <div class="flex min-w-0 flex-1 flex-col overflow-x-hidden">
             <main class="mx-auto w-full max-w-[1320px] flex-1 px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8">
               <div id="dw-topbar-slot"></div>

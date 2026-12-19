@@ -1,27 +1,193 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#faf6ee">
-  <title>You're offline — Daily Word</title>
-  <style>
-    :root { color-scheme: light; font-family: Arial, sans-serif; background: #faf6ee; color: #26170f; }
-    * { box-sizing: border-box; }
-    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; }
-    main { width: min(100%, 380px); text-align: center; }
-    .mark { width: 72px; height: 72px; margin: 0 auto 22px; border-radius: 20px; display: grid; place-items: center; background: #78370f; color: white; font-size: 28px; font-weight: 700; }
-    h1 { margin: 0 0 10px; font-size: 25px; }
-    p { margin: 0 auto 24px; line-height: 1.6; color: #6c5749; }
-    button { min-height: 48px; padding: 0 24px; border: 0; border-radius: 8px; background: #78370f; color: white; font-size: 15px; font-weight: 700; cursor: pointer; }
-  </style>
-</head>
-<body>
-  <main>
-    <div class="mark" aria-hidden="true">365</div>
-    <h1>You're offline</h1>
-    <p>Daily Word needs an internet connection to load the latest Bible studies and features. Please reconnect and try again.</p>
-    <button type="button" onclick="window.location.reload()">Try again</button>
-  </main>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#542407" />
+    <title>Daily Word Admin — Offline</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: #f3ece7;
+        color: #23150e;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      .offline-logo {
+        display: block;
+        height: 48px;
+        width: auto;
+        max-width: 200px;
+        margin: 0 auto 18px;
+        object-fit: contain;
+      }
+      .offline-logo-dark {
+        display: none;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #0b0c0f;
+          color: #f4f5f7;
+        }
+        .card {
+          background: #16181d !important;
+          border-color: #262932 !important;
+        }
+        .muted {
+          color: #9ca3af !important;
+        }
+        .status {
+          color: #fb923c !important;
+        }
+        .offline-logo-light {
+          display: none;
+        }
+        .offline-logo-dark {
+          display: block;
+        }
+      }
+      .card {
+        width: 100%;
+        max-width: 400px;
+        background: #ffffff;
+        border: 1px solid #e7dcd4;
+        border-radius: 24px;
+        padding: 32px 24px;
+        text-align: center;
+        box-shadow: 0 12px 32px rgba(35, 21, 14, 0.08);
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 22px;
+        line-height: 1.25;
+      }
+      .muted {
+        margin: 0 0 22px;
+        font-size: 14px;
+        line-height: 1.55;
+        color: #756358;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 46px;
+        border: 0;
+        border-radius: 12px;
+        background: #8b3a0e;
+        color: #ffffff;
+        font-size: 15px;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      .btn:disabled {
+        opacity: 0.7;
+        cursor: default;
+      }
+      .btn:active {
+        transform: scale(0.99);
+      }
+      .status {
+        min-height: 18px;
+        margin: 12px 0 0;
+        font-size: 12.5px;
+        color: #8b3a0e;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <img
+        class="offline-logo offline-logo-light"
+        src="assets/logo2.png"
+        onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='admin/assets/logo2.png';}"
+        alt="Daily Word"
+      />
+      <img
+        class="offline-logo offline-logo-dark"
+        src="assets/logo1.png"
+        onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='admin/assets/logo1.png';}"
+        alt="Daily Word"
+      />
+      <h1>You are offline</h1>
+      <p class="muted">
+        Daily Word needs an internet connection. Please check your network and try again.
+      </p>
+      <button type="button" class="btn" id="retry-admin-btn">Try again</button>
+      <p class="status" id="retry-admin-status" role="status" aria-live="polite"></p>
+    </main>
+    <script>
+      (function () {
+        var LIVE_URL = 'https://365biblereading.pages.dev/admin/index.html';
+        var PING_URL = 'https://365biblereading.pages.dev/admin/admin.webmanifest';
+        var btn = document.getElementById('retry-admin-btn');
+        var status = document.getElementById('retry-admin-status');
+        var checking = false;
+
+        function isLocalFallbackOrigin() {
+          var host = (window.location.hostname || '').toLowerCase();
+          var proto = (window.location.protocol || '').toLowerCase();
+          return host === 'localhost' || host === '127.0.0.1' || proto === 'capacitor:' || proto === 'file:';
+        }
+
+        function openLiveAdmin() {
+          if (isLocalFallbackOrigin()) {
+            window.location.replace(LIVE_URL);
+          } else {
+            window.location.reload();
+          }
+        }
+
+        function checkAndReconnect() {
+          if (checking) return;
+          checking = true;
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Checking...';
+          }
+          if (status) status.textContent = '';
+
+          var controller = typeof AbortController === 'function' ? new AbortController() : null;
+          var timeoutId = controller ? window.setTimeout(function () { controller.abort(); }, 4500) : null;
+
+          fetch(PING_URL + '?t=' + Date.now(), {
+            method: 'GET',
+            mode: 'no-cors',
+            cache: 'no-store',
+            signal: controller ? controller.signal : undefined
+          })
+            .then(function () {
+              if (timeoutId) window.clearTimeout(timeoutId);
+              openLiveAdmin();
+            })
+            .catch(function () {
+              if (timeoutId) window.clearTimeout(timeoutId);
+              checking = false;
+              if (btn) {
+                btn.disabled = false;
+                btn.textContent = 'Try again';
+              }
+              if (status) {
+                status.textContent = 'Still offline. Please check your network and try again.';
+              }
+            });
+        }
+
+        if (btn) btn.addEventListener('click', checkAndReconnect);
+        window.addEventListener('online', checkAndReconnect);
+      })();
+    </script>
+  </body>
 </html>
