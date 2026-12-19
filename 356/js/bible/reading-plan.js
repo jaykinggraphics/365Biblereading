@@ -468,3 +468,294 @@ export function getTodayStudyTarget() {
 
 }
 
+
+/* =========================================================
+   DAILY COMMUNITY REFLECTION HELPERS (AFRICA/LAGOS, UTC+1)
+   ========================================================= */
+
+const BOOK_ALIASES = {
+  gen: 'genesis',
+  ge: 'genesis',
+  gn: 'genesis',
+  exo: 'exodus',
+  exod: 'exodus',
+  ex: 'exodus',
+  lev: 'leviticus',
+  le: 'leviticus',
+  lv: 'leviticus',
+  num: 'numbers',
+  nu: 'numbers',
+  nm: 'numbers',
+  nb: 'numbers',
+  deu: 'deuteronomy',
+  deut: 'deuteronomy',
+  dt: 'deuteronomy',
+  jos: 'joshua',
+  josh: 'joshua',
+  jdg: 'judges',
+  judg: 'judges',
+  jgs: 'judges',
+  rth: 'ruth',
+  ru: 'ruth',
+  '1sam': '1 samuel',
+  '1sa': '1 samuel',
+  '1sm': '1 samuel',
+  '2sam': '2 samuel',
+  '2sa': '2 samuel',
+  '2sm': '2 samuel',
+  '1ki': '1 kings',
+  '1kgs': '1 kings',
+  '1king': '1 kings',
+  '2ki': '2 kings',
+  '2kgs': '2 kings',
+  '2king': '2 kings',
+  '1chr': '1 chronicles',
+  '1ch': '1 chronicles',
+  '1chron': '1 chronicles',
+  '2chr': '2 chronicles',
+  '2ch': '2 chronicles',
+  '2chron': '2 chronicles',
+  ezr: 'ezra',
+  neh: 'nehemiah',
+  ne: 'nehemiah',
+  est: 'esther',
+  esth: 'esther',
+  es: 'esther',
+  jb: 'job',
+  ps: 'psalms',
+  psa: 'psalms',
+  psm: 'psalms',
+  pss: 'psalms',
+  psalm: 'psalms',
+  pro: 'proverbs',
+  prov: 'proverbs',
+  pr: 'proverbs',
+  prv: 'proverbs',
+  ecc: 'ecclesiastes',
+  eccl: 'ecclesiastes',
+  eccles: 'ecclesiastes',
+  sos: 'song of solomon',
+  song: 'song of solomon',
+  songs: 'song of solomon',
+  'song of songs': 'song of solomon',
+  sng: 'song of solomon',
+  isa: 'isaiah',
+  is: 'isaiah',
+  jer: 'jeremiah',
+  je: 'jeremiah',
+  jr: 'jeremiah',
+  lam: 'lamentations',
+  la: 'lamentations',
+  eze: 'ezekiel',
+  ezek: 'ezekiel',
+  ezk: 'ezekiel',
+  dan: 'daniel',
+  da: 'daniel',
+  dn: 'daniel',
+  hos: 'hosea',
+  ho: 'hosea',
+  joe: 'joel',
+  jl: 'joel',
+  amo: 'amos',
+  am: 'amos',
+  oba: 'obadiah',
+  obad: 'obadiah',
+  ob: 'obadiah',
+  jon: 'jonah',
+  jnh: 'jonah',
+  mic: 'micah',
+  mi: 'micah',
+  nah: 'nahum',
+  na: 'nahum',
+  hab: 'habakkuk',
+  hb: 'habakkuk',
+  zep: 'zephaniah',
+  zeph: 'zephaniah',
+  zp: 'zephaniah',
+  hag: 'haggai',
+  hg: 'haggai',
+  zec: 'zechariah',
+  zech: 'zechariah',
+  zc: 'zechariah',
+  mal: 'malachi',
+  ml: 'malachi',
+  mat: 'matthew',
+  matt: 'matthew',
+  mt: 'matthew',
+  mrk: 'mark',
+  mar: 'mark',
+  mk: 'mark',
+  mr: 'mark',
+  luk: 'luke',
+  lk: 'luke',
+  jhn: 'john',
+  jn: 'john',
+  act: 'acts',
+  ac: 'acts',
+  rom: 'romans',
+  ro: 'romans',
+  rm: 'romans',
+  '1cor': '1 corinthians',
+  '1co': '1 corinthians',
+  '2cor': '2 corinthians',
+  '2co': '2 corinthians',
+  gal: 'galatians',
+  ga: 'galatians',
+  eph: 'ephesians',
+  ep: 'ephesians',
+  php: 'philippians',
+  phil: 'philippians',
+  pp: 'philippians',
+  col: 'colossians',
+  co: 'colossians',
+  '1th': '1 thessalonians',
+  '1thess': '1 thessalonians',
+  '1thes': '1 thessalonians',
+  '2th': '2 thessalonians',
+  '2thess': '2 thessalonians',
+  '2thes': '2 thessalonians',
+  '1ti': '1 timothy',
+  '1tim': '1 timothy',
+  '2ti': '2 timothy',
+  '2tim': '2 timothy',
+  tit: 'titus',
+  ti: 'titus',
+  phm: 'philemon',
+  phlm: 'philemon',
+  heb: 'hebrews',
+  he: 'hebrews',
+  jas: 'james',
+  jm: 'james',
+  jam: 'james',
+  '1pe': '1 peter',
+  '1pet': '1 peter',
+  '1pt': '1 peter',
+  '2pe': '2 peter',
+  '2pet': '2 peter',
+  '2pt': '2 peter',
+  '1jn': '1 john',
+  '1jhn': '1 john',
+  '1jo': '1 john',
+  '2jn': '2 john',
+  '2jhn': '2 john',
+  '2jo': '2 john',
+  '3jn': '3 john',
+  '3jhn': '3 john',
+  '3jo': '3 john',
+  jud: 'jude',
+  jd: 'jude',
+  rev: 'revelation',
+  re: 'revelation',
+  revelations: 'revelation'
+};
+
+const SINGLE_CHAPTER_BOOKS = new Set([
+  'obadiah',
+  'philemon',
+  '2 john',
+  '3 john',
+  'jude'
+]);
+
+function normalizeBookName(rawBook) {
+  const cleaned = String(rawBook || '')
+    .toLowerCase()
+    .replace(/\./g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const compact = cleaned.replace(/\s+/g, '');
+  if (BOOK_ALIASES[cleaned]) return BOOK_ALIASES[cleaned];
+  if (BOOK_ALIASES[compact]) return BOOK_ALIASES[compact];
+  return cleaned;
+}
+
+export function getLagosDayBounds(yearOrIso, month, day) {
+  let y;
+  let m;
+  let d;
+
+  if (typeof yearOrIso === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(yearOrIso)) {
+    [y, m, d] = yearOrIso.split('-').map(Number);
+  } else if (yearOrIso && typeof yearOrIso === 'object') {
+    y = Number(yearOrIso.year);
+    m = Number(yearOrIso.month);
+    d = Number(yearOrIso.day);
+  } else {
+    y = Number(yearOrIso);
+    m = Number(month);
+    d = Number(day);
+  }
+
+  // Africa/Lagos is strictly UTC+01:00 all year (no DST).
+  const startMs = Date.UTC(y, m - 1, d, 0, 0, 0) - 3600000;
+  const endMs = startMs + 86400000;
+  const dateISO =
+    `${String(y).padStart(4, '0')}-` +
+    `${String(m).padStart(2, '0')}-` +
+    `${String(d).padStart(2, '0')}`;
+
+  return {
+    dateISO,
+    startISO: new Date(startMs).toISOString(),
+    endISO: new Date(endMs).toISOString()
+  };
+}
+
+export function getPlanDateFromDayNumber(dayNumber) {
+  const n = Math.max(1, Math.min(PLAN_DAYS, Math.floor(Number(dayNumber) || 1)));
+  const date = new Date(Date.UTC(PLAN_YEAR, 0, n));
+  const year = date.getUTCFullYear();
+  const monthIndex = date.getUTCMonth();
+  const month = monthIndex + 1;
+  const day = date.getUTCDate();
+  const dateISO =
+    `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+  return {
+    year,
+    monthIndex,
+    month,
+    day,
+    dateISO,
+    dayNumber: n,
+    chapter: chapterAt(n)
+  };
+}
+
+export function matchesChapterReference(referenceText, targetChapter) {
+  const targetMatch = String(targetChapter || '')
+    .trim()
+    .match(/^([1-3]?\s*[A-Za-z][A-Za-z\s]*?)\s+(\d+)$/);
+  if (!targetMatch) return false;
+
+  const targetBook = normalizeBookName(targetMatch[1]);
+  const targetNum = Number(targetMatch[2]);
+  if (!targetBook || !Number.isFinite(targetNum)) return false;
+
+  const rawRef = String(referenceText || '')
+    .toLowerCase()
+    .replace(/[–—]/g, '-')
+    .replace(/\b(?:chapter|chap|ch)\b\.?\s*/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!rawRef) return false;
+
+  const refMatch = rawRef.match(/^([1-3]?\s*[a-z][a-z.\s]*?)\s*(\d+)(?:\s*[:.,-]|\s|$)/);
+  if (refMatch) {
+    const refBook = normalizeBookName(refMatch[1]);
+    const refNum = Number(refMatch[2]);
+    if (refBook === targetBook) {
+      if (SINGLE_CHAPTER_BOOKS.has(targetBook)) return true;
+      return refNum === targetNum;
+    }
+    return false;
+  }
+
+  if (SINGLE_CHAPTER_BOOKS.has(targetBook)) {
+    const bookOnly = normalizeBookName(rawRef);
+    return bookOnly === targetBook;
+  }
+
+  return false;
+}

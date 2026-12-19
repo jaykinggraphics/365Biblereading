@@ -143,7 +143,7 @@ function ensureModalElement() {
         <button type="button" class="fellowship-modal-close" data-fellowship-close aria-label="Close Reading Fellowship">&times;</button>
       </div>
       <div class="fellowship-modal-controls">
-        <input type="search" id="fellowshipSearchInput" class="fellowship-search" placeholder="Search by username..." autocomplete="off">
+        <input type="search" id="fellowshipSearchInput" class="fellowship-search" placeholder="Search by username..." autocapitalize="none" autocorrect="on" spellcheck="true">
         <div class="fellowship-sort-tabs" role="tablist" aria-label="Sort readers">
           <button type="button" class="fellowship-sort-tab is-active" data-fellowship-sort="days" role="tab" aria-selected="true">Most days</button>
           <button type="button" class="fellowship-sort-tab" data-fellowship-sort="streak" role="tab" aria-selected="false">Longest streak</button>

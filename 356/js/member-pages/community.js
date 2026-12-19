@@ -22,14 +22,22 @@ import {
 } from '../helpers.js';
 
 import {
+  MONTHS,
+  PLAN_YEAR,
   getLagosDate,
-  isTestAccess
+  getLagosDayBounds,
+  getPlanDayNumber,
+  getPlanDateFromDayNumber,
+  isTestAccess,
+  matchesChapterReference,
+  todayPlanReference
 } from '../bible/reading-plan.js';
 
 
 let currentUser = null;
 let communityModalItems = [];
 let communityModalIndex = 0;
+let activeArchiveFilter = null;
 
 const COMMUNITY_HEART_ICON = '<svg class="community-action-icon community-action-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>';
 const COMMUNITY_COPY_ICON = '<svg class="community-action-icon community-action-copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
@@ -527,6 +535,112 @@ function ensureCommunityStyles() {
       color: #fff8f2;
     }
 
+    .community-archive-bar {
+      margin: 16px 0 0;
+    }
+
+    .community-archive-bar[hidden],
+    .community-archive-active[hidden] {
+      display: none !important;
+    }
+
+    .community-archive-trigger {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 12px 16px;
+      border: 1px dashed var(--blue);
+      border-radius: 13px;
+      background: var(--blue-pale);
+      color: var(--blue-dark);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .16s ease, border-color .16s ease, transform .16s ease;
+    }
+
+    .community-archive-trigger:hover {
+      border-style: solid;
+      background: color-mix(in srgb, var(--blue-pale) 80%, var(--blue) 12%);
+    }
+
+    .community-archive-trigger svg,
+    .community-archive-active-copy svg {
+      width: 17px;
+      height: 17px;
+      flex: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .community-archive-active {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0 0 16px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--blue-pale);
+      color: var(--blue-dark);
+    }
+
+    .community-archive-active-copy {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.4;
+      min-width: 0;
+    }
+
+    .community-archive-active-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .community-archive-active-actions .secondary-btn,
+    .community-archive-active-actions .primary-btn {
+      padding: 8px 13px;
+      font-size: 12px;
+      min-height: 36px;
+    }
+
+    .community-dialog-form select {
+      width: 100%;
+      min-width: 0;
+      padding: 12px 13px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: var(--bg);
+      color: var(--ink);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .community-dialog-form select:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 18%, transparent);
+    }
+
+    .community-archive-hint {
+      margin: 2px 0 0;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
     @media(max-width:520px) {
       .community-modal {
         padding: 8px;
@@ -553,14 +667,16 @@ function ensureCommunityStyles() {
   document.head.appendChild(style);
 }
 
-function renderCommunityPosts(list, posts, authorsList, likesList, viewerId) {
+function renderCommunityPosts(list, posts, authorsList, likesList, viewerId, emptyMessage = '') {
   if (!list) return;
 
   if (!posts?.length) {
+    const fallback = activeArchiveFilter
+      ? `No public reflections were shared for ${formatArchiveLabel(activeArchiveFilter)}.`
+      : `No public reflections have been shared for ${todayPlanReference()} today yet. Be the first to share what stood out in your reading.`;
     list.innerHTML = `
       <div class="empty-inline">
-        No public reflections have been shared yet.
-        Be the first to share what stood out in your reading.
+        ${escapeHTML(emptyMessage || fallback)}
       </div>
     `;
     return;
@@ -668,7 +784,216 @@ function renderCommunityPosts(list, posts, authorsList, likesList, viewerId) {
 
 
 /* =========================================================
-   LOAD PUBLIC REFLECTIONS
+   DAILY HEADER & ARCHIVE HELPERS
+   ========================================================= */
+
+function formatShortDate(monthIndex, day) {
+  const shortMonth = (MONTHS[monthIndex] || '').slice(0, 3);
+  return `${shortMonth} ${day}`;
+}
+
+function formatArchiveLabel(filter) {
+  if (!filter) return '';
+  const monthName = MONTHS[filter.monthIndex] || 'January';
+  return `${monthName} ${filter.day}, ${PLAN_YEAR} · ${filter.chapter}`;
+}
+
+function syncCommunityHeader() {
+  const titleEl = getElement('communityListTitle');
+  const badgeEl = getElement('communityDayBadge');
+  const archiveBar = getElement('communityArchiveBar');
+  const activeBar = getElement('communityArchiveActive');
+  const summaryEl = getElement('communityArchiveSummary');
+
+  const lagosToday = getLagosDate();
+  const todayChapter = todayPlanReference();
+
+  if (activeArchiveFilter) {
+    if (titleEl) titleEl.textContent = 'Previous reflections';
+    if (badgeEl) {
+      badgeEl.textContent = `${formatShortDate(activeArchiveFilter.monthIndex, activeArchiveFilter.day)} · ${activeArchiveFilter.chapter}`;
+    }
+    if (archiveBar) archiveBar.hidden = true;
+    if (activeBar) activeBar.hidden = false;
+    if (summaryEl) {
+      summaryEl.textContent = `Showing: ${formatArchiveLabel(activeArchiveFilter)}`;
+    }
+    return;
+  }
+
+  if (titleEl) titleEl.textContent = 'Today\'s reflections';
+  if (badgeEl) {
+    badgeEl.textContent = `${formatShortDate(lagosToday.month - 1, lagosToday.day)} · ${todayChapter}`;
+  }
+  if (archiveBar) archiveBar.hidden = false;
+  if (activeBar) activeBar.hidden = true;
+}
+
+function prefillTodayReference() {
+  const refInput = getElement('communityReference');
+  if (!refInput) return;
+  if (!refInput.value.trim()) {
+    refInput.value = todayPlanReference();
+  }
+}
+
+function getDefaultArchiveSelection() {
+  if (activeArchiveFilter) {
+    return {
+      monthIndex: activeArchiveFilter.monthIndex,
+      day: activeArchiveFilter.day
+    };
+  }
+
+  const lagosToday = getLagosDate();
+  if (lagosToday.year === PLAN_YEAR) {
+    const todayDayNum = getPlanDayNumber(lagosToday.year, lagosToday.month, lagosToday.day);
+    const targetDayNum = todayDayNum > 1 ? todayDayNum - 1 : 1;
+    const planDate = getPlanDateFromDayNumber(targetDayNum);
+    return {
+      monthIndex: planDate.monthIndex,
+      day: planDate.day
+    };
+  }
+
+  return { monthIndex: 0, day: 1 };
+}
+
+function getMaxAllowedArchiveDayNumber() {
+  if (isTestAccess(currentUser?.email)) return 365;
+  const lagosToday = getLagosDate();
+  if (lagosToday.year > PLAN_YEAR) return 365;
+  if (lagosToday.year < PLAN_YEAR) return 1;
+  return Math.max(1, Math.min(365, getPlanDayNumber(lagosToday.year, lagosToday.month, lagosToday.day)));
+}
+
+function openPreviousReflectionsPopup() {
+  ensureCommunityStyles();
+  let dialog = getElement('communityArchiveDialog');
+  if (dialog) dialog.remove();
+
+  const maxDayNumber = getMaxAllowedArchiveDayNumber();
+  const isTester = isTestAccess(currentUser?.email);
+  const initial = getDefaultArchiveSelection();
+
+  dialog = document.createElement('div');
+  dialog.id = 'communityArchiveDialog';
+  dialog.className = 'community-dialog show';
+  dialog.innerHTML = `
+    <section class="community-dialog-card" role="dialog" aria-modal="true" aria-labelledby="communityArchiveTitle">
+      <button class="community-modal-close" type="button" data-dialog-close aria-label="Close">×</button>
+      <h3 id="communityArchiveTitle">Previous reflections</h3>
+      <p class="community-dialog-copy">Select a month and day. The Bible chapter for that day is chosen automatically.</p>
+      <form class="community-dialog-form" id="communityArchiveForm">
+        <label class="community-dialog-label">
+          <span>Month</span>
+          <select id="archiveMonthSelect" aria-label="Select month"></select>
+        </label>
+        <label class="community-dialog-label">
+          <span>Day</span>
+          <select id="archiveDaySelect" aria-label="Select day"></select>
+        </label>
+        <p class="community-archive-hint" id="archiveSelectionHint"></p>
+        <div class="community-dialog-actions">
+          <button class="secondary-btn" type="button" data-dialog-close>Cancel</button>
+          <button class="primary-btn" type="submit" id="archiveApplyBtn">View reflections</button>
+        </div>
+      </form>
+    </section>
+  `;
+  document.body.appendChild(dialog);
+
+  const monthSelect = dialog.querySelector('#archiveMonthSelect');
+  const daySelect = dialog.querySelector('#archiveDaySelect');
+  const hintEl = dialog.querySelector('#archiveSelectionHint');
+  const form = dialog.querySelector('#communityArchiveForm');
+
+  const closeDialog = () => {
+    dialog.classList.remove('show');
+    dialog.remove();
+  };
+
+  dialog.addEventListener('community-dialog-cancel', closeDialog);
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog || event.target.closest('[data-dialog-close]')) {
+      closeDialog();
+    }
+  });
+
+  // Populate months
+  monthSelect.innerHTML = MONTHS.map((name, index) => {
+    const firstDayNum = getPlanDayNumber(PLAN_YEAR, index + 1, 1);
+    const disabled = firstDayNum > maxDayNumber;
+    return `<option value="${index}" ${disabled ? 'disabled' : ''}>${escapeHTML(name)} ${PLAN_YEAR}</option>`;
+  }).join('');
+
+  function populateDays(monthIndex, desiredDay = 1) {
+    const daysInMonth = new Date(PLAN_YEAR, monthIndex + 1, 0).getDate();
+    let firstValidDay = 1;
+    let clampedDay = desiredDay;
+    const rows = [];
+    for (let d = 1; d <= daysInMonth; d += 1) {
+      const dayNum = getPlanDayNumber(PLAN_YEAR, monthIndex + 1, d);
+      const disabled = dayNum > maxDayNumber;
+      if (!disabled && d < firstValidDay) firstValidDay = d;
+      rows.push(`<option value="${d}" ${disabled ? 'disabled' : ''}>Day ${d}</option>`);
+    }
+    daySelect.innerHTML = rows.join('');
+
+    const desiredDayNum = getPlanDayNumber(PLAN_YEAR, monthIndex + 1, Math.min(daysInMonth, Math.max(1, desiredDay)));
+    if (desiredDayNum > maxDayNumber) {
+      const maxDate = getPlanDateFromDayNumber(maxDayNumber);
+      clampedDay = maxDate.monthIndex === monthIndex ? maxDate.day : firstValidDay;
+    } else {
+      clampedDay = Math.min(daysInMonth, Math.max(1, desiredDay));
+    }
+    daySelect.value = String(clampedDay);
+  }
+
+  function syncFromMonthDay(monthIndex, day) {
+    const clampedMonth = Math.max(0, Math.min(11, Number(monthIndex) || 0));
+    monthSelect.value = String(clampedMonth);
+    populateDays(clampedMonth, Number(day) || 1);
+    const chosenDay = Number(daySelect.value) || 1;
+    const dayNum = getPlanDayNumber(PLAN_YEAR, clampedMonth + 1, chosenDay);
+    const planDate = getPlanDateFromDayNumber(dayNum);
+    if (hintEl) {
+      hintEl.innerHTML = isTester && getLagosDate().year < PLAN_YEAR
+        ? `Bible chapter: <b>${escapeHTML(planDate.chapter)}</b> (${escapeHTML(MONTHS[planDate.monthIndex])} ${planDate.day}, ${PLAN_YEAR} · test access enabled)`
+        : `Bible chapter: <b>${escapeHTML(planDate.chapter)}</b> (${escapeHTML(MONTHS[planDate.monthIndex])} ${planDate.day}, ${PLAN_YEAR})`;
+    }
+  }
+
+  syncFromMonthDay(initial.monthIndex, initial.day);
+
+  monthSelect.addEventListener('change', () => {
+    syncFromMonthDay(Number(monthSelect.value), Number(daySelect.value) || 1);
+  });
+
+  daySelect.addEventListener('change', () => {
+    syncFromMonthDay(Number(monthSelect.value), Number(daySelect.value) || 1);
+  });
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const chosenMonth = Math.max(0, Math.min(11, Number(monthSelect.value) || 0));
+    const chosenDay = Number(daySelect.value) || 1;
+    const dayNum = getPlanDayNumber(PLAN_YEAR, chosenMonth + 1, chosenDay);
+    const planDate = getPlanDateFromDayNumber(dayNum);
+    activeArchiveFilter = {
+      monthIndex: planDate.monthIndex,
+      day: planDate.day,
+      dateISO: planDate.dateISO,
+      chapter: planDate.chapter
+    };
+    closeDialog();
+    await loadCommunity({ showCached: false });
+  });
+}
+
+
+/* =========================================================
+   LOAD PUBLIC REFLECTIONS (TODAY OR SELECTED ARCHIVE DAY)
    ========================================================= */
 
 export async function loadCommunity({ showCached = false } = {}) {
@@ -677,8 +1002,15 @@ export async function loadCommunity({ showCached = false } = {}) {
   if (!list) return;
 
   ensureCommunityStyles();
+  syncCommunityHeader();
 
-  const cached = showCached ? readPageCache('community', 'feed')?.data : null;
+  const lagosToday = getLagosDate();
+  const todayBounds = getLagosDayBounds(lagosToday);
+  const cacheKey = activeArchiveFilter ? `archive-${activeArchiveFilter.dateISO}` : `day-${todayBounds.dateISO}`;
+
+  const cached = !activeArchiveFilter && showCached
+    ? readPageCache('community', cacheKey)?.data
+    : null;
   if (cached?.posts) {
     renderCommunityPosts(
       list,
@@ -688,26 +1020,69 @@ export async function loadCommunity({ showCached = false } = {}) {
       currentUser?.id || null
     );
   } else {
-    list.textContent = 'Loading community reflections...';
+    list.textContent = activeArchiveFilter
+      ? 'Loading previous reflections...'
+      : 'Loading today\'s reflections...';
   }
 
   try {
     const sb = await getSupabase();
+    let posts = [];
 
-    const {
-      data: posts,
-      error
-    } = await sb
-      .from('reflections')
-      .select('id,user_id,content,chapter_reference,created_at')
-      .eq('is_public', true)
-      .order('created_at', { ascending: false })
-      .limit(50);
+    if (activeArchiveFilter) {
+      const archiveBounds = getLagosDayBounds(activeArchiveFilter.dateISO);
+      const [dateResult, chapterCandidatesResult] = await Promise.all([
+        sb
+          .from('reflections')
+          .select('id,user_id,content,chapter_reference,created_at')
+          .eq('is_public', true)
+          .gte('created_at', archiveBounds.startISO)
+          .lt('created_at', archiveBounds.endISO)
+          .order('created_at', { ascending: false })
+          .limit(100),
+        sb
+          .from('reflections')
+          .select('id,user_id,content,chapter_reference,created_at')
+          .eq('is_public', true)
+          .order('created_at', { ascending: false })
+          .limit(400)
+      ]);
 
-    if (error) throw error;
+      if (dateResult.error) throw dateResult.error;
+      if (chapterCandidatesResult.error) throw chapterCandidatesResult.error;
 
-    if (!posts?.length) {
-      writePageCache('community', 'feed', { posts: [], authors: [], likes: [] });
+      const merged = new Map();
+      (dateResult.data || []).forEach(post => merged.set(post.id, post));
+      (chapterCandidatesResult.data || []).forEach(post => {
+        if (matchesChapterReference(post.chapter_reference, activeArchiveFilter.chapter)) {
+          merged.set(post.id, post);
+        }
+      });
+
+      posts = [...merged.values()].sort(
+        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      );
+    } else {
+      const {
+        data: todayPosts,
+        error
+      } = await sb
+        .from('reflections')
+        .select('id,user_id,content,chapter_reference,created_at')
+        .eq('is_public', true)
+        .gte('created_at', todayBounds.startISO)
+        .lt('created_at', todayBounds.endISO)
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      if (error) throw error;
+      posts = todayPosts || [];
+    }
+
+    if (!posts.length) {
+      if (!activeArchiveFilter) {
+        writePageCache('community', cacheKey, { posts: [], authors: [], likes: [] });
+      }
       renderCommunityPosts(list, [], [], [], currentUser?.id || null);
       return;
     }
@@ -741,11 +1116,13 @@ export async function loadCommunity({ showCached = false } = {}) {
 
     currentUser = sessionResult.data?.session?.user || currentUser || null;
 
-    writePageCache('community', 'feed', {
-      posts,
-      authors: authorsResult.data || [],
-      likes: likesResult.data || []
-    });
+    if (!activeArchiveFilter) {
+      writePageCache('community', cacheKey, {
+        posts,
+        authors: authorsResult.data || [],
+        likes: likesResult.data || []
+      });
+    }
 
     renderCommunityPosts(
       list,
@@ -800,7 +1177,10 @@ export async function publishReflection() {
     if (error) throw error;
 
     getElement('communityContent').value = '';
+    const refInput = getElement('communityReference');
+    if (refInput) refInput.value = todayPlanReference();
 
+    activeArchiveFilter = null;
     toast('Your reflection has been shared.');
 
     await loadCommunity({ showCached: false });
@@ -1523,11 +1903,11 @@ function openEditReflectionPopup({ reference, content, onSave }) {
       <form class="community-dialog-form" id="communityEditForm">
         <label class="community-dialog-label">
           <span>Bible reference</span>
-          <input id="communityEditReference" type="text" required placeholder="e.g. John 10:1–20" value="${escapeAttribute(reference || '')}">
+          <input id="communityEditReference" type="text" autocapitalize="sentences" autocorrect="on" spellcheck="true" required placeholder="e.g. John 10:1–20" value="${escapeAttribute(reference || '')}">
         </label>
         <label class="community-dialog-label">
           <span>Reflection</span>
-          <textarea id="communityEditContent" rows="5" required placeholder="Write your reflection...">${escapeHTML(content || '')}</textarea>
+          <textarea id="communityEditContent" rows="5" autocapitalize="sentences" autocorrect="on" spellcheck="true" required placeholder="Write your reflection...">${escapeHTML(content || '')}</textarea>
         </label>
         <p class="community-dialog-error" id="communityEditError" hidden></p>
         <div class="community-dialog-actions">
@@ -1718,11 +2098,35 @@ export function initCommunity({ load = true } = {}) {
     publishButton.addEventListener('click', publishReflection);
   }
 
+  const openArchiveBtn = getElement('openPreviousReflectionsBtn');
+  if (openArchiveBtn && !openArchiveBtn.dataset.communityBound) {
+    openArchiveBtn.dataset.communityBound = 'true';
+    openArchiveBtn.addEventListener('click', openPreviousReflectionsPopup);
+  }
+
+  const changeArchiveBtn = getElement('changePreviousReflectionsBtn');
+  if (changeArchiveBtn && !changeArchiveBtn.dataset.communityBound) {
+    changeArchiveBtn.dataset.communityBound = 'true';
+    changeArchiveBtn.addEventListener('click', openPreviousReflectionsPopup);
+  }
+
+  const backToTodayBtn = getElement('backToTodayReflectionsBtn');
+  if (backToTodayBtn && !backToTodayBtn.dataset.communityBound) {
+    backToTodayBtn.dataset.communityBound = 'true';
+    backToTodayBtn.addEventListener('click', async () => {
+      activeArchiveFilter = null;
+      await loadCommunity({ showCached: false });
+    });
+  }
+
   const modal = getElement('communityReflectionModal');
 
   if (modal) {
     bindCommunityModalEvents(modal);
   }
+
+  prefillTodayReference();
+  syncCommunityHeader();
 
   if (list && load) loadCommunity();
 }
@@ -1856,6 +2260,10 @@ function isCommunityUnlockedForUser(user) {
 function showCommunityPrelaunchState() {
   const compose = document.querySelector('.community-compose');
   if (compose) compose.hidden = true;
+  const archiveBar = getElement('communityArchiveBar');
+  if (archiveBar) archiveBar.hidden = true;
+  const activeBar = getElement('communityArchiveActive');
+  if (activeBar) activeBar.hidden = true;
   const list = getElement('communityList');
   if (list) {
     list.innerHTML = `

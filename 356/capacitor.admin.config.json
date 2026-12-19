@@ -1,0 +1,18 @@
+{
+  "appId": "com.dailyword365.admin",
+  "appName": "Daily Word Admin",
+  "webDir": "android-admin-web",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https",
+    "url": "https://365biblereading.pages.dev/admin/index.html",
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "path": "android-admin",
+    "backgroundColor": "#F3ECE7",
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
+  }
+}

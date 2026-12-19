@@ -13,11 +13,12 @@ import { fetchChapterData } from './daily-study.js';
 import {
   todayPlanReference,
   getLagosDate as getPlanLagosDate,
+  getLagosDayBounds,
   isTestAccess,
   PLAN_YEAR
 } from '../bible/reading-plan.js';
 import { BIBLE_TRANSLATIONS } from '../bible/translations.js';
-import { initReadingFellowship } from './reading-fellowship.js?v=20261218-fellowship-2';
+import { initReadingFellowship } from './reading-fellowship.js?v=20261219-kbd-1';
 
 const TIME_ZONE = 'Africa/Lagos';
 const PLAN_START = `${PLAN_YEAR}-01-01`;
@@ -450,9 +451,10 @@ function renderDashboardReflections(list, posts, authorsList, likesList, user) {
   if (!list) return;
 
   if (!posts?.length) {
+    const chapter = todayPlanReference();
     list.innerHTML = `
       <div class="empty-inline">
-        No public reflections have been shared yet.
+        No public reflections have been shared for ${escapeHTML(chapter)} today yet.
         <a href="community.html">Be the first to share yours.</a>
       </div>
     `;
@@ -519,10 +521,13 @@ async function loadCommunityReflections(sb, user, hadCachedReflections = false) 
   if (!list) return null;
 
   try {
+    const { startISO, endISO } = getLagosDayBounds(getPlanLagosDate());
     const { data: posts, error } = await sb
       .from('reflections')
       .select('id,user_id,content,chapter_reference,created_at')
       .eq('is_public', true)
+      .gte('created_at', startISO)
+      .lt('created_at', endISO)
       .order('created_at', { ascending: false })
       .limit(4);
     if (error) throw error;

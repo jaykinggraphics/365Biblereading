@@ -1,0 +1,82 @@
+name: Build Daily Word Admin Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - admin-android-app
+    paths:
+      - "admin/**"
+      - "android-admin/**"
+      - "capacitor.admin.config.json"
+      - "scripts/prepare-admin-android.mjs"
+      - "356/admin/**"
+      - "356/android-admin/**"
+      - "356/capacitor.admin.config.json"
+      - "356/scripts/prepare-admin-android.mjs"
+      - ".github/workflows/android-admin-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-admin-android:
+    name: Build Admin Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Detect project root directory
+        id: paths
+        run: |
+          if [ -d "356/android-admin" ]; then
+            echo "workdir=356" >> "$GITHUB_OUTPUT"
+          else
+            echo "workdir=." >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Install Capacitor Android tooling
+        working-directory: ${{ steps.paths.outputs.workdir }}
+        run: |
+          npm install --no-save --no-audit --no-fund --legacy-peer-deps @capacitor/core@^7.4.0 @capacitor/cli@^7.4.0 @capacitor/android@^7.4.0
+
+      - name: Prepare Admin Android web bundle
+        working-directory: ${{ steps.paths.outputs.workdir }}
+        run: |
+          node scripts/prepare-admin-android.mjs
+          cp capacitor.admin.config.json capacitor.config.json
+
+      - name: Synchronize Capacitor Admin Android project
+        working-directory: ${{ steps.paths.outputs.workdir }}
+        run: npx cap sync android
+
+      - name: Build Daily Word Admin Debug APK
+        working-directory: ${{ steps.paths.outputs.workdir }}/android-admin
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Upload Daily Word Admin APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-word-admin-debug-apk
+          path: ${{ steps.paths.outputs.workdir }}/android-admin/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

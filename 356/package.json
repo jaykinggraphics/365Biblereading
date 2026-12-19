@@ -4,20 +4,15 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "tsx server.ts",
-    "start": "node dist/server.js",
-    "build": "esbuild server.ts --bundle --platform=node --format=esm --outfile=dist/server.js --packages=external",
-    "preview": "node dist/server.js",
-    "clean": "rm -rf dist server.js android-web",
-    "lint": "tsc --noEmit",
-    "android:prepare": "node scripts/prepare-android-web.mjs",
-    "android:sync": "npm run android:prepare && npx cap sync android",
-    "android:open": "npx cap open android"
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js && node --check js/verse-background.js",
+    "preview": "node server.js",
+    "clean": "rm -rf dist",
+    "android:admin:prepare": "node scripts/prepare-admin-android.mjs",
+    "lint": "node --check server.js && node --check sw.js && node --check admin/admin-sw.js && node --check scripts/prepare-admin-android.mjs && node --check js/verse-background.js && node --check js/features/daily-verse-poster.js && node --check admin/js/utils.js && node --check admin/js/admin-android.js && node --check admin/js/app.js && node --check admin/js/admin-pwa.js && node --check admin/js/components/layout.js && node --check admin/js/components/modals.js && node --check admin/js/pages/login.js && node --check admin/js/pages/engagement.js && node --check admin/js/pages/adminSettings.js && node --check admin/js/pages/activity.js && node --check admin/js/pages/homepageImage.js && node --check admin/js/pages/dashboardImage.js && node --check admin/js/pages/guideImages.js && node --check admin/js/pages/notifications.js && node --check admin/js/pages/studyEditor.js && node --check admin/js/pages/quizBuilder.js && node --check admin/js/pages/community.js && node --check admin/js/pages/attendance.js && node --check admin/js/pages/comments.js && node --check admin/js/pages/members.js && node --check admin/js/pages/preparedQuizzes.js && node --check admin/js/pages/preparedStudies.js && node --check admin/js/pages/quizPerformance.js"
   },
   "dependencies": {
-    "@capacitor/android": "^7.4.0",
-    "@capacitor/cli": "^7.4.0",
-    "@capacitor/core": "^7.4.0",
     "@google/genai": "^2.4.0",
     "@supabase/supabase-js": "^2.120.0",
     "@tailwindcss/vite": "^4.3.3",

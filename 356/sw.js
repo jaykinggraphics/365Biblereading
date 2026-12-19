@@ -4,7 +4,7 @@
    pages only. Strictly excludes /admin/* and live APIs.
    ========================================================= */
 
-const CACHE_VERSION = 'daily-word-pwa-v15';
+const CACHE_VERSION = 'daily-word-pwa-v20';
 const CORE_SHELL_URLS = [
   '/',
   '/offline.html',
@@ -12,10 +12,14 @@ const CORE_SHELL_URLS = [
   '/guide',
   '/manifest.webmanifest',
   '/css/index.css',
+  '/css/dashboard.css',
+  '/css/daily-verse-poster.css',
+  '/css/christmas.css',
   '/css/push-notifications.css',
   '/css/reading-fellowship.css',
   '/js/route-persist.js',
   '/js/pwa.js',
+  '/js/features/visitor-tracker.js',
   '/js/features/push-notifications.js',
   '/js/features/reading-fellowship.js',
   '/pwa-192x192.png',
@@ -115,14 +119,33 @@ self.addEventListener('fetch', (event) => {
           return networkResponse;
         } catch (_) {
           const cache = await caches.open(CACHE_VERSION);
-          const candidates = [
-            await cache.match(request),
-            await cache.match(url.pathname),
-            await cache.match('/index.html'),
-            await cache.match('/')
-          ];
-          const validCached = candidates.find((res) => res && !res.redirected);
-          if (validCached) return validCached;
+          const isRootPath = url.pathname === '/' || url.pathname === '/index.html';
+          const isMemberOrAuthPage =
+            url.pathname.startsWith('/pages/') || url.pathname.startsWith('/auth/');
+
+          const exactMatch =
+            (await cache.match(request)) ||
+            (await cache.match(url.pathname, { ignoreSearch: true }));
+
+          if (exactMatch && !exactMatch.redirected) {
+            if (url.pathname.startsWith('/pages/')) {
+              const hasDashboardCss = await cache.match('/css/dashboard.css', { ignoreSearch: true });
+              if (hasDashboardCss) return exactMatch;
+            } else {
+              return exactMatch;
+            }
+          }
+
+          if (isRootPath && !isMemberOrAuthPage) {
+            const rootCached =
+              (await cache.match('/index.html')) ||
+              (await cache.match('/'));
+            if (rootCached && !rootCached.redirected) return rootCached;
+          }
+
+          const offlinePage = await cache.match('/offline.html', { ignoreSearch: true });
+          if (offlinePage && !offlinePage.redirected) return offlinePage;
+
           return new Response('You appear to be offline. Please reconnect and refresh.', {
             status: 503,
             headers: { 'Content-Type': 'text/plain; charset=utf-8' }
@@ -155,7 +178,9 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       (async () => {
         const cache = await caches.open(CACHE_VERSION);
-        const cached = (await cache.match(request)) || (await cache.match(url.pathname));
+        const cached =
+          (await cache.match(request)) ||
+          (await cache.match(url.pathname, { ignoreSearch: true }));
         const networkPromise = fetch(request).then((networkResponse) => {
           if (isCacheableResponse(networkResponse)) {
             cache.put(request, networkResponse.clone()).catch(() => {});

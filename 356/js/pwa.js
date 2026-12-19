@@ -362,25 +362,11 @@
   }
 
   function syncOfflineBanner() {
-    if (!document.body) return;
-    var online = navigator.onLine !== false;
-    if (!online) {
-      injectStyles();
-      if (!offlineBannerEl) {
-        offlineBannerEl = document.createElement('div');
-        offlineBannerEl.id = 'dwOfflineBanner';
-        offlineBannerEl.className = 'dw-pwa-offline-banner';
-        offlineBannerEl.setAttribute('role', 'status');
-        offlineBannerEl.setAttribute('aria-live', 'polite');
-        offlineBannerEl.innerHTML =
-          '<span class="dw-pwa-offline-dot" aria-hidden="true"></span>' +
-          '<span>You are offline — Saved pages and Bible remain available</span>';
-        document.body.appendChild(offlineBannerEl);
-      }
-    } else if (offlineBannerEl && offlineBannerEl.parentNode) {
-      offlineBannerEl.parentNode.removeChild(offlineBannerEl);
-      offlineBannerEl = null;
+    var existing = offlineBannerEl || document.getElementById('dwOfflineBanner');
+    if (existing && existing.parentNode) {
+      existing.parentNode.removeChild(existing);
     }
+    offlineBannerEl = null;
   }
 
   function registerServiceWorker() {

@@ -1604,12 +1604,18 @@ async function loadCommunity() {
 
     try {
         const sb = await getSupabase();
+        const startMs = Date.UTC(lagosToday.year, lagosToday.month - 1, lagosToday.day, 0, 0, 0) - 3600000;
+        const startISO = new Date(startMs).toISOString();
+        const endISO = new Date(startMs + 86400000).toISOString();
+        const todayChapter = todayPlanReference() || 'today\'s reading';
 
-        // Keep Homepage and Dashboard synced on the latest 4 public reflections.
+        // Keep Homepage and Dashboard synced on today's latest 4 public reflections (Africa/Lagos).
         const { data: posts, error } = await sb
             .from('reflections')
             .select('id,user_id,content,chapter_reference,created_at')
             .eq('is_public', true)
+            .gte('created_at', startISO)
+            .lt('created_at', endISO)
             .order('created_at', { ascending: false })
             .limit(4);
 
@@ -1618,7 +1624,7 @@ async function loadCommunity() {
         if (!posts?.length) {
             list.innerHTML = `
                 <div class="empty-inline">
-                    No reflections have been shared today yet.
+                    No reflections have been shared for ${escapeHTML(todayChapter)} today yet.
                     Be the first to share what stood out in today's reading.
                 </div>
             `;

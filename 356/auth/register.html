@@ -383,7 +383,7 @@
   <button type="button" class="phone-country-backdrop" data-close-phone-modal aria-label="Close country selector"></button>
   <section class="phone-country-dialog" role="dialog" aria-modal="true" aria-labelledby="phoneCountryTitle">
     <header class="phone-country-header"><div><h2 id="phoneCountryTitle">Select your country</h2><p>Search by country name or dialling code.</p></div><button type="button" class="phone-country-close" id="closePhoneCountryModal" aria-label="Close country selector"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
-    <div class="phone-country-search-wrap"><input type="search" id="phoneCountrySearch" class="phone-country-search" placeholder="Search country or code..." autocomplete="off"></div>
+    <div class="phone-country-search-wrap"><input type="search" id="phoneCountrySearch" class="phone-country-search" placeholder="Search country or code..." autocapitalize="none" autocorrect="on" spellcheck="true"></div>
     <div class="phone-country-list" id="phoneCountryList" role="listbox" aria-label="Countries"></div>
   </section>
 </div>
@@ -405,5 +405,6 @@
 
 <script defer src="../js/christmas.js?v=20261215-xmas-4"></script>
 <script defer src="/js/bible/floating-widget.js?v=20261215-floating-3"></script>
+<script defer src="/js/features/visitor-tracker.js?v=20261219-vis-1"></script>
 </body>
 </html>
