@@ -5,7 +5,7 @@
    NEVER caches Supabase/API responses or administrator data.
    ========================================================= */
 
-const CACHE_NAME = 'daily-word-admin-pwa-v9';
+const CACHE_NAME = 'daily-word-admin-pwa-v10';
 const ADMIN_SHELL = [
   '/admin/index.html',
   '/admin/offline.html',
@@ -33,6 +33,7 @@ const ADMIN_SHELL = [
   '/admin/js/pages/comments.js',
   '/admin/js/pages/community.js',
   '/admin/js/pages/activity.js',
+  '/admin/js/pages/visitors.js',
   '/admin/js/pages/engagement.js',
   '/admin/js/pages/notifications.js',
   '/admin/js/pages/adminSettings.js',
@@ -118,10 +119,12 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       } catch (_) {
-        const cached = await caches.open(CACHE_NAME).then((cache) =>
-          cache.match('/admin/index.html')
-        );
-        return cached || new Response(
+        const cache = await caches.open(CACHE_NAME);
+        const offlinePage = await cache.match('/admin/offline.html', { ignoreSearch: true });
+        if (offlinePage && !offlinePage.redirected) return offlinePage;
+        const cachedIndex = await cache.match('/admin/index.html', { ignoreSearch: true });
+        if (cachedIndex && !cachedIndex.redirected) return cachedIndex;
+        return new Response(
           'You are offline. Reconnect to verify your administrator account and use the Admin workspace.',
           { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }
         );
@@ -141,7 +144,9 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       } catch (error) {
-        const cached = await cache.match(request);
+        const cached =
+          (await cache.match(request)) ||
+          (await cache.match(url.pathname, { ignoreSearch: true }));
         if (cached) return cached;
         throw error;
       }

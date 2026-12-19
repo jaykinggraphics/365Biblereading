@@ -9,6 +9,7 @@
   ];
 
   const INSIGHT_ITEMS = [
+    { id: 'visitors', label: 'Website Visitors', icon: 'globe' },
     { id: 'activity', label: 'Reading & attendance', icon: 'activity' },
   ];
 
@@ -26,6 +27,7 @@
     attendance: 'Attendance Management',
     comments: 'Daily Verse Comments',
     community: 'Community Reflections',
+    visitors: 'Website Visitors',
     activity: 'Reading & Attendance',
     engagement: 'Verse Engagement',
     notifications: 'Send Push Notification',
@@ -48,6 +50,7 @@
     { id: 'attendance', label: 'Attendance Management', keywords: 'mark delete streak attendance' },
     { id: 'comments', label: 'Daily Comments', keywords: 'discussion moderation' },
     { id: 'community', label: 'Community Reflections', keywords: 'public private posts' },
+    { id: 'visitors', label: 'Website Visitors', keywords: 'traffic visits analytics daily monthly yearly unique views' },
     { id: 'activity', label: 'Reading & Attendance', keywords: 'progress counts totals' },
     { id: 'engagement', label: 'Verse Engagement', keywords: 'likes shares comments' },
     { id: 'notifications', label: 'Send Push Notification', keywords: 'push alerts verse of the day regular push bell mobile' },

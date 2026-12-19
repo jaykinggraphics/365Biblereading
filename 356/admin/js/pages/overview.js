@@ -129,6 +129,57 @@
                     .join('')}
                 </div>
 
+                ${(() => {
+                  const vis = stats && stats.visitors;
+                  const needsSetup = Boolean(stats && stats.visitorsNeedsSetup);
+                  const lagosNow = DW.getLagosDate();
+                  const monthLabel = DW.MONTHS[lagosNow.month - 1] || 'Month';
+                  return `
+                    <section class="rounded-2xl border border-[#EAE0D8] bg-white p-3.5 dark:border-[#262932] dark:bg-[#16181D] sm:p-4">
+                      <div class="flex flex-wrap items-center justify-between gap-2 pb-3">
+                        <div class="flex items-center gap-2">
+                          <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FDF0E7] text-[#E86324] dark:bg-[#EA6A2C]/15 dark:text-[#FB923C]">
+                            ${DW.icon('globe', 'h-3.5 w-3.5')}
+                          </span>
+                          <div>
+                            <h3 class="font-display text-xs font-bold text-[#542407] dark:text-[#F4F5F7] sm:text-sm">Website visitors</h3>
+                            <p class="text-[10px] text-[#756358] dark:text-[#9CA3AF]">Unique visitors · day, month &amp; year</p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          data-nav-page="visitors"
+                          class="dw-nav-btn inline-flex h-8 items-center gap-1 rounded-xl border border-[#E7DCD4] bg-[#FAF6F3] px-3 text-[11px] font-semibold text-[#542407] transition-colors hover:bg-[#F3ECE7] dark:border-[#2F333E] dark:bg-[#1F2229] dark:text-[#F4F5F7] dark:hover:bg-[#282C36]"
+                        >
+                          <span>View details</span>
+                          ${DW.icon('arrow-up-right', 'h-3.5 w-3.5')}
+                        </button>
+                      </div>
+                      ${
+                        needsSetup
+                          ? `<p class="rounded-xl bg-[#FFF8F2] px-3 py-2 text-xs text-[#6B442E] dark:bg-[#1D1512] dark:text-[#C5B3A7]">Run <strong>supabase/site_visitors_setup.sql</strong> in Supabase SQL Editor to start counting visitors.</p>`
+                          : `<div class="grid grid-cols-3 gap-2 sm:gap-3">
+                              <div class="rounded-xl bg-[#FAF6F3] px-2.5 py-2 dark:bg-[#101115] sm:px-3.5 sm:py-2.5">
+                                <p class="text-[10px] font-medium text-[#756358] dark:text-[#9CA3AF] sm:text-[11px]">Today</p>
+                                <p class="mt-0.5 font-display text-base font-bold tabular-nums text-[#542407] dark:text-[#F4F5F7] sm:text-xl">${vis ? Number(vis.today_visitors || 0).toLocaleString() : '—'}</p>
+                                <p class="text-[10px] tabular-nums text-[#8B3A0E] dark:text-[#FB923C]">${vis ? `${Number(vis.today_views || 0).toLocaleString()} views` : 'Africa/Lagos'}</p>
+                              </div>
+                              <div class="rounded-xl bg-[#FAF6F3] px-2.5 py-2 dark:bg-[#101115] sm:px-3.5 sm:py-2.5">
+                                <p class="text-[10px] font-medium text-[#756358] dark:text-[#9CA3AF] sm:text-[11px]">${DW.escapeHtml(monthLabel)}</p>
+                                <p class="mt-0.5 font-display text-base font-bold tabular-nums text-[#542407] dark:text-[#F4F5F7] sm:text-xl">${vis ? Number(vis.month_visitors || 0).toLocaleString() : '—'}</p>
+                                <p class="text-[10px] tabular-nums text-[#8B3A0E] dark:text-[#FB923C]">${vis ? `${Number(vis.month_views || 0).toLocaleString()} views` : 'This month'}</p>
+                              </div>
+                              <div class="rounded-xl bg-[#FAF6F3] px-2.5 py-2 dark:bg-[#101115] sm:px-3.5 sm:py-2.5">
+                                <p class="text-[10px] font-medium text-[#756358] dark:text-[#9CA3AF] sm:text-[11px]">Year ${lagosNow.year}</p>
+                                <p class="mt-0.5 font-display text-base font-bold tabular-nums text-[#542407] dark:text-[#F4F5F7] sm:text-xl">${vis ? Number(vis.year_visitors || 0).toLocaleString() : '—'}</p>
+                                <p class="text-[10px] tabular-nums text-[#8B3A0E] dark:text-[#FB923C]">${vis ? `${Number(vis.year_views || 0).toLocaleString()} views` : 'This year'}</p>
+                              </div>
+                            </div>`
+                      }
+                    </section>
+                  `;
+                })()}
+
                 <section class="rounded-2xl border border-[#EAE0D8] bg-white p-4 dark:border-[#262932] dark:bg-[#16181D] dark:shadow-[0_1px_0_0_rgba(255,255,255,0.03)_inset] sm:p-6 lg:p-7">
                   <div class="max-w-2xl">
                     <p class="text-[11px] font-semibold tracking-wider text-[#8B3A0E] uppercase dark:text-[#FB923C] sm:text-xs">

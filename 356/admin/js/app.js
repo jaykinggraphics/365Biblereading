@@ -22,6 +22,7 @@
     'comments',
     'community',
     'activity',
+    'visitors',
     'engagement',
     'notifications',
     'broadcast-notifications',
@@ -298,6 +299,27 @@
           if (row.published) publishedCount += 1;
         });
 
+        let visitorSummary = null;
+        let visitorNeedsSetup = false;
+        try {
+          const lagos = DW.getLagosDate();
+          const visRes = await DW.sb.rpc('get_site_visitor_stats', {
+            p_year: lagos.year,
+            p_month: lagos.month,
+          });
+          if (visRes && visRes.error) {
+            const msg = String(visRes.error.message || '').toLowerCase();
+            const code = String(visRes.error.code || '').toUpperCase();
+            if (code === 'PGRST202' || code === '42883' || code === '42P01' || msg.includes('get_site_visitor_stats') || msg.includes('site_daily_visits')) {
+              visitorNeedsSetup = true;
+            }
+          } else if (visRes && visRes.data) {
+            visitorSummary = visRes.data;
+          }
+        } catch {
+          // Non-blocking: Overview still loads even if visitor tracking SQL isn't run yet.
+        }
+
         overviewStats = {
           members: results[0],
           likes: results[1],
@@ -306,6 +328,8 @@
           studiesTotal: studyRows.length,
           studiesPublished: publishedCount,
           monthlyPreparedCounts: monthlyCounts,
+          visitors: visitorSummary,
+          visitorsNeedsSetup: visitorNeedsSetup,
         };
       } catch (err) {
         showNotice(
@@ -900,6 +924,18 @@
         case 'activity':
           activePageInstance = DW.Pages.ActivityPage.mount(pageSlot, {
             onNotice: showNotice,
+          });
+          break;
+
+        case 'visitors':
+          activePageInstance = DW.Pages.VisitorsPage.mount(pageSlot, {
+            onNotice: showNotice,
+            onStatsLoaded: function (visStats) {
+              if (overviewStats && visStats) {
+                overviewStats.visitors = visStats;
+                overviewStats.visitorsNeedsSetup = false;
+              }
+            },
           });
           break;
 

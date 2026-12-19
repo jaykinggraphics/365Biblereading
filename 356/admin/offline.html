@@ -111,14 +111,14 @@
     <main class="card">
       <img
         class="offline-logo offline-logo-light"
-        src="assets/logo2.png"
-        onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='admin/assets/logo2.png';}"
+        src="/admin/assets/logo2.png"
+        onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='assets/logo2.png';}else if(this.dataset.fb==='1'){this.dataset.fb='2';this.src='admin/assets/logo2.png';}"
         alt="Daily Word"
       />
       <img
         class="offline-logo offline-logo-dark"
-        src="assets/logo1.png"
-        onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='admin/assets/logo1.png';}"
+        src="/admin/assets/logo1.png"
+        onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='assets/logo1.png';}else if(this.dataset.fb==='1'){this.dataset.fb='2';this.src='admin/assets/logo1.png';}"
         alt="Daily Word"
       />
       <h1>You are offline</h1>
