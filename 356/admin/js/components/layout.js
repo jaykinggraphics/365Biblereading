@@ -28,6 +28,7 @@
     comments: 'Daily Verse Comments',
     community: 'Community Reflections',
     visitors: 'Website Visitors',
+    'site-studio': 'Site Studio (Visual Editor & Builder)',
     activity: 'Reading & Attendance',
     engagement: 'Verse Engagement',
     notifications: 'Send Push Notification',
@@ -51,6 +52,7 @@
     { id: 'comments', label: 'Daily Comments', keywords: 'discussion moderation' },
     { id: 'community', label: 'Community Reflections', keywords: 'public private posts' },
     { id: 'visitors', label: 'Website Visitors', keywords: 'traffic visits analytics daily monthly yearly unique views' },
+    { id: 'site-studio', label: 'Site Studio', keywords: 'grapesjs visual editor theme colors fonts announcement custom pages drag drop builder' },
     { id: 'activity', label: 'Reading & Attendance', keywords: 'progress counts totals' },
     { id: 'engagement', label: 'Verse Engagement', keywords: 'likes shares comments' },
     { id: 'notifications', label: 'Send Push Notification', keywords: 'push alerts verse of the day regular push bell mobile' },
@@ -170,6 +172,7 @@
           <nav class="flex-1 space-y-3.5 overflow-y-auto px-2.5 py-1.5 lg:space-y-5 lg:px-3.5 lg:py-2" aria-label="Admin navigation">
             <div class="space-y-1">
               ${renderNavButton({ id: 'overview', label: 'Overview', icon: 'layout-dashboard' })}
+              ${renderNavButton({ id: 'site-studio', label: 'Site Studio', icon: 'layout-template' })}
             </div>
 
             <div class="space-y-1">

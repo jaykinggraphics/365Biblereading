@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#542407">
+  <title>Daily Word</title>
+  <meta name="description" content="Custom page published on Daily Word.">
+  <link rel="icon" href="/assets/Logo%20Extension.png">
+  <script>
+    (function () {
+      var t = 'light';
+      try {
+        t = localStorage.getItem('dw-theme') === 'dark' ? 'dark' : 'light';
+      } catch (_) {}
+      var r = document.documentElement;
+      r.dataset.theme = t;
+      r.style.colorScheme = t;
+    })();
+  </script>
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=ranade@100,300,400,500,700&display=swap">
+  <link rel="stylesheet" href="/css/index.css?v=20261217-apk-hdr-1">
+  <style>
+    html[data-theme="dark"] [data-theme-logo="light"],
+    html:not([data-theme="dark"]) [data-theme-logo="dark"] { display: none !important; }
+    .dw-custom-page-main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+      min-height: 62vh;
+    }
+    .dw-custom-page-state {
+      max-width: 520px;
+      margin: 48px auto;
+      text-align: center;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 36px 24px;
+      box-shadow: var(--shadow);
+    }
+    .dw-custom-page-state h1 {
+      margin: 0 0 10px;
+      font-size: 22px;
+      color: var(--ink);
+    }
+    .dw-custom-page-state p {
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+  </style>
+  <script src="/js/features/site-studio-runtime.js?v=20261219-studio-1"></script>
+</head>
+<body>
+  <header class="public-nav">
+    <a class="brand" href="/index.html">
+      <img data-theme-logo="light" src="/assets/logo2.png" alt="Daily Word">
+      <img data-theme-logo="dark" src="/assets/logo1.png" alt="Daily Word">
+    </a>
+    <div>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch colour theme">
+        <span class="sun" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg></span>
+        <span class="moon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"/></svg></span>
+      </button>
+      <a class="secondary-btn" href="/index.html">Home</a>
+    </div>
+  </header>
+
+  <main class="dw-custom-page-main" id="dwCustomPageRoot">
+    <div class="dw-custom-page-state">
+      <h1>Loading page…</h1>
+      <p>Please wait a moment.</p>
+    </div>
+  </main>
+
+  <footer class="public-footer">
+    <a class="brand" href="/index.html">
+      <img data-theme-logo="light" src="/assets/logo2.png" alt="Daily Word">
+      <img data-theme-logo="dark" src="/assets/logo1.png" alt="Daily Word">
+    </a>
+    <span>2027 Bible Study Journey</span>
+  </footer>
+
+  <script>
+    (function () {
+      var toggle = document.getElementById('themeToggle');
+      if (toggle) {
+        toggle.addEventListener('click', function () {
+          var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+          document.documentElement.dataset.theme = next;
+          document.documentElement.style.colorScheme = next;
+          try { localStorage.setItem('dw-theme', next); } catch (_) {}
+        });
+      }
+
+      var root = document.getElementById('dwCustomPageRoot');
+      var customStyle = document.createElement('style');
+      customStyle.id = 'dwCustomPageStyles';
+      document.head.appendChild(customStyle);
+
+      function renderPage(page) {
+        if (!page) {
+          root.innerHTML =
+            '<div class="dw-custom-page-state">' +
+            '<h1>Page not found</h1>' +
+            '<p>This page may not be published yet or the link may be incorrect.</p>' +
+            '<a class="primary-btn" href="/index.html">Back to homepage</a>' +
+            '</div>';
+          return;
+        }
+        var studio = window.DWSiteStudio || {};
+        var html = studio.sanitizeHtml ? studio.sanitizeHtml(page.html_content || '') : '';
+        var css = studio.sanitizeCss ? studio.sanitizeCss(page.css_content || '') : '';
+        if (page.title) {
+          document.title = page.title + ' — Daily Word';
+        }
+        var metaDesc = document.querySelector('meta[name="description"]');
+        if (metaDesc && page.description) {
+          metaDesc.setAttribute('content', page.description);
+        }
+        customStyle.textContent = css;
+        root.innerHTML = html || '<div class="dw-custom-page-state"><h1>' + (page.title || 'Page').replace(/[<>&]/g, '') + '</h1><p>This page does not have content yet.</p></div>';
+      }
+
+      var params = new URLSearchParams(window.location.search);
+      var slug = params.get('slug') || '';
+      if (!slug && window.location.pathname.indexOf('/p/') === 0) {
+        slug = window.location.pathname.slice(3).split('/')[0] || '';
+      }
+      var isPreview = params.get('dwPreview') === '1';
+
+      if (isPreview) {
+        window.addEventListener('message', function (event) {
+          if (event.origin !== window.location.origin) return;
+          if (event.data && event.data.type === 'DW_CUSTOM_PAGE_PREVIEW' && event.data.page) {
+            renderPage(event.data.page);
+          }
+        });
+      }
+
+      if (!slug) {
+        renderPage(null);
+        return;
+      }
+
+      var api = window.DWSiteStudio;
+      fetch(api.SUPABASE_URL + '/rest/v1/rpc/get_published_custom_page', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: api.SUPABASE_KEY,
+          Authorization: 'Bearer ' + api.SUPABASE_KEY
+        },
+        body: JSON.stringify({ p_slug: slug }),
+        credentials: 'omit'
+      })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(renderPage)
+        .catch(function () { renderPage(null); });
+    })();
+  </script>
+  <script defer src="/js/features/visitor-tracker.js?v=20261219-vis-1"></script>
+  <script defer src="/js/features/pull-to-refresh.js?v=20261219-ptr-2"></script>
+</body>
+</html>

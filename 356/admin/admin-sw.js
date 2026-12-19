@@ -5,7 +5,7 @@
    NEVER caches Supabase/API responses or administrator data.
    ========================================================= */
 
-const CACHE_NAME = 'daily-word-admin-pwa-v11';
+const CACHE_NAME = 'daily-word-admin-pwa-v13';
 const ADMIN_SHELL = [
   '/admin/index.html',
   '/admin/offline.html',
@@ -34,6 +34,7 @@ const ADMIN_SHELL = [
   '/admin/js/pages/community.js',
   '/admin/js/pages/activity.js',
   '/admin/js/pages/visitors.js',
+  '/admin/js/pages/siteStudio.js',
   '/admin/js/pages/engagement.js',
   '/admin/js/pages/notifications.js',
   '/admin/js/pages/adminSettings.js',

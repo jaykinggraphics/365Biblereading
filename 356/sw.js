@@ -4,10 +4,11 @@
    pages only. Strictly excludes /admin/* and live APIs.
    ========================================================= */
 
-const CACHE_VERSION = 'daily-word-pwa-v21';
+const CACHE_VERSION = 'daily-word-pwa-v23';
 const CORE_SHELL_URLS = [
   '/',
   '/offline.html',
+  '/page.html',
   '/bible',
   '/guide',
   '/manifest.webmanifest',
@@ -20,6 +21,7 @@ const CORE_SHELL_URLS = [
   '/js/route-persist.js',
   '/js/pwa.js',
   '/js/features/pull-to-refresh.js',
+  '/js/features/site-studio-runtime.js',
   '/js/features/visitor-tracker.js',
   '/js/features/push-notifications.js',
   '/js/features/reading-fellowship.js',

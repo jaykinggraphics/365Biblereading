@@ -98,6 +98,10 @@ app.get(['/admin', '/admin/'], (req, res) => {
   return res.sendFile(path.join(__dirname, 'admin', 'index.html'));
 });
 
+app.get('/p/:slug', (_req, res) => {
+  return res.sendFile(path.join(__dirname, 'page.html'));
+});
+
 app.use((req, res, next) => {
   if (
     req.path !== '/sw.js' &&
