@@ -4,7 +4,7 @@
    pages only. Strictly excludes /admin/* and live APIs.
    ========================================================= */
 
-const CACHE_VERSION = 'daily-word-pwa-v20';
+const CACHE_VERSION = 'daily-word-pwa-v21';
 const CORE_SHELL_URLS = [
   '/',
   '/offline.html',
@@ -19,6 +19,7 @@ const CORE_SHELL_URLS = [
   '/css/reading-fellowship.css',
   '/js/route-persist.js',
   '/js/pwa.js',
+  '/js/features/pull-to-refresh.js',
   '/js/features/visitor-tracker.js',
   '/js/features/push-notifications.js',
   '/js/features/reading-fellowship.js',
