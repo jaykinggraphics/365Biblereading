@@ -3,15 +3,16 @@
    File: js/features/pull-to-refresh.js
    Enables smooth swipe-down-to-reload on every page across
    Android WebView (Capacitor), PWAs, and mobile browsers.
-   Skips pulls inside modals, drawers, inputs, or scrolled lists.
+   Properly ignores hidden modals (checks full ancestor chain),
+   handles inner-scroll pages like Bible Reader, and respects
+   active drawers, inputs, and scrolled lists.
    ========================================================= */
 (function () {
   if (window.__DW_PTR_INIT__) return;
   window.__DW_PTR_INIT__ = true;
 
-  // Skip when running in a non-touch desktop environment only if pointer is strictly fine
-  var THRESHOLD = 72;
-  var MAX_PULL = 112;
+  var THRESHOLD = 68;
+  var MAX_PULL = 110;
   var ACTIVATION_DY = 10;
 
   var startY = 0;
@@ -43,13 +44,12 @@
       '  font-size:12px;font-weight:700;line-height:1;',
       '  pointer-events:none;',
       '  opacity:0;',
-      '  transform:translate(-50%,-72px);',
+      '  transform:translate(-50%,-76px);',
       '  transition:transform 0.2s ease,opacity 0.18s ease,border-color 0.15s ease,color 0.15s ease;',
       '  will-change:transform,opacity;',
       '}',
       '#dw-ptr-indicator.is-dragging{transition:none;}',
-      '#dw-ptr-indicator.is-ready{border-color:#e86324;color:#8b3a0e;}',
-      '#dw-ptr-indicator.is-refreshing{border-color:#e86324;color:#8b3a0e;}',
+      '#dw-ptr-indicator.is-ready,#dw-ptr-indicator.is-refreshing{border-color:#e86324;color:#8b3a0e;}',
       'html.dark #dw-ptr-indicator,html[data-theme="dark"] #dw-ptr-indicator,html[data-admin-theme="dark"] #dw-ptr-indicator{',
       '  background:#1c1f26;color:#f4f5f7;border-color:#2f333e;',
       '  box-shadow:0 12px 30px rgba(0,0,0,0.45);',
@@ -103,23 +103,40 @@
   }
 
   function getDocScrollTop() {
+    var se = document.scrollingElement;
     return Math.max(
       window.scrollY || 0,
       window.pageYOffset || 0,
+      se ? se.scrollTop || 0 : 0,
       (document.documentElement && document.documentElement.scrollTop) || 0,
       (document.body && document.body.scrollTop) || 0
     );
   }
 
-  function isElementVisible(el) {
+  function isElementActuallyVisible(el) {
     if (!el || !el.isConnected) return false;
-    if (el.hidden) return false;
     try {
-      var st = window.getComputedStyle(el);
-      return st.display !== 'none' && st.visibility !== 'hidden' && st.opacity !== '0';
+      var rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return false;
     } catch (_) {
       return false;
     }
+    var cur = el;
+    while (cur && cur.nodeType === 1) {
+      if (cur.hidden || cur.getAttribute('aria-hidden') === 'true') return false;
+      try {
+        var st = window.getComputedStyle(cur);
+        if (
+          st.display === 'none' ||
+          st.visibility === 'hidden' ||
+          parseFloat(st.opacity || '1') <= 0.01
+        ) {
+          return false;
+        }
+      } catch (_) {}
+      cur = cur.parentElement;
+    }
+    return true;
   }
 
   function hasBlockingOverlay() {
@@ -127,13 +144,23 @@
     var body = document.body;
     if (
       (html && html.classList.contains('dw-scroll-locked')) ||
-      (body && body.classList.contains('dw-scroll-locked'))
+      (body && (
+        body.classList.contains('dw-scroll-locked') ||
+        body.classList.contains('photo-modal-open') ||
+        body.classList.contains('profile-notice-open') ||
+        body.classList.contains('community-auth-required')
+      ))
     ) {
       return true;
     }
-    var dialogs = document.querySelectorAll('[role="dialog"]:not([hidden]), .photo-modal:not([hidden]), .recovery-modal:not([hidden]), #dw-sidebar-backdrop');
-    for (var i = 0; i < dialogs.length; i++) {
-      if (isElementVisible(dialogs[i])) return true;
+
+    var overlays = document.querySelectorAll(
+      '[role="dialog"], .photo-modal, .recovery-modal, .daily-poster-modal.show, #dw-sidebar-backdrop, #communityReflectionModal.open, #communityReflectionModal.is-open, #communityReflectionModal.show, .bible-modal.show, .bible-modal.open'
+    );
+    for (var i = 0; i < overlays.length; i++) {
+      if (isElementActuallyVisible(overlays[i])) {
+        return true;
+      }
     }
     return false;
   }
@@ -142,19 +169,20 @@
     if (!target || typeof target.closest !== 'function') return false;
     if (
       target.closest(
-        'input, textarea, select, [contenteditable="true"], [role="dialog"], aside, #dw-pe-stage, .photo-crop-window, #floatingBibleDrawer, .daily-emoji-tray, [data-no-ptr]'
+        'input, textarea, select, [contenteditable="true"], #dw-pe-stage, .photo-crop-window, #floatingBibleDrawer, .daily-emoji-tray, [data-no-ptr], .gjs-editor, .gjs-cv-canvas'
       )
     ) {
       return true;
     }
-    // Don't hijack pull when touching inside a vertically scrollable container that isn't at top
+
+    // Ignore touches inside a visible scrollable element that is NOT at the very top
     var el = target;
     while (el && el !== document.body && el !== document.documentElement) {
       try {
         var st = window.getComputedStyle(el);
         var oy = st.overflowY;
         if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight + 2) {
-          if (el.scrollTop > 1) return true;
+          if (el.scrollTop > 2) return true;
         }
       } catch (_) {}
       el = el.parentElement;
@@ -166,7 +194,7 @@
     if (!indicator) return;
     var ready = pull >= THRESHOLD;
     var progress = Math.min(1, pull / THRESHOLD);
-    var topOffset = Math.max(-72, Math.min(MAX_PULL - 42, pull - 48));
+    var topOffset = Math.max(-76, Math.min(MAX_PULL - 42, pull - 48));
 
     indicator.classList.add('is-dragging');
     indicator.classList.toggle('is-ready', ready);
@@ -194,7 +222,7 @@
     if (!indicator) return;
     indicator.classList.remove('is-dragging', 'is-ready', 'is-refreshing');
     indicator.style.opacity = '0';
-    indicator.style.transform = 'translate(-50%, -72px)';
+    indicator.style.transform = 'translate(-50%, -76px)';
     if (spinnerEl) spinnerEl.style.transform = '';
     if (labelEl) labelEl.textContent = 'Pull to refresh';
     currentPull = 0;
@@ -217,9 +245,8 @@
       } catch (_) {
         window.location.href = window.location.href;
       }
-    }, 220);
+    }, 200);
 
-    // Safety reset in case reload is cancelled/blocked
     window.setTimeout(function () {
       refreshing = false;
       resetVisual();
@@ -232,7 +259,7 @@
       tracking = false;
       return;
     }
-    if (getDocScrollTop() > 1) {
+    if (getDocScrollTop() > 2) {
       tracking = false;
       return;
     }
@@ -256,7 +283,7 @@
       resetVisual();
       return;
     }
-    if (getDocScrollTop() > 1 && !pulling) {
+    if (getDocScrollTop() > 2 && !pulling) {
       tracking = false;
       return;
     }
@@ -265,11 +292,11 @@
     var dx = e.touches[0].clientX - startX;
 
     if (!pulling) {
-      if (dy < -4 || (Math.abs(dx) > 12 && Math.abs(dx) > dy)) {
+      if (dy < -4 || (Math.abs(dx) > 14 && Math.abs(dx) > dy)) {
         tracking = false;
         return;
       }
-      if (dy > ACTIVATION_DY && dy > Math.abs(dx) * 1.35) {
+      if (dy > ACTIVATION_DY && dy > Math.abs(dx) * 1.3) {
         pulling = true;
         ensureIndicator();
       } else {
@@ -303,12 +330,12 @@
     }
   }
 
-  document.addEventListener('touchstart', onTouchStart, { passive: true });
-  document.addEventListener('touchmove', onTouchMove, { passive: false });
-  document.addEventListener('touchend', onTouchEnd, { passive: true });
-  document.addEventListener('touchcancel', onTouchEnd, { passive: true });
+  // Use capture phase so nested swipe handlers never swallow pull-to-refresh
+  document.addEventListener('touchstart', onTouchStart, { passive: true, capture: true });
+  document.addEventListener('touchmove', onTouchMove, { passive: false, capture: true });
+  document.addEventListener('touchend', onTouchEnd, { passive: true, capture: true });
+  document.addEventListener('touchcancel', onTouchEnd, { passive: true, capture: true });
 
-  // Reset cleanly if page is restored from back/forward cache
   window.addEventListener('pageshow', function (event) {
     if (event.persisted) {
       refreshing = false;

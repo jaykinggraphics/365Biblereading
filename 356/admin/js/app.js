@@ -23,6 +23,7 @@
     'community',
     'activity',
     'visitors',
+    'site-studio',
     'engagement',
     'notifications',
     'broadcast-notifications',
@@ -936,6 +937,14 @@
                 overviewStats.visitorsNeedsSetup = false;
               }
             },
+          });
+          break;
+
+        case 'site-studio':
+          activePageInstance = DW.Pages.SiteStudioPage.mount(pageSlot, {
+            adminUserId: currentAdmin.id,
+            onNotice: showNotice,
+            onAskConfirm: DW.Modals.openConfirm,
           });
           break;
 
