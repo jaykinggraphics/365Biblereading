@@ -126,7 +126,7 @@
             : ''
         }
         <aside
-          class="fixed inset-y-0 left-0 z-50 flex w-[204px] max-w-[65vw] shrink-0 flex-col border-r border-[#EAE0D8] bg-white transition-transform duration-200 ease-out dark:border-[#23262F] dark:bg-[#111317] sm:w-[232px] lg:sticky lg:top-0 lg:h-screen lg:w-[256px] lg:max-w-none lg:translate-x-0 ${
+          class="fixed inset-y-0 left-0 z-50 flex w-[280px] max-w-[84vw] shrink-0 flex-col border-r border-[#EAE0D8] bg-white transition-transform duration-200 ease-out dark:border-[#23262F] dark:bg-[#111317] sm:w-[296px] lg:sticky lg:top-0 lg:h-screen lg:w-[284px] lg:max-w-none lg:translate-x-0 ${
             mobileOpen ? 'translate-x-0' : '-translate-x-full'
           }"
         >

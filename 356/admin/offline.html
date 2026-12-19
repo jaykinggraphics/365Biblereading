@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#542407" />
-    <title>Offline · Daily Word Admin</title>
+    <title>Daily Word Admin — Offline</title>
     <style>
       :root {
         color-scheme: light dark;
@@ -23,6 +23,17 @@
         color: #23150e;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       }
+      .offline-logo {
+        display: block;
+        height: 48px;
+        width: auto;
+        max-width: 200px;
+        margin: 0 auto 18px;
+        object-fit: contain;
+      }
+      .offline-logo-dark {
+        display: none;
+      }
       @media (prefers-color-scheme: dark) {
         body {
           background: #0b0c0f;
@@ -35,6 +46,15 @@
         .muted {
           color: #9ca3af !important;
         }
+        .status {
+          color: #fb923c !important;
+        }
+        .offline-logo-light {
+          display: none;
+        }
+        .offline-logo-dark {
+          display: block;
+        }
       }
       .card {
         width: 100%;
@@ -46,26 +66,15 @@
         text-align: center;
         box-shadow: 0 12px 32px rgba(35, 21, 14, 0.08);
       }
-      .badge {
-        display: inline-block;
-        padding: 5px 12px;
-        border-radius: 999px;
-        background: #fdf0e8;
-        color: #8b3a0e;
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-      }
       h1 {
-        margin: 14px 0 8px;
+        margin: 0 0 8px;
         font-size: 22px;
         line-height: 1.25;
       }
       .muted {
         margin: 0 0 22px;
         font-size: 14px;
-        line-height: 1.5;
+        line-height: 1.55;
         color: #756358;
       }
       .btn {
@@ -83,28 +92,102 @@
         text-decoration: none;
         cursor: pointer;
       }
+      .btn:disabled {
+        opacity: 0.7;
+        cursor: default;
+      }
       .btn:active {
         transform: scale(0.99);
+      }
+      .status {
+        min-height: 18px;
+        margin: 12px 0 0;
+        font-size: 12.5px;
+        color: #8b3a0e;
       }
     </style>
   </head>
   <body>
     <main class="card">
-      <span class="badge">Daily Word Admin</span>
+      <img
+        class="offline-logo offline-logo-light"
+        src="assets/logo2.png"
+        onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='admin/assets/logo2.png';}"
+        alt="Daily Word"
+      />
+      <img
+        class="offline-logo offline-logo-dark"
+        src="assets/logo1.png"
+        onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='admin/assets/logo1.png';}"
+        alt="Daily Word"
+      />
       <h1>You are offline</h1>
       <p class="muted">
-        Daily Word Admin requires an internet connection to verify your administrator session and manage studies, quizzes, members, and notifications.
+        Daily Word needs an internet connection. Please check your network and try again.
       </p>
-      <button type="button" class="btn" id="retry-admin-btn">Reconnect to Admin Dashboard</button>
+      <button type="button" class="btn" id="retry-admin-btn">Try again</button>
+      <p class="status" id="retry-admin-status" role="status" aria-live="polite"></p>
     </main>
     <script>
-      document.getElementById('retry-admin-btn').addEventListener('click', function () {
-        if (window.navigator.onLine) {
-          window.location.replace('https://365biblereading.pages.dev/admin/index.html');
-        } else {
-          window.location.reload();
+      (function () {
+        var LIVE_URL = 'https://365biblereading.pages.dev/admin/index.html';
+        var PING_URL = 'https://365biblereading.pages.dev/admin/admin.webmanifest';
+        var btn = document.getElementById('retry-admin-btn');
+        var status = document.getElementById('retry-admin-status');
+        var checking = false;
+
+        function isLocalFallbackOrigin() {
+          var host = (window.location.hostname || '').toLowerCase();
+          var proto = (window.location.protocol || '').toLowerCase();
+          return host === 'localhost' || host === '127.0.0.1' || proto === 'capacitor:' || proto === 'file:';
         }
-      });
+
+        function openLiveAdmin() {
+          if (isLocalFallbackOrigin()) {
+            window.location.replace(LIVE_URL);
+          } else {
+            window.location.reload();
+          }
+        }
+
+        function checkAndReconnect() {
+          if (checking) return;
+          checking = true;
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Checking...';
+          }
+          if (status) status.textContent = '';
+
+          var controller = typeof AbortController === 'function' ? new AbortController() : null;
+          var timeoutId = controller ? window.setTimeout(function () { controller.abort(); }, 4500) : null;
+
+          fetch(PING_URL + '?t=' + Date.now(), {
+            method: 'GET',
+            mode: 'no-cors',
+            cache: 'no-store',
+            signal: controller ? controller.signal : undefined
+          })
+            .then(function () {
+              if (timeoutId) window.clearTimeout(timeoutId);
+              openLiveAdmin();
+            })
+            .catch(function () {
+              if (timeoutId) window.clearTimeout(timeoutId);
+              checking = false;
+              if (btn) {
+                btn.disabled = false;
+                btn.textContent = 'Try again';
+              }
+              if (status) {
+                status.textContent = 'Still offline. Please check your network and try again.';
+              }
+            });
+        }
+
+        if (btn) btn.addEventListener('click', checkAndReconnect);
+        window.addEventListener('online', checkAndReconnect);
+      })();
     </script>
   </body>
 </html>

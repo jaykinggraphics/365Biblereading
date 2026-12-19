@@ -468,6 +468,7 @@ textarea::placeholder {
   display: grid;
   gap: 18px;
   align-content: start;
+  min-width: 0;
 }
 
 /* =========================================

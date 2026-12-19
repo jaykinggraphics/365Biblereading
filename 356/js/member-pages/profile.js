@@ -175,6 +175,7 @@ async function loadProfile() {
   if (phoneWidget && privateData?.phone_number) {
     phoneWidget.setNumber(privateData.phone_number);
   }
+  await syncFellowshipVisibilityToggle(sb, currentUser.id);
   markPageHydrated(currentUser.email || '');
 }
 
@@ -773,9 +774,102 @@ function setupAndroidBiometricSettings() {
   window.addEventListener('focus', syncUi);
 }
 
+async function syncFellowshipVisibilityToggle(sb, userId) {
+  const toggle = $('fellowshipVisibilityToggle');
+  const hint = $('fellowshipVisibilityHint');
+  const status = $('fellowshipPrivacyStatus');
+  if (!toggle || !userId) return;
+
+  try {
+    const { data, error } = await sb
+      .from('profiles')
+      .select('show_on_leaderboard')
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (error) {
+      const msg = String(error.message || '').toLowerCase();
+      if (error.code === '42703' || msg.includes('show_on_leaderboard')) {
+        toggle.disabled = true;
+        if (hint) hint.textContent = 'Run reading_fellowship_setup.sql in Supabase once to enable this setting.';
+        return;
+      }
+      throw error;
+    }
+
+    const visible = data?.show_on_leaderboard !== false;
+    toggle.checked = visible;
+    toggle.disabled = false;
+    if (hint) {
+      hint.textContent = visible
+        ? 'Visible on the Reading Fellowship board using your username.'
+        : 'Hidden from others. You can still see your own rank privately.';
+    }
+  } catch (err) {
+    console.warn('Fellowship privacy load:', err);
+    if (status) {
+      status.className = 'profile-message';
+      status.textContent = '';
+    }
+  }
+}
+
+function setupFellowshipPrivacySettings() {
+  const toggle = $('fellowshipVisibilityToggle');
+  const hint = $('fellowshipVisibilityHint');
+  const status = $('fellowshipPrivacyStatus');
+  if (!toggle) return;
+
+  toggle.addEventListener('change', async () => {
+    if (!currentUser) return;
+    const nextValue = Boolean(toggle.checked);
+    toggle.disabled = true;
+    if (status) {
+      status.className = 'profile-message';
+      status.textContent = 'Saving...';
+    }
+    try {
+      const sb = await getSupabase();
+      const { error } = await sb
+        .from('profiles')
+        .update({
+          show_on_leaderboard: nextValue,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', currentUser.id);
+      if (error) throw error;
+
+      if (hint) {
+        hint.textContent = nextValue
+          ? 'Visible on the Reading Fellowship board using your username.'
+          : 'Hidden from others. You can still see your own rank privately.';
+      }
+      if (status) {
+        status.className = 'profile-message success';
+        status.textContent = nextValue
+          ? 'Your username and progress are now visible on Reading Fellowship.'
+          : 'Your username is now hidden from Reading Fellowship.';
+      }
+    } catch (err) {
+      console.error('Fellowship privacy save:', err);
+      toggle.checked = !nextValue;
+      if (status) {
+        status.className = 'profile-message error';
+        const msg = String(err?.message || '');
+        status.textContent = /show_on_leaderboard/i.test(msg)
+          ? 'Run reading_fellowship_setup.sql in Supabase once to activate this toggle.'
+          : (friendlyAuthError(err) || 'Could not update your privacy setting.');
+      }
+    } finally {
+      toggle.disabled = false;
+    }
+  });
+}
+
 setupShell();
 setupPhotoPicker();
 setupAndroidBiometricSettings();
+setupFellowshipPrivacySettings();
 $('savePhoneButton')?.addEventListener('click', savePhoneNumber);
 $('changePasswordButton')?.addEventListener('click', changePassword);
 $('profileForm')?.addEventListener('submit', saveProfile);

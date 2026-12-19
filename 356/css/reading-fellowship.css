@@ -1,0 +1,678 @@
+/* =========================================
+   DAILY WORD — READING FELLOWSHIP
+   Matches dashboard.css theme variables
+   ========================================= */
+
+.dashboard-fellowship-section {
+  margin-top: 19px;
+  min-width: 0;
+}
+
+.fellowship-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+}
+
+.fellowship-card .section-heading {
+  margin-bottom: 0;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.fellowship-subtitle {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.fellowship-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.fellowship-view-all {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--blue);
+  border-radius: 10px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.fellowship-view-all:hover {
+  background: var(--blue-pale);
+  border-color: var(--blue);
+}
+
+.fellowship-cheer-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: var(--success-bg);
+  color: var(--success);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.fellowship-cheer-banner[hidden] {
+  display: none !important;
+}
+
+.fellowship-cheer-banner svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+}
+
+.fellowship-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fellowship-row {
+  display: grid;
+  grid-template-columns: 26px 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.fellowship-row.is-self {
+  background: var(--blue-pale);
+  border-color: var(--blue);
+}
+
+.fellowship-self-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.fellowship-self-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.fellowship-rank {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.fellowship-rank.is-top-1 {
+  background: #f5e2b5;
+  color: #5b3706;
+  border-color: #d6b66f;
+}
+
+.fellowship-rank.is-top-2 {
+  background: #e9e4de;
+  color: #41372f;
+  border-color: #cfc6bc;
+}
+
+.fellowship-rank.is-top-3 {
+  background: #edd7c5;
+  color: #5a2a0b;
+  border-color: #d4ae92;
+}
+
+:root[data-theme="dark"] .fellowship-rank.is-top-1 {
+  background: #4e3915;
+  color: #f4d68c;
+  border-color: #846427;
+}
+
+:root[data-theme="dark"] .fellowship-rank.is-top-2 {
+  background: #3a312c;
+  color: #e4ddd5;
+  border-color: #5f524a;
+}
+
+:root[data-theme="dark"] .fellowship-rank.is-top-3 {
+  background: #4b2c1a;
+  color: #f0bf9a;
+  border-color: #7d4a2c;
+}
+
+.fellowship-avatar {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+}
+
+.fellowship-avatar img,
+.fellowship-avatar-fallback {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.fellowship-avatar-fallback svg {
+  width: 19px;
+  height: 19px;
+}
+
+.fellowship-today-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--success);
+  border: 2px solid var(--surface);
+}
+
+.fellowship-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fellowship-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fellowship-username {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fellowship-you-tag {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--blue);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
+}
+
+.fellowship-milestone {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fellowship-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--muted);
+  font-weight: 600;
+  flex-wrap: wrap;
+}
+
+.fellowship-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--burnt);
+  font-weight: 700;
+}
+
+:root[data-theme="dark"] .fellowship-streak {
+  color: var(--blue);
+}
+
+.fellowship-streak svg {
+  width: 13px;
+  height: 13px;
+}
+
+.fellowship-mini-bar {
+  width: 100%;
+  max-width: 180px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.fellowship-mini-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--burnt);
+  transition: width 0.3s ease;
+}
+
+:root[data-theme="dark"] .fellowship-mini-bar > i {
+  background: var(--blue);
+}
+
+.fellowship-cheer-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 58px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.fellowship-cheer-btn svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.fellowship-cheer-btn:hover:not(:disabled) {
+  border-color: var(--burnt);
+  color: var(--burnt);
+  background: var(--blue-pale);
+}
+
+:root[data-theme="dark"] .fellowship-cheer-btn:hover:not(:disabled) {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+.fellowship-cheer-btn.is-cheered {
+  border-color: var(--success);
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.fellowship-cheer-btn.is-cheered svg {
+  fill: currentColor;
+}
+
+.fellowship-cheer-btn:disabled {
+  cursor: default;
+  opacity: 0.92;
+}
+
+.fellowship-cheer-static {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 52px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.fellowship-cheer-static svg {
+  width: 14px;
+  height: 14px;
+}
+
+.fellowship-footer-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+  padding-top: 2px;
+}
+
+.fellowship-footer-note a {
+  color: var(--blue);
+  font-weight: 700;
+}
+
+.fellowship-footer-note a:hover {
+  text-decoration: underline;
+}
+
+.fellowship-empty {
+  padding: 16px 14px;
+  border-radius: 12px;
+  border: 1px dashed var(--line);
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* Full fellowship modal */
+.fellowship-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.fellowship-modal[hidden] {
+  display: none !important;
+}
+
+.fellowship-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 12, 7, 0.56);
+}
+
+.fellowship-modal-dialog {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: min(86vh, 720px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.25);
+}
+
+.fellowship-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fellowship-modal-head h3 {
+  margin: 0 0 3px;
+  font-size: 18px;
+  color: var(--ink);
+}
+
+.fellowship-modal-head p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.fellowship-modal-close {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.fellowship-modal-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fellowship-search {
+  width: 100%;
+  height: 40px;
+  padding: 0 13px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.fellowship-search:focus {
+  outline: none;
+  border-color: var(--blue);
+}
+
+.fellowship-sort-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.fellowship-sort-tab {
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fellowship-sort-tab.is-active {
+  background: var(--burnt);
+  border-color: var(--burnt);
+  color: #fffaf2;
+}
+
+:root[data-theme="dark"] .fellowship-sort-tab.is-active {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #1b100b;
+}
+
+.fellowship-modal-list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 2px;
+  min-height: 120px;
+}
+
+body.fellowship-modal-open {
+  overflow: hidden;
+}
+
+/* Privacy toggle switch in Profile Settings */
+.fellowship-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.fellowship-toggle-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fellowship-toggle-copy b {
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.fellowship-toggle-copy small {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.fellowship-switch {
+  position: relative;
+  display: inline-flex;
+  width: 46px;
+  height: 26px;
+  flex: 0 0 46px;
+  cursor: pointer;
+}
+
+.fellowship-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.fellowship-switch-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--line);
+  transition: background-color 0.18s ease;
+}
+
+.fellowship-switch-track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.18s ease;
+}
+
+.fellowship-switch input:checked + .fellowship-switch-track {
+  background: var(--burnt);
+}
+
+:root[data-theme="dark"] .fellowship-switch input:checked + .fellowship-switch-track {
+  background: var(--blue);
+}
+
+.fellowship-switch input:checked + .fellowship-switch-track::after {
+  transform: translateX(20px);
+}
+
+.fellowship-switch input:focus-visible + .fellowship-switch-track {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+@media (max-width: 520px) {
+  .fellowship-row {
+    grid-template-columns: 24px 34px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 9px 10px;
+  }
+
+  .fellowship-rank {
+    width: 24px;
+    height: 24px;
+    font-size: 11px;
+  }
+
+  .fellowship-avatar,
+  .fellowship-avatar img,
+  .fellowship-avatar-fallback {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+  }
+
+  .fellowship-cheer-btn {
+    min-width: 50px;
+    height: 32px;
+    padding: 0 8px;
+  }
+
+  .fellowship-modal-dialog {
+    padding: 16px;
+    border-radius: 16px;
+  }
+}
+
+@media (min-width: 820px) {
+  .dashboard-fellowship-section .fellowship-row {
+    padding: 11px 16px;
+    gap: 14px;
+  }
+
+  .dashboard-fellowship-section .fellowship-info {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(160px, 240px);
+    grid-template-areas:
+      "name bar"
+      "meta bar";
+    align-items: center;
+    column-gap: 20px;
+    row-gap: 3px;
+  }
+
+  .dashboard-fellowship-section .fellowship-name-row {
+    grid-area: name;
+  }
+
+  .dashboard-fellowship-section .fellowship-meta-row {
+    grid-area: meta;
+  }
+
+  .dashboard-fellowship-section .fellowship-mini-bar {
+    grid-area: bar;
+    max-width: none;
+    height: 6px;
+  }
+}

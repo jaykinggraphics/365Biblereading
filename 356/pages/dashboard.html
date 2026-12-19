@@ -18,11 +18,12 @@
   <link rel="preconnect" href="https://rziqsnbvitjjhxqofvrb.supabase.co" crossorigin>
   <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=ranade@300,400,500,700&f[]=lora@400,500,600,700&display=swap" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=ranade@300,400,500,700&f[]=lora@400,500,600,700&display=swap"></noscript>
-  <link rel="stylesheet" href="../css/dashboard.css?v=20261217-apk-hdr-1">
+  <link rel="stylesheet" href="../css/dashboard.css?v=20261218-layout-1">
   <link rel="stylesheet" href="../css/daily-verse-poster.css?v=20261215-poster-5">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" data-supabase-library="true" onload="this.dataset.supabaseState='loaded'" onerror="this.dataset.supabaseState='error'"></script>
 <link rel="stylesheet" href="../css/christmas.css?v=20261215-xmas-3">
 <link rel="stylesheet" href="../css/push-notifications.css?v=20261217-push-2">
+<link rel="stylesheet" href="../css/reading-fellowship.css?v=20261218-fellowship-2">
 </head>
 
 <body data-page="dashboard">
@@ -274,6 +275,27 @@
         </div>
       </div>
 
+      <!-- READING FELLOWSHIP (FULL WIDTH BELOW MAIN GRID) -->
+      <div class="dashboard-fellowship-section">
+        <section class="card fellowship-card" id="dashboardFellowshipCard">
+          <div class="section-heading">
+            <h2>Reading Fellowship</h2>
+            <div class="fellowship-head-actions">
+              <button type="button" class="fellowship-view-all" id="dashboardFellowshipViewAll" hidden>View all</button>
+            </div>
+          </div>
+          <p class="fellowship-subtitle">See how fellow readers are staying consistent and tap the heart to encourage them.</p>
+          <div class="fellowship-cheer-banner" id="dashboardFellowshipCheerBanner" hidden role="status" aria-live="polite">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
+            <span></span>
+          </div>
+          <div class="fellowship-list" id="dashboardFellowshipList">
+            <div class="empty-inline">Loading reading fellowship...</div>
+          </div>
+          <div class="fellowship-footer-note" id="dashboardFellowshipFooter"></div>
+        </section>
+      </div>
+
     </section>
   </main>
 
@@ -418,7 +440,7 @@
 <script defer src="../js/verse-background.js?v=20261215-poster-2"></script>
 <script defer src="../js/features/daily-verse-poster.js?v=20261215-poster-5"></script>
 <script defer src="../js/features/daily-verse-card.js?v=20261215-biblecom-1"></script>
-<script type="module" src="../js/features/dashboard.js?v=20261218-bio-logout-1"></script>
+<script type="module" src="../js/features/dashboard.js?v=20261218-fellowship-1"></script>
 
 <script defer src="../js/christmas.js?v=20261215-xmas-4"></script>
 <script defer src="/js/bible/floating-widget.js?v=20261215-floating-3"></script>
